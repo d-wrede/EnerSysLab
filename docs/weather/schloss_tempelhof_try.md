@@ -255,21 +255,13 @@ energy conservation over irregular subhour partitions. Only the Python import
 function's explicit `expected_hours` parameter permits a shorter January prefix
 for small fixtures; the CLI always requires a full year.
 
-### Follow-up when weather is connected to the simulation
+### Weather-driven simulation
 
-The current thermal-loop runtime uses constant inputs; this change adds no weather
-scenario binding. Provider energy conservation does not establish solver energy
-conservation across discontinuities. When the runtime first consumes weather,
-add a PathSim integration regression driven by a synthetic stepped B/D profile:
-
-- Compare integrated irradiance against `sum((B + D) * 3600)` with steps initially
-  straddling an hour and with rejected adaptive trials.
-- Inspect accepted steps and RK stage evaluations at the boundary, including the
-  endpoint's right-continuous value; merely capping maximum dt to one hour does
-  not guarantee alignment or correct stage quadrature.
-- Use PathSim's scheduling/events to land on each transition and establish how
-  the left interval's endpoint stage and the next interval's initial stage are
-  handled. Do not shift provider timestamps by an epsilon to mask this issue.
-- Define the adapter's terminal-time policy, since the provider's final endpoint
-  is outside its half-open coverage, and verify conservation and tolerance
-  independently of step-recording checks.
+The weather adapter is now implemented and exercised by the Schloss Tempelhof
+project. See [the executable example](../../projects/schloss_tempelhof/README.md)
+for offline collector-plane transposition, equations, assumptions and commands.
+PathSim hourly events retain the left interval during endpoint stages and change
+radiation only for the following step. Synthetic tests cover initially straddling
+steps, rejected trials, accepted traces, exact incident-energy integration, reset
+replay and terminal-time handling. The full-year record is in
+[the simulation run documentation](../schloss_tempelhof_run.md).

@@ -69,3 +69,43 @@ class MixedWaterTank:
 def heated_outlet(temperature_k, heat_power_w, mass_flow_kg_per_s, cp):
     """Ideal zero-capacity heater/load; negative power extracts heat."""
     return temperature_k + heat_power_w / (mass_flow_kg_per_s * cp)
+
+
+def collector_power(parameters, irradiance_w_per_m2, inlet_k, ambient_k):
+    """Linear collector efficiency at inlet; no thermal capacity."""
+    return parameters["aperture_area_m2"] * max(
+        0.0,
+        parameters["optical_efficiency"] * irradiance_w_per_m2
+        - parameters["loss_w_per_m2_k"] * (inlet_k - ambient_k),
+    )
+
+
+def heating_demand(parameters, outdoor_k):
+    """Synthetic steady building load and linear, clipped heating curve."""
+    p = parameters
+    space = (
+        p["heat_loss_w_per_k"]
+        * max(0.0, p["indoor_temperature_k"] - outdoor_k)
+        if outdoor_k < p["heating_limit_k"]
+        else 0.0
+    )
+    fraction = max(
+        0.0,
+        min(
+            1.0,
+            (p["heating_limit_k"] - outdoor_k)
+            / (p["heating_limit_k"] - p["design_outdoor_temperature_k"]),
+        ),
+    )
+    supply = p["minimum_supply_temperature_k"] + fraction * (
+        p["design_supply_temperature_k"] - p["minimum_supply_temperature_k"]
+    )
+    return p["base_demand_w"] + space, supply
+
+
+def delivered_heat(demand_w, inlet_k, required_k, return_k, flow, cp):
+    """Derate output below required supply; cap by enthalpy flow."""
+    fraction = max(
+        0.0, min(1.0, (inlet_k - return_k) / (required_k - return_k))
+    )
+    return min(demand_w * fraction, max(0.0, flow * cp * (inlet_k - return_k)))

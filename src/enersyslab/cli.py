@@ -26,8 +26,41 @@ def main(argv: list[str] | None = None) -> int:
     )
     weather.add_argument("source", type=Path)
     weather.add_argument("--output", type=Path, required=True)
+    solar = commands.add_parser(
+        "prepare-solar", help="Offline POA transposition"
+    )
+    solar.add_argument("weather_csv", type=Path)
+    solar.add_argument("--output", type=Path, required=True)
+    for name in (
+        "latitude-deg",
+        "longitude-deg",
+        "tilt-deg",
+        "azimuth-deg",
+        "albedo",
+    ):
+        solar.add_argument("--" + name, type=float, required=True)
+    run.add_argument(
+        "--duration-s", type=float, help="Validated short-run override"
+    )
     args = parser.parse_args(argv)
     try:
+        if args.command == "prepare-solar":
+            from enersyslab.solar import Geometry, prepare_solar
+
+            geometry = Geometry.model_validate(
+                {
+                    key: getattr(args, key)
+                    for key in (
+                        "latitude_deg",
+                        "longitude_deg",
+                        "tilt_deg",
+                        "azimuth_deg",
+                        "albedo",
+                    )
+                }
+            )
+            prepare_solar(args.weather_csv, args.output, geometry)
+            return 0
         if args.command == "import-try":
             from enersyslab.weather import import_try
 
@@ -38,6 +71,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "simulate":
             from enersyslab.simulation import build_simulation
 
+            if args.duration_s is not None:
+                scenario.duration_s = args.duration_s
+                source_files = scenario._source_files
+                scenario = type(scenario).model_validate(scenario.model_dump())
+                scenario._source_files = source_files
             balances = (
                 build_simulation(plant, scenario).run().export(args.output)
             )

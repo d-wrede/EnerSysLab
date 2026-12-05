@@ -113,8 +113,14 @@ def _tank_rhs(model, flows, ambient, state, inputs, time):
 def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
     # Revalidate even programmatically assembled/modified contracts.
     plant = Plant.model_validate(plant.model_dump(by_alias=True))
+    source_files = scenario._source_files
     scenario = Scenario.model_validate(scenario.model_dump())
+    scenario._source_files = source_files
     scenario.validate_for(plant)
+    if scenario.weather is not None:
+        from enersyslab.try_simulation import build_try_simulation
+
+        return build_try_simulation(plant, scenario)
     flows = _flows(plant)
     blocks, connections = [], []
     ports, scopes, models = {}, {}, {}

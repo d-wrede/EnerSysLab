@@ -74,3 +74,9 @@ Build an installable wheel and source distribution with:
 ```bash
 uv build
 ```
+
+The [Schloss Tempelhof TRY example](projects/schloss_tempelhof/README.md) adds
+solar thermal collection, biomass backup, synthetic heating demand and local
+controllers. It documents offline radiation transposition, assumptions and
+reproduction commands. See the [annual run record](docs/schloss_tempelhof_run.md)
+for energy metrics and native-trace verification.

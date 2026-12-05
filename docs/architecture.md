@@ -155,7 +155,7 @@ connections, unknown endpoints, duplicate connections, incompatible media and
 invalid scenario references are errors. No implicit branches or junctions are
 supported. These checks cover configuration consistency. The prescribed-flow runtime below
 implements physics, integration and conservation checks for these four models;
-controllers and hydraulic solving remain future work.
+the weather-driven extension below adds local controllers; hydraulic solving remains future work.
 
 ### Implemented mixed-water runtime
 
@@ -345,11 +345,64 @@ and right-continuous at transitions, preserving each component's hourly integral
 under subhour partitioning. Coverage is `[0, duration_s)`; outside queries,
 including the final endpoint, fail. There is no implicit yearly wrap.
 
-The thermal-loop scenario/runtime still uses constant inputs. Its eventual
-weather adapter must use PathSim events/scheduling for hourly discontinuities
-and test RK stage treatment at transitions, rejected trials, integrated radiation
-and final-endpoint handling. Provider tests alone cannot establish conservation
-by an adaptive solver. See [weather import and follow-up checks](weather/schloss_tempelhof_try.md#offline-import-and-runtime-queries).
+The original thermal-loop scenario continues to use constant inputs. The
+weather-driven runtime now uses the extension below, with integration regressions
+covering hourly boundaries, rejected trials and final-endpoint handling.
+
+### Implemented weather-driven thermal system (schema 0.1 extension)
+
+`projects/schloss_tempelhof/{plant,controls}.yaml` and
+`scenarios/try_typical.yaml` define the first full TRY application. All equipment
+and demand numbers are explicit uncalibrated assumptions. The scenario references
+`controls` and `weather.{weather_csv,solar_csv}` relative to its own file. Control
+configuration declares model, actuator ownership and SI settings, separately
+from physical design and initial state. Every collector/boiler actuator requires
+exactly one compatible controller. Unsupported weather-runtime combinations fail
+validation: exactly one mixed tank, collector, biomass boiler and synthetic load,
+one common water medium, and both complete tank circuits are currently supported.
+
+Registered models add `simple_collector`, `biomass_boiler_simple` and
+`synthetic_heating_demand`. Domain equations and memoryless local solar/boiler
+controllers import neither PathSim nor NumPy. The solar controller continuously
+tapers admitted yield near maximum storage temperature. The boiler controller
+modulates to the heating-curve supply requirement with a thermal rating limit.
+The synthetic emitter derates delivery below required supply and caps extraction
+by available flow enthalpy above reference return, reporting unmet heat explicitly.
+
+`enersyslab prepare-solar` performs approximate NOAA midpoint solar geometry and
+isotropic sky/ground transposition **offline**. B remains direct horizontal,
+not DNI. Solar CSV and metadata record geometry, fixed-MEZ convention, low-sun
+regularization, method and input/output checksums. Runtime verifies their
+association. See [equations and assumptions](../projects/schloss_tempelhof/README.md#horizontal-radiation-to-the-collector-plane).
+
+`try_simulation` reduces the validated series topology around the single tank to
+inlet streams: zero-capacity devices apply their heat through `Q/(m_dot*cp)`.
+`MixedWaterTank.powers` computes the net enthalpy and losses. PathSim integrates
+one ODE with temperature plus solar, boiler, requested, delivered, unmet, loss
+and incident-POA integrals. This is a reduced graph of the declared two
+prescribed-flow circuits; it is not a hydraulic network solver. Integrated
+channels share the physical state's RK stages and rejected-trial rollback.
+
+A PathSim hourly `Schedule` changes only the held radiation index **after** an
+accepted boundary step. All RK stages completing that interval, including its
+endpoint, use the previous interval's radiation; the following step uses the new
+interval. Event localization can reject trials without advancing the held index.
+Temperature still follows the stateless provider's linear interpolation. At the
+terminal coverage endpoint the adapter explicitly uses the last temperature and
+held radiation; it does not change or epsilon-shift provider timestamps.
+
+`simulate --duration-s <seconds>` supports a validated short-run override. The
+weather runtime exports `ptes.csv` (all native accepted times/dt and state
+channels), `energy_balance.json` and `manifest.json`. Energy balance is
+`delta_E - E_solar - E_boiler + E_delivered + E_loss`; a second balance checks
+`E_requested - E_delivered - E_unmet`. Both use the existing absolute-plus-relative
+energy tolerance, scaled by the largest storage/source/delivery/loss energy.
+The manifest stores normalized configuration, original YAML, data, metadata,
+Python-source and lock hashes, git revision and solver statistics. Reset restores
+the radiation index, ODE states and event schedule. Synthetic integration tests
+independently count accepted/rejected attempts, verify hourly irradiation,
+conservation and identical reset replay. The full local TRY run and its metrics
+are documented in [the run record](schloss_tempelhof_run.md).
 
 ## 9. Native integration-step trace and result handling
 

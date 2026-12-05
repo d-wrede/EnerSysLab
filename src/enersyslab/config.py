@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -32,6 +32,78 @@ class FlowParameters(Contract):
 
 class SourceParameters(Contract):
     nominal_heat_power_w: Positive
+
+
+class SolarParameters(Contract):
+    aperture_area_m2: Positive
+    optical_efficiency: Annotated[float, Field(gt=0, le=1)]
+    loss_w_per_m2_k: Positive
+
+
+class BoilerParameters(SourceParameters):
+    efficiency: Annotated[float, Field(gt=0, le=1)]
+
+
+class DemandParameters(Contract):
+    heat_loss_w_per_k: Positive
+    indoor_temperature_k: Positive
+    heating_limit_k: Positive
+    base_demand_w: NonNegative
+    return_temperature_k: Positive
+    design_outdoor_temperature_k: Positive
+    design_supply_temperature_k: Positive
+    minimum_supply_temperature_k: Positive
+
+    @model_validator(mode="after")
+    def temperatures(self) -> Self:
+        if not (
+            self.design_outdoor_temperature_k < self.heating_limit_k
+            and self.return_temperature_k
+            < self.minimum_supply_temperature_k
+            <= self.design_supply_temperature_k
+        ):
+            raise ValueError("Invalid heating curve temperatures")
+        return self
+
+
+class LocalController(Contract):
+    model: Literal["solar_proportional", "boiler_supply"]
+    actuator: Identifier
+    maximum_temperature_k: Positive
+    proportional_band_k: Positive = 2.0
+
+
+class Controls(Contract):
+    schema_version: Literal["0.1"]
+    controllers: dict[Identifier, LocalController] = Field(min_length=1)
+
+    def validate_for(self, plant) -> None:
+        owners = set()
+        for control in self.controllers.values():
+            if control.actuator in owners:
+                raise ValueError("Multiple controllers own one actuator")
+            owners.add(control.actuator)
+            component = plant.components.get(control.actuator)
+            expected = {
+                "solar_proportional": "simple_collector",
+                "boiler_supply": "biomass_boiler_simple",
+            }[control.model]
+            if component is None or component.model != expected:
+                raise ValueError("Controller actuator/model mismatch")
+        required = {
+            name
+            for name, component in plant.components.items()
+            if component.model in ("simple_collector", "biomass_boiler_simple")
+        }
+        if owners != required:
+            raise ValueError(
+                "Every solar/boiler actuator needs one controller"
+            )
+
+
+class WeatherBinding(Contract):
+    weather_csv: str
+    solar_csv: str
 
 
 class TankState(Contract):
@@ -118,6 +190,17 @@ register_model(
         inputs=LoadInputs,
     ),
 )
+
+
+for model, kind, parameters in (
+    ("simple_collector", "solar_thermal", SolarParameters),
+    ("biomass_boiler_simple", "heat_generator", BoilerParameters),
+    ("synthetic_heating_demand", "thermal_load", DemandParameters),
+):
+    register_model(
+        model,
+        ModelDefinition(kind, parameters, (("inlet", "outlet"),)),
+    )
 
 
 class Component(Contract):
@@ -242,14 +325,39 @@ class SolverOptions(Contract):
 
 
 class Scenario(Contract):
+    _source_files: list[Path] = PrivateAttr(default_factory=list)
+
     schema_version: Literal["0.1"]
     plant: str = Field(min_length=1)
     duration_s: Positive
+    controls: str | None = None
+    weather: WeatherBinding | None = None
     solver: SolverOptions = Field(default_factory=SolverOptions)
     initial_state: dict[str, dict] = Field(default_factory=dict)
     inputs: dict[str, dict] = Field(default_factory=dict)
 
     def validate_for(self, plant: Plant) -> None:
+        dynamic = any(
+            c.model
+            in (
+                "simple_collector",
+                "biomass_boiler_simple",
+                "synthetic_heating_demand",
+            )
+            for c in plant.components.values()
+        )
+        if dynamic:
+            from enersyslab.thermal import circuit_paths
+
+            circuit_paths(plant)
+        if dynamic and (self.controls is None or self.weather is None):
+            raise ValueError(
+                "Weather-driven models require controls and weather"
+            )
+        if self.controls is not None:
+            Controls.model_validate(
+                read_yaml(Path(self.controls))
+            ).validate_for(plant)
         for section in ("initial_state", "inputs"):
             values = getattr(self, section)
             unknown = values.keys() - plant.components.keys()
@@ -289,5 +397,30 @@ def load_configuration(scenario_path: Path) -> tuple[Plant, Scenario]:
     scenario = Scenario.model_validate(read_yaml(scenario_path))
     plant_path = scenario_path.parent / scenario.plant
     plant = Plant.model_validate(read_yaml(plant_path))
+    if scenario.controls is not None:
+        scenario.controls = str(
+            (scenario_path.parent / scenario.controls).resolve()
+        )
+    if scenario.weather is not None:
+        for key in ("weather_csv", "solar_csv"):
+            value = getattr(scenario.weather, key)
+            setattr(
+                scenario.weather,
+                key,
+                str((scenario_path.parent / value).resolve()),
+            )
+    scenario._source_files = [scenario_path.resolve(), plant_path.resolve()]
     scenario.validate_for(plant)
+    if scenario.weather is not None:
+        from enersyslab.solar import load_solar
+        from enersyslab.weather import WeatherProvider
+
+        weather = WeatherProvider.from_csv(scenario.weather.weather_csv)
+        load_solar(
+            Path(scenario.weather.solar_csv),
+            weather,
+            Path(scenario.weather.weather_csv),
+        )
+        if scenario.duration_s > weather.duration_s:
+            raise ValueError("Scenario exceeds weather coverage")
     return plant, scenario
