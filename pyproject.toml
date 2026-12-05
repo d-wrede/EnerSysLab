@@ -1,13 +1,14 @@
 [project]
 name = "enersyslab"
 version = "0.1.0"
-description = "Add your description here"
+description = "Dynamic energy-system simulation and reusable control software"
 readme = "README.md"
 authors = [
     { name = "Daniel Wrede", email = "118198895+d-wrede@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "pathsim==0.32.1",
     "pydantic>=2.12,<3",
     "pyyaml>=6,<7",
 ]
@@ -29,6 +30,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
 
 [dependency-groups]
 dev = [

@@ -1,21 +1,42 @@
 # EnerSysLab
 Modular framework for dynamic energy system simulation, control development, and design optimization.
 
-The repository includes versioned Pydantic configuration contracts and a YAML
-validation CLI. See [examples/thermal_loop](examples/thermal_loop/README.md)
-for the synthetic water-loop example. Simulation models and the PathSim runtime
-are not implemented yet.
+The architectural plan is in [docs/architecture.md](docs/architecture.md).
+The repository currently provides an installable Python package and development
+tooling, versioned Pydantic configuration contracts, and YAML validation and
+simulation commands. The first runtime builds a PathSim graph for mixed water
+storage, prescribed flow, ideal heating and demand, with accepted-step traces
+and energy balances. PathSim is pinned to 0.32.1.
+
+The package uses the `src` layout (`src/enersyslab/`). Further package directories
+will be created when they contain code; the architecture's directory tree is a
+plan for future boundaries.
+
+See [examples/thermal_loop](examples/thermal_loop/README.md) for a public thermal
+loop configuration with entirely synthetic parameters. Validate it with:
 
 ```bash
-uv run enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml
+uv run --locked enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml
+uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.yaml --output results/thermal_loop
 ```
 
 ## Development
 
-Install [uv](https://docs.astral.sh/uv/) and set up the development environment:
+Install [uv](https://docs.astral.sh/uv/), then run these commands from a fresh
+checkout's root. Python 3.13 is selected by `.python-version`; uv downloads it
+if needed. Initial setup requires access to the Python and package downloads.
 
 ```bash
-uv sync --locked --dev
+uv sync --locked
+uv run ruff check .
+uv run pytest
+```
+
+`uv sync` installs the package in editable mode and includes the `dev` group
+(Ruff and pytest) by default. Verify the installed package with:
+
+```bash
+uv run python -c "import enersyslab; print(enersyslab.__file__)"
 ```
 
 In VS Code, install the recommended Python and Ruff extensions. Python files
@@ -39,3 +60,12 @@ uv run --locked pytest
 Commit `uv.lock` and `.python-version` along with the project configuration so CI
 uses the same dependencies and Python version. CI runs on pushes, pull requests,
 and manual dispatches.
+
+After intentionally changing dependencies in `pyproject.toml`, update the lock
+file and environment with `uv lock` and `uv sync --locked`.
+
+Build an installable wheel and source distribution with:
+
+```bash
+uv build
+```

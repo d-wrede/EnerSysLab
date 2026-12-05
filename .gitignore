@@ -227,3 +227,6 @@ __marimo__/
 
 # Local source weather downloads; provenance is tracked in docs/weather/.
 /data/weather/schloss_tempelhof/dwd_try/
+
+# Generated local simulation traces and balances.
+/results/

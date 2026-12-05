@@ -232,10 +232,20 @@ class Plant(Contract):
                 )
 
 
+class SolverOptions(Contract):
+    """Adaptive RKBS32 tolerances (state units and relative error)."""
+
+    initial_dt_s: Positive = 60.0
+    max_dt_s: Positive = 600.0
+    absolute_tolerance: Positive = 1e-8
+    relative_tolerance: Positive = 1e-8
+
+
 class Scenario(Contract):
     schema_version: Literal["0.1"]
     plant: str = Field(min_length=1)
     duration_s: Positive
+    solver: SolverOptions = Field(default_factory=SolverOptions)
     initial_state: dict[str, dict] = Field(default_factory=dict)
     inputs: dict[str, dict] = Field(default_factory=dict)
 

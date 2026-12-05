@@ -153,9 +153,80 @@ connection. Every closed path must have a prescribed flow driver; multiple
 drivers on one path must prescribe equal mass flow. Missing supply/return
 connections, unknown endpoints, duplicate connections, incompatible media and
 invalid scenario references are errors. No implicit branches or junctions are
-supported. These checks cover configuration consistency only; model physics,
-controllers, hydraulic solving, numerical integration and conservation checks
-remain future work.
+supported. These checks cover configuration consistency. The prescribed-flow runtime below
+implements physics, integration and conservation checks for these four models;
+controllers and hydraulic solving remain future work.
+
+### Implemented mixed-water runtime
+
+`enersyslab.models.MixedWaterTank` is an immutable parameter object exposing pure
+`powers(T, streams, T_ambient)` and `derivative(T, streams, T_ambient)` functions.
+A stream is `(mass_flow_kg_per_s, inlet_temperature_k)`. For constant density,
+specific heat, volume and conductance:
+
+```text
+C = rho * V * cp
+Q_flow = sum(m_dot_i * cp * (T_in_i - T))
+Q_loss = UA * (T - T_ambient)
+dT/dt = (Q_flow - Q_loss) / C
+```
+
+Each inlet has an equal outlet flow at tank temperature, so mass and volume
+remain constant. Loss is signed: surroundings can also heat the tank. There is
+no stratification, wall capacity, phase change or pressure model. Physics imports
+neither PathSim nor NumPy. The analytical constant-inlet solution is available
+as a reference, including the zero-flow/zero-loss limit.
+
+`enersyslab.simulation.build_simulation` revalidates plant and scenario, propagates
+prescribed flow around each port path, and creates PathSim blocks and connections
+from component IDs and YAML topology. Tank state belongs exclusively to a PathSim
+ODE block. Its three states are temperature, integrated net stream energy, and
+integrated signed loss energy. Rejected trials therefore roll back all three;
+the domain object has no mutable committed state. Pumps pass temperature through;
+ideal heaters/loads apply `T_out = T_in + Q/(m_dot*cp)`. Loads extract their full
+prescribed demand. `required_supply_temperature_k` is a reference requirement,
+not an enforced thermostat or feasibility guarantee in this ideal-demand subset.
+This runtime does not restrict extraction or report unmet demand.
+
+PathSim is pinned to **0.32.1** (MIT) in `pyproject.toml` and `uv.lock`. It owns
+time, adaptive RKBS32 integration, trial rejection and scheduling. Scenario
+`solver` options default to `initial_dt_s: 60`, `max_dt_s: 600`,
+`absolute_tolerance: 1e-8`, and `relative_tolerance: 1e-8`. Absolute tolerance
+applies in each state channel's units (K or J); relative tolerance is dimensionless.
+The initial step is capped at maximum step and duration. Inputs are constant for
+the entire run. Calling `Runtime.run()` starts a fresh run from initial state.
+
+`enersyslab simulate <scenario.yaml> --output <directory>` writes one
+`<tank_id>.csv` per tank and `energy_balance.json`, and prints balances to stdout.
+CSV columns are `time_s`, `dt_s`, `temperature_k`, `flow_energy_j`,
+`loss_energy_j`. The initial condition has `time_s=dt_s=0`; every subsequent row
+is a completed accepted step, with its actual dt passed to the recorder.
+There is no uniform resampling. The balance is
+`residual = C*(T_final-T_initial) - E_flow + E_loss`. Acceptance tolerance is
+`1e-3 J + 1e-8 * max(abs(delta_E), abs(E_flow), abs(E_loss))`. A failed balance
+makes the CLI return status 1. Energy integrals use the same RK stages as the
+physical state, rather than endpoint power times dt. The small residual checks
+conservation; a separate analytical trajectory comparison checks accuracy.
+
+The [Scope documentation](https://pathsim.readthedocs.io/en/latest/modules/pathsim.blocks.scope.html)
+specifies `sampling_period=None` by default, sampling every simulation timestep.
+The pinned implementation samples initially and after successful steps, following
+rollback on failure. `AcceptedScope` retains this default and records the passed
+dt (normalized to zero for the initial condition). `test_simulation.py` connects
+a plain default Scope alongside this recorder, wraps the pinned `_timestep` to
+independently observe accept/reject outcomes, and checks exact sample counts,
+timestamps, dt, temperatures, and restoration after rejection. A synthetic
+UA=2000 W/K case starting with dt=3600 s and 1e-9 tolerances produces 577 accepted
+steps and 6 rejections in the pinned environment. Only 578 rows, including the
+initial condition, are recorded. This regression intentionally depends on the
+pinned solver lifecycle and must be rerun when upgrading PathSim.
+
+The public thermal-loop example has constant net heating `P=6000-4000=2000 W`.
+Its closed-loop inlet temperatures follow the tank, so its analytical solution
+is `T = T_ambient + P/UA + (T0-T_ambient-P/UA)*exp(-UA*t/C)` for UA>0.
+Tests compare every recorded temperature with this expression (absolute error
+at most 2e-6 K), exercise inlet enthalpy physics independently, and change only
+YAML volume from 1 to 2 m³. See the example README for reproducible outputs.
 
 ## 5. Stable contract A — physical ports and connections
 
@@ -399,7 +470,7 @@ The core must remain importable without optional TES-1D, FMI, pandapipes, or opt
 | Topic | Decision / next verification |
 | --- | --- |
 | Project name | `EnerSysLab` working name; second-round naming and domain/trademark clearance pending. |
-| PathSim release/API | Pin supported version and build a compatibility test; check block sampling, accepted-step trace, checkpointing and adaptive integration. |
+| PathSim release/API | 0.32.1 pinned; default Scope, accepted steps and adaptive rollback tested. Checkpointing remains future work. |
 | State management | Confirm adapter lifecycle for external `advance(state, inputs, dt)` versus PathSim's accepted/rejected multistage evaluations. |
 | Thermohydraulic ports | Define proper sign and mixing semantics without claiming a full pressure solver in v0. |
 | Different model fidelities | Keep same *functional* interface only where physically valid; provide capability warnings and declared constraints. |

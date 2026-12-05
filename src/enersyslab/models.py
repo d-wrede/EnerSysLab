@@ -1,0 +1,71 @@
+"""Pure SI water-model equations, with no numerical engine dependency."""
+
+from dataclasses import dataclass
+from math import exp
+
+
+@dataclass(frozen=True)
+class MixedWaterTank:
+    """Constant mass, balanced flows, perfect mixing, constant cp/rho.
+
+    Positive stream power enters the tank; positive loss leaves it.
+    No stratification, pressure dynamics, phase change or wall heat capacity.
+    """
+
+    volume_m3: float
+    density_kg_per_m3: float
+    specific_heat_j_per_kg_k: float
+    ua_w_per_k: float
+
+    @property
+    def capacity_j_per_k(self) -> float:
+        return (
+            self.volume_m3
+            * self.density_kg_per_m3
+            * self.specific_heat_j_per_kg_k
+        )
+
+    def powers(
+        self,
+        temperature_k: float,
+        streams: tuple[tuple[float, float], ...],
+        ambient_temperature_k: float,
+    ) -> tuple[float, float]:
+        """Streams are (mass_flow_kg_per_s, inlet_temperature_k) pairs."""
+        flow_w = sum(
+            flow * self.specific_heat_j_per_kg_k * (inlet - temperature_k)
+            for flow, inlet in streams
+        )
+        loss_w = self.ua_w_per_k * (temperature_k - ambient_temperature_k)
+        return flow_w, loss_w
+
+    def derivative(self, temperature_k, streams, ambient_temperature_k):
+        flow_w, loss_w = self.powers(
+            temperature_k, streams, ambient_temperature_k
+        )
+        return (flow_w - loss_w) / self.capacity_j_per_k
+
+    def constant_inlet_temperature(
+        self, time_s, initial_temperature_k, streams, ambient_temperature_k
+    ):
+        """Analytical reference for constant inlet temperatures and flows."""
+        conductance = self.ua_w_per_k + sum(
+            flow * self.specific_heat_j_per_kg_k for flow, _ in streams
+        )
+        if conductance == 0:
+            return initial_temperature_k
+        equilibrium = (
+            self.ua_w_per_k * ambient_temperature_k
+            + sum(
+                flow * self.specific_heat_j_per_kg_k * inlet
+                for flow, inlet in streams
+            )
+        ) / conductance
+        return equilibrium + (initial_temperature_k - equilibrium) * exp(
+            -conductance * time_s / self.capacity_j_per_k
+        )
+
+
+def heated_outlet(temperature_k, heat_power_w, mass_flow_kg_per_s, cp):
+    """Ideal zero-capacity heater/load; negative power extracts heat."""
+    return temperature_k + heat_power_w / (mass_flow_kg_per_s * cp)
