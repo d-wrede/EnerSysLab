@@ -224,3 +224,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local source weather downloads; provenance is tracked in docs/weather/.
+/data/weather/schloss_tempelhof/dwd_try/

@@ -1,0 +1,460 @@
+{
+  "record_version": 2,
+  "checked_on": "2026-12-06",
+  "timezone": "Europe/Berlin",
+  "status": "original_members_verified",
+  "acquisition_complete": true,
+  "site": {
+    "name": "Schloss Tempelhof, Kreßberg",
+    "address": "Tempelhof 3, 74594 Kreßberg, Germany",
+    "address_source": "https://www.schloss-tempelhof.de/mehr/impressum/",
+    "coordinate_source": "https://de.wikipedia.org/w/index.php?title=Tempelhof_(Gemeinschaft)&oldid=270676403",
+    "coordinate_role": "mapped_community_reference_not_surveyed_plant_position",
+    "crs": "EPSG:4326",
+    "latitude_deg": 49.12628,
+    "longitude_deg": 10.206497,
+    "projected_crs": "EPSG:3034",
+    "easting_m": 4014559.792909437,
+    "northing_m": 2491302.0346181043
+  },
+  "provider": {
+    "name": "Deutscher Wetterdienst (DWD)",
+    "product_page": "https://www.dwd.de/DE/leistungen/testreferenzjahre/testreferenzjahre.html",
+    "portal": "https://kunden.dwd.de/obt/",
+    "registration": "https://kunden.dwd.de/obt/register.jsp?productId=TRY",
+    "access_observation": "Automated access on 2026-12-05 reached login; user subsequently supplied six extracted original DAT files, inspected on 2026-12-06."
+  },
+  "local_root": "data/weather/schloss_tempelhof/dwd_try",
+  "path_base": "repository_root",
+  "original_download": {
+    "status": "user_supplied_original_members_verified",
+    "kind": "directory_of_extracted_original_members",
+    "destination_directory": "data/weather/schloss_tempelhof/dwd_try/original",
+    "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057",
+    "original_directory_name": "TRY_491281102057",
+    "received_on": "2026-12-06",
+    "received_on_basis": "User message supplying local path; inspection date in Europe/Berlin.",
+    "retrieved_at": null,
+    "source_url_without_session_tokens": null,
+    "source_service": "https://kunden.dwd.de/obt/",
+    "source_basis": "User handoff in continuation of manual DWD acquisition; product headers match DWD TRY metadata. No independently captured HTTP download response.",
+    "sha256": null,
+    "sha256_scope": "Individual DAT files listed under original_members; directories have no file SHA-256.",
+    "archive": {
+      "filename_from_windows_zone_metadata": "product_wgs84_20261205__225946.zip",
+      "path": null,
+      "sha256": null,
+      "status": "not_supplied_locally",
+      "limitation": "Archive byte integrity and member equality against the downloaded ZIP cannot be independently checked; exact download time and timezone are unknown."
+    },
+    "windows_zone_sidecars": "Six :Zone.Identifier sidecars retained untouched, excluded from weather data; local archive basename recorded without user-specific Windows path.",
+    "preservation": "DAT files read only during inspection; names and bytes not modified. Hashes establish the received local baseline."
+  },
+  "scenarios": [
+    {
+      "priority": 1,
+      "id": "try_typical",
+      "product": "TRY2015",
+      "variant": "normales / mittleres Jahr",
+      "variant_key": "Jahr",
+      "reference_period": "1995-2012",
+      "status": "original_verified",
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Jahr.dat",
+      "original_filename": "TRY2015_491281102057_Jahr.dat",
+      "size_bytes": 685324,
+      "sha256": "792e7a023d925d12605435d4be6557e799ac8acc7d6412a92c46b4cb3460d226",
+      "actual_format": "ASCII fixed-width space-separated text, LF, 77-byte data records excluding LF, 17 columns, 8760 records",
+      "supplied_field_description_location": "Embedded original header, lines 13-30 inclusive (1-based); column labels line 33; delimiter line 34.",
+      "supplied_field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "header_and_records_verified": true,
+      "prior_expected_filename_stem": "TRY2015_40145002491500_Jahr",
+      "header_sha256": "7623523a9caf7a18e22fe70d50f560dc6ea47d3ee22b7783418eb058585af485"
+    },
+    {
+      "priority": 2,
+      "id": "cold_winter",
+      "product": "TRY2015",
+      "variant": "winter-fokussiertes extrem kaltes Jahr",
+      "variant_key": "Wint",
+      "reference_period": "1995-2012",
+      "status": "original_verified",
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Wint.dat",
+      "original_filename": "TRY2015_491281102057_Wint.dat",
+      "size_bytes": 685325,
+      "sha256": "388e9827ba7abfab7e7d3e60705d1c3c914ec888c20cd061296c7f6070f14372",
+      "actual_format": "ASCII fixed-width space-separated text, LF, 77-byte data records excluding LF, 17 columns, 8760 records",
+      "supplied_field_description_location": "Embedded original header, lines 13-30 inclusive (1-based); column labels line 33; delimiter line 34.",
+      "supplied_field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "header_and_records_verified": true,
+      "prior_expected_filename_stem": "TRY2015_40145002491500_Wint",
+      "header_sha256": "521e5d8575aef8251a9710cda0816cdfbd8ca7ed747cf80fe7026da81930078e"
+    }
+  ],
+  "references": [
+    {
+      "role": "official_handbook_not_weather_original",
+      "title": "Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse",
+      "edition": "July 2017",
+      "source_url": "https://www.bbsr.bund.de/BBSR/DE/forschung/programme/zb/Auftragsforschung/5EnergieKlimaBauen/2013/testreferenzjahre/try-handbuch.pdf?__blob=publicationFile&v=6",
+      "retrieved_on": "2026-12-05",
+      "path": "data/weather/schloss_tempelhof/dwd_try/reference/try-handbuch-2017.pdf",
+      "sha256": "069204206afcb8eb8b555d8f7b49d92851114a6941324b4f18f613fbd095fda7",
+      "detected_format": "PDF 1.5, 46 pages",
+      "reviewed_printed_pages": "4-10",
+      "text_extraction_tool": "pypdf 7.2.0"
+    },
+    {
+      "role": "public_login_response_not_weather_original",
+      "source_url": "https://kunden.dwd.de/obt/",
+      "retrieved_on": "2026-12-05",
+      "path": "data/weather/schloss_tempelhof/dwd_try/reference/dwd-login-2026-12-05.html",
+      "sha256": "55d805a8594c891bc673e5e8123b4f4306b65918aacb50581791b7a73ede3249",
+      "detected_format": "HTML, ISO-8859 text, CRLF"
+    }
+  ],
+  "grid": {
+    "status": "confirmed_by_all_six_original_file_headers_and_records",
+    "crs": "EPSG:3034",
+    "spacing_m": 1000,
+    "centre_easting_m": 4014500,
+    "centre_northing_m": 2491500,
+    "bounds_easting_m": [
+      4014000,
+      4015000
+    ],
+    "bounds_northing_m": [
+      2491000,
+      2492000
+    ],
+    "bounds_convention": "lower_inclusive_upper_exclusive",
+    "centre_latitude_deg": 49.12812417568144,
+    "centre_longitude_deg": 10.205656794374987,
+    "coordinate_key": "40145002491500",
+    "portal_cell_id": null,
+    "portal_selection_evidence": "User supplied TRY_491281102057; headers and all records confirm calculated RW/HW. No authenticated map screenshot available.",
+    "calculation": "floor(projected_coordinate_m / 1000) * 1000 + 500",
+    "tool_versions": {
+      "pyproj": "3.8.0",
+      "PROJ": "9.8.1"
+    },
+    "elevation_m_above_nn": 449,
+    "supplied_filename_coordinate_key": "491281102057",
+    "filename_key_interpretation": "Consistent with rounded WGS84 cell centre 49.1281 N / 10.2057 E; RW/HW is verified from file contents, not inferred from filename."
+  },
+  "original_members": [
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Jahr.dat",
+      "original_filename": "TRY2015_491281102057_Jahr.dat",
+      "size_bytes": 685324,
+      "sha256": "792e7a023d925d12605435d4be6557e799ac8acc7d6412a92c46b4cb3460d226",
+      "header_lines": 34,
+      "header_sha256": "7623523a9caf7a18e22fe70d50f560dc6ea47d3ee22b7783418eb058585af485",
+      "field_description_lines": [
+        13,
+        30
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : mittleres Jahr",
+      "reference_period": "Bezugszeitraum    : 1995-2012",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        2
+      ],
+      "status": "header_and_records_verified"
+    },
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Somm.dat",
+      "original_filename": "TRY2015_491281102057_Somm.dat",
+      "size_bytes": 685325,
+      "sha256": "d1046bded053ff79f032ceb99d9e00cd6ec532a71240584cc9f854ef7b0eaa92",
+      "header_lines": 34,
+      "header_sha256": "c57e33dc2a218706b4830c598a98c23ea71bbf44b20281b5cdd6766df8472bc6",
+      "field_description_lines": [
+        13,
+        30
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : extremer Sommer",
+      "reference_period": "Bezugszeitraum    : 1995-2012",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        0
+      ],
+      "status": "header_and_records_verified"
+    },
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Wint.dat",
+      "original_filename": "TRY2015_491281102057_Wint.dat",
+      "size_bytes": 685325,
+      "sha256": "388e9827ba7abfab7e7d3e60705d1c3c914ec888c20cd061296c7f6070f14372",
+      "header_lines": 34,
+      "header_sha256": "521e5d8575aef8251a9710cda0816cdfbd8ca7ed747cf80fe7026da81930078e",
+      "field_description_lines": [
+        13,
+        30
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : extremer Winter",
+      "reference_period": "Bezugszeitraum    : 1995-2012",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        0
+      ],
+      "status": "header_and_records_verified"
+    },
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2045_491281102057_Jahr.dat",
+      "original_filename": "TRY2045_491281102057_Jahr.dat",
+      "size_bytes": 685535,
+      "sha256": "564631ecc39243eeb42413a76f6f516c0511bd7e9d7757ec72e98a41b833f644",
+      "header_lines": 36,
+      "header_sha256": "4712e44b147d64c32f6dd761ba6c80f5faadcc81af08b368c200419b1e49191d",
+      "field_description_lines": [
+        15,
+        32
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : mittleres Jahr",
+      "reference_period": "Bezugszeitraum    : 2031-2060",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        2
+      ],
+      "status": "header_and_records_verified"
+    },
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2045_491281102057_Somm.dat",
+      "original_filename": "TRY2045_491281102057_Somm.dat",
+      "size_bytes": 685536,
+      "sha256": "97b4113df935f1e99b7a868fcbe44daa665adc502bfc67821a2094a3e06d0ece",
+      "header_lines": 36,
+      "header_sha256": "f3e7e2cc62d01e9397194c8adc39037324c64ec7248533936a0acb70523eee7a",
+      "field_description_lines": [
+        15,
+        32
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : extremer Sommer",
+      "reference_period": "Bezugszeitraum    : 2031-2060",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        4
+      ],
+      "status": "header_and_records_verified"
+    },
+    {
+      "path": "data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2045_491281102057_Wint.dat",
+      "original_filename": "TRY2045_491281102057_Wint.dat",
+      "size_bytes": 685536,
+      "sha256": "b728f38af0c36f0d4d2a72cc14a45223f5a926a4de2ac965f814ad445187c596",
+      "header_lines": 36,
+      "header_sha256": "be0b26f04744b70bd7a7cae5d5942c2fb3911c9bf3fb899d98ba40495d4f288f",
+      "field_description_lines": [
+        15,
+        32
+      ],
+      "field_description_sha256": "90e02603b39c3797b05565d9bf688d393692c449a3e860d68dc8806409ba1487",
+      "row_count": 8760,
+      "column_count": 17,
+      "record_width_bytes_excluding_lf": 77,
+      "line_endings": "LF",
+      "encoding": "ASCII",
+      "first_timestamp": [
+        "1",
+        "1",
+        "1"
+      ],
+      "last_timestamp": [
+        "12",
+        "31",
+        "24"
+      ],
+      "grid_rw_hw_m": [
+        4014500,
+        2491500
+      ],
+      "header_variant": "Art des TRY       : extremer Winter",
+      "reference_period": "Bezugszeitraum    : 2031-2060",
+      "sentinel_counts": {
+        "WR_999": 0,
+        "N_9": 0
+      },
+      "IL_values": [
+        2
+      ],
+      "status": "header_and_records_verified"
+    }
+  ],
+  "format_review": {
+    "scope": "All six supplied DAT members; selected TRY2015 Jahr and Wint fully checked.",
+    "encoding": "ASCII (strict decoding succeeds for every byte)",
+    "line_endings": "LF only, including final newline; no CR or BOM",
+    "data_record_width_bytes_excluding_lf": 77,
+    "column_count": 17,
+    "column_order": [
+      "RW",
+      "HW",
+      "MM",
+      "DD",
+      "HH",
+      "t",
+      "p",
+      "WR",
+      "WG",
+      "N",
+      "x",
+      "RF",
+      "B",
+      "D",
+      "A",
+      "E",
+      "IL"
+    ],
+    "time_axis": {
+      "source": "Header HH (MEZ), handbook printed pp. 6 and 10",
+      "utc_offset": "+01:00",
+      "daylight_saving": false,
+      "first": "01-01 01 MEZ",
+      "last": "12-31 24 MEZ",
+      "row_count": 8760,
+      "hourly_order_and_no_duplicates_verified": true,
+      "calendar": "365 days; no February 29; no observed calendar year assigned"
+    },
+    "field_description_hash_scope": "Original ASCII bytes from Reihenfolge der Parameter: through IL line inclusive, including LF. Line numbers recorded per member.",
+    "header_hash_scope": "Original bytes from start of file through *** delimiter line inclusive, including trailing space and LF.",
+    "checks": [
+      "All data rows match header RW/HW 4014500/2491500.",
+      "All 17 values in every data row parse as finite numbers.",
+      "Every expected month/day/hour tuple occurs once in chronological order.",
+      "B and D are nonnegative; E is negative in all rows.",
+      "WR=999 and N=9 occur zero times in each supplied file. No blank or nonnumeric data values."
+    ],
+    "header_details": {
+      "created": "May 2016",
+      "elevation_m_above_nn": 449,
+      "WR_declared_range": "0..360;999",
+      "N_declared_range": "0..8;9",
+      "IL_declared_values": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "note": "Supplied header differs from the handbook table in these declared ranges; preserve it as source-specific metadata. Header Format contains 3i at WR; observed WR occupies three characters."
+    },
+    "radiation_conventions": "B direct horizontal and D diffuse: preceding-hour mean W/m2 per handbook; A positive down, E negative up per header. B is not DNI.",
+    "missing_values_limitation": "Header declares exceptional codes WR=999 and N=9 without explaining their meaning. Neither occurs. No additional universal missing-value code was assumed.",
+    "not_performed": "No preprocessing, resampling, unit conversion, simulation or public redistribution of raw data."
+  }
+}
