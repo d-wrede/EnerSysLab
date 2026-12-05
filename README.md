@@ -1,6 +1,15 @@
 # EnerSysLab
 Modular framework for dynamic energy system simulation, control development, and design optimization.
 
+The repository includes versioned Pydantic configuration contracts and a YAML
+validation CLI. See [examples/thermal_loop](examples/thermal_loop/README.md)
+for the synthetic water-loop example. Simulation models and the PathSim runtime
+are not implemented yet.
+
+```bash
+uv run enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml
+```
+
 ## Development
 
 Install [uv](https://docs.astral.sh/uv/) and set up the development environment:

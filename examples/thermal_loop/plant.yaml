@@ -1,0 +1,46 @@
+# Configuration schema 0.1; model names identify configuration contracts.
+# Entirely synthetic public parameters. SI units are encoded in key names.
+schema_version: '0.1'
+media:
+  water:
+    density_kg_per_m3: 1000.0
+    specific_heat_j_per_kg_k: 4180.0
+
+components:
+  tank:
+    kind: thermal_storage
+    model: mixed_water_tank
+    medium: water
+    parameters:
+      volume_m3: 1.0
+      ua_w_per_k: 2.0
+  charge_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 0.1
+  heater:
+    kind: heat_generator
+    model: ideal_heat_source
+    medium: water
+    parameters:
+      nominal_heat_power_w: 6000.0
+  load_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 0.1
+  load:
+    kind: thermal_load
+    model: prescribed_heat_demand
+    medium: water
+
+connections:
+  - {from: tank.charge_out, to: charge_pump.inlet}
+  - {from: charge_pump.outlet, to: heater.inlet}
+  - {from: heater.outlet, to: tank.charge_in}
+  - {from: tank.discharge_out, to: load_pump.inlet}
+  - {from: load_pump.outlet, to: load.inlet}
+  - {from: load.outlet, to: tank.discharge_in}

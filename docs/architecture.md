@@ -132,6 +132,31 @@ connections:
 
 **YAML alone does not establish hydraulic correctness.** A runnable plant must define return paths, any required flow drivers, media and appropriate junctions. The initial prototype may use idealized fixed-flow circuits and explicit assumptions, but missing return connections should be flagged.
 
+### Implemented configuration subset (schema 0.1)
+
+`examples/thermal_loop/plant.yaml` and `scenarios/synthetic.yaml` are validated
+with `uv run enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml`.
+The scenario's `plant` reference is resolved relative to its own file. Both
+documents require the string `schema_version: '0.1'`. The plant owns media,
+components and directed `from`/`to` port connections; the scenario owns
+`duration_s`, component-scoped `initial_state` and constant `inputs`.
+
+`enersyslab.config` registers configuration contracts for `mixed_water_tank`,
+`prescribed_mass_flow`, `ideal_heat_source` and `prescribed_heat_demand`.
+Each contract specifies its kind, parameter schema, inlet/outlet paths, required
+initial state and inputs. Units are explicit SI suffixes on numeric fields;
+unsupported fields and versions, nonfinite values, invalid ranges, unknown
+models and incompatible component kinds are errors.
+
+All required water ports must have exactly one compatible outlet-to-inlet
+connection. Every closed path must have a prescribed flow driver; multiple
+drivers on one path must prescribe equal mass flow. Missing supply/return
+connections, unknown endpoints, duplicate connections, incompatible media and
+invalid scenario references are errors. No implicit branches or junctions are
+supported. These checks cover configuration consistency only; model physics,
+controllers, hydraulic solving, numerical integration and conservation checks
+remain future work.
+
 ## 5. Stable contract A — physical ports and connections
 
 A port contract must specify:

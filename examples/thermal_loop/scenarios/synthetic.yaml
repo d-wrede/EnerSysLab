@@ -1,0 +1,17 @@
+# Entirely synthetic, constant inputs over the complete run; SI units in keys.
+schema_version: '0.1'
+plant: ../plant.yaml
+duration_s: 3600.0
+
+initial_state:
+  tank:
+    temperature_k: 323.15
+
+inputs:
+  tank:
+    ambient_temperature_k: 293.15
+  heater:
+    heat_power_w: 6000.0
+  load:
+    heat_demand_w: 4000.0
+    required_supply_temperature_k: 313.15
