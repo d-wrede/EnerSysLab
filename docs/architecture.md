@@ -318,6 +318,39 @@ Requirements:
 - Hot-water and space-heating demand may be separate series, aggregated initially if appropriate.
 - Weather scenarios for the Tempelhof location: representative TRY, cold-winter/stress TRY, and later multi-year real sequences where available.
 
+### Implemented offline TRY and weather provider contract
+
+`enersyslab import-try <source.dat> --output <directory>` validates the supplied
+DWD TRY2015/2045 17-column ASCII format offline and writes `weather.csv` plus
+`metadata.json`. It requires an ordered complete 8760-hour non-leap year;
+duplicates, missing hours (including edges), changing grid coordinates and
+invalid numeric/calendar values are errors. Source checksum, header, location,
+DWD attribution, handbook reference, units and time policies accompany the data.
+No dependencies were added. Local originals and prepared site data remain ignored.
+
+The CSV uses seconds since January 1 00:00 MEZ of an abstract 365-day year,
+fixed UTC+01:00 without DST. Source HH=1..24 labels the **end** of the preceding
+radiation hour, represented by explicit half-open `[start, end)` intervals.
+DWD's July 2017 handbook (printed pp. 6, 8, 10) places temperature at HH minus
+30 minutes, so CSV temperature timestamps are interval centres. Temperature is
+converted from °C to K; B and D remain direct and diffuse **horizontal** W/m².
+B is not DNI.
+
+`enersyslab.weather.WeatherProvider.from_csv(path).at(time_s)` returns an immutable
+`Weather` value. The provider has no PathSim imports or advancing runtime state.
+It linearly interpolates temperature between sample centres, holding the first
+and last sample over the outer half hours. This endpoint assumption avoids
+inventing neighbouring data. Radiation is constant within each hourly interval
+and right-continuous at transitions, preserving each component's hourly integral
+under subhour partitioning. Coverage is `[0, duration_s)`; outside queries,
+including the final endpoint, fail. There is no implicit yearly wrap.
+
+The thermal-loop scenario/runtime still uses constant inputs. Its eventual
+weather adapter must use PathSim events/scheduling for hourly discontinuities
+and test RK stage treatment at transitions, rejected trials, integrated radiation
+and final-endpoint handling. Provider tests alone cannot establish conservation
+by an adaptive solver. See [weather import and follow-up checks](weather/schloss_tempelhof_try.md#offline-import-and-runtime-queries).
+
 ## 9. Native integration-step trace and result handling
 
 **Decision: primary engineering/debug output uses native, irregular time stamps from accepted integration steps.** Do not silently resample or hide adaptive timing by default.

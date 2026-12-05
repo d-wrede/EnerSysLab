@@ -192,3 +192,84 @@ format/field-description review satisfy the acquisition task. Retaining the
 original ZIP would additionally allow an archive checksum and extraction
 comparison. No model, configuration, data-provider or simulation interface was
 changed; no original data was converted, resampled, moved or renamed.
+
+## Offline import and runtime queries
+
+Run from the repository root (no download or network access by the importer):
+
+```bash
+uv run --locked enersyslab import-try \
+  data/weather/schloss_tempelhof/dwd_try/original/TRY_491281102057/TRY2015_491281102057_Jahr.dat \
+  --output data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr
+```
+
+Repeat with the desired original and a distinct output directory for each variant.
+The importer supports the supplied TRY2015 and TRY2045 headers with their
+17-column order, not arbitrary historical TRY layouts. It validates all numeric
+fields as finite, stable grid coordinates, valid calendar dates, HH=1..24,
+chronological order, nonnegative B/D and positive absolute temperature. It requires
+each of the 8760 hours exactly once, including the first and last hour. Duplicate
+and missing counts include up to eight example interval-start labels. Invalid
+input produces no new output. Existing output files are replaced on a valid import.
+
+Each output directory contains:
+
+- `weather.csv`: `interval_start_s`, `interval_end_s`, `temperature_time_s`,
+  `temperature_k`, `direct_horizontal_w_per_m2`, `diffuse_horizontal_w_per_m2`.
+- `metadata.json`: schema version, source path and SHA-256, full source header
+  (including variant, reference period and elevation), EPSG:3034 coordinates,
+  DWD attribution, handbook reference/hash, units, conversions, time and
+  interpolation conventions, coverage and output CSV checksum. The recorded
+  source path identifies the local input; it does not claim a download time.
+
+Time conventions were checked against the locally retained official July 2017
+handbook, **printed pages 6, 8 and 10 (PDF pages 7, 9 and 11)**:
+
+- There are 365 days, 8760 entries, January 1 HH=1 through December 31 HH=24.
+  TRY2015/2045 designate climate products, not observed calendar years.
+- MEZ means fixed UTC+01:00, without daylight saving. The CSV origin is January 1
+  00:00 MEZ of an abstract non-leap year; no actual year is assigned. HH=24 ends
+  the labelled day and is not hour zero of that day.
+- Temperature is measured/interpolated **half an hour before HH** (printed p. 8).
+  Its timestamp is the interval centre. Conversion is `t + 273.15` K.
+- B is direct **horizontal** irradiance (not direct normal irradiance); D is
+  diffuse horizontal irradiance. Both are mean W/m² over the **preceding hour**
+  (printed p. 10). Thus January 1 HH=1 covers `[0, 3600)` seconds, HH=24 covers
+  `[82800, 86400)`. Their sum is global horizontal irradiance.
+
+`enersyslab.weather.WeatherProvider.from_csv(path).at(time_s)` returns the three
+SI weather quantities independently of PathSim. Temperature is linearly
+interpolated between half-hour centres. The first and last half hours use constant
+endpoint temperature: this is an explicit provider boundary assumption, not a DWD
+measurement at midnight. Radiation is held on half-open hourly intervals; at an
+exact boundary the next hour applies. Queries must lie in `[0, duration_s)`;
+negative, nonfinite and final-endpoint times are errors. There is no implicit
+extrapolation or cyclic repetition. Provider queries are stateless and can be made
+in any order, including rejected solver trials.
+
+The synthetic three-hour fixture in `tests/fixtures/weather/synthetic_try.dat`
+requires no DWD data. `uv run --locked pytest tests/test_weather.py` checks
+conversion, half-hour interpolation, day/year boundaries, malformed data,
+duplicates, missing hours (including edges), CSV round trip and independent B/D
+energy conservation over irregular subhour partitions. Only the Python import
+function's explicit `expected_hours` parameter permits a shorter January prefix
+for small fixtures; the CLI always requires a full year.
+
+### Follow-up when weather is connected to the simulation
+
+The current thermal-loop runtime uses constant inputs; this change adds no weather
+scenario binding. Provider energy conservation does not establish solver energy
+conservation across discontinuities. When the runtime first consumes weather,
+add a PathSim integration regression driven by a synthetic stepped B/D profile:
+
+- Compare integrated irradiance against `sum((B + D) * 3600)` with steps initially
+  straddling an hour and with rejected adaptive trials.
+- Inspect accepted steps and RK stage evaluations at the boundary, including the
+  endpoint's right-continuous value; merely capping maximum dt to one hour does
+  not guarantee alignment or correct stage quadrature.
+- Use PathSim's scheduling/events to land on each transition and establish how
+  the left interval's endpoint stage and the next interval's initial stage are
+  handled. Do not shift provider timestamps by an epsilon to mask this issue.
+- Define the adapter's terminal-time policy, since the provider's final endpoint
+  is outside its half-open coverage, and verify conservation and tolerance
+  independently of step-recording checks.

@@ -20,8 +20,20 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("simulate", help="Run the PathSim water graph")
     run.add_argument("scenario", type=Path)
     run.add_argument("--output", type=Path, default=Path("results"))
+    weather = commands.add_parser(
+        "import-try",
+        help="Prepare local DWD TRY as weather.csv + metadata.json",
+    )
+    weather.add_argument("source", type=Path)
+    weather.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "import-try":
+            from enersyslab.weather import import_try
+
+            provider = import_try(args.source, args.output)
+            print(f"Imported {len(provider.hours)} hours to {args.output}")
+            return 0
         plant, scenario = load_configuration(args.scenario)
         if args.command == "simulate":
             from enersyslab.simulation import build_simulation
@@ -36,7 +48,8 @@ def main(argv: list[str] | None = None) -> int:
                 else 1
             )
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        print(f"Configuration invalid: {exc}", file=sys.stderr)
+        kind = "TRY input" if args.command == "import-try" else "Configuration"
+        print(f"{kind} invalid: {exc}", file=sys.stderr)
         return 1
     print(
         f"Configuration valid: {len(plant.components)} components, "

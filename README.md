@@ -20,6 +20,11 @@ uv run --locked enersyslab validate examples/thermal_loop/scenarios/synthetic.ya
 uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.yaml --output results/thermal_loop
 ```
 
+Local DWD TRY files can be prepared offline with
+`uv run --locked enersyslab import-try <source.dat> --output <directory>`.
+This produces hourly SI weather CSV and JSON provenance for the independent
+`WeatherProvider`. See the [time conventions and usage](docs/weather/schloss_tempelhof_try.md#offline-import-and-runtime-queries).
+
 ## Development
 
 Install [uv](https://docs.astral.sh/uv/), then run these commands from a fresh
