@@ -20,6 +20,11 @@ build-backend = "uv_build"
 [project.scripts]
 enersyslab = "enersyslab.cli:main"
 
+[project.optional-dependencies]
+tes-1d = [
+    "thermal-energy-storage-1d==2.1.0",
+]
+
 [tool.ruff]
 line-length = 79
 target-version = "py313"
@@ -31,6 +36,9 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib"]
+
+[tool.uv.sources]
+thermal-energy-storage-1d = { git = "https://github.com/JonasPfeiffer123/thermal-energy-storage-1d", rev = "870aaf25273b488cbe8723ef658f590373b6d3d8" }
 
 [dependency-groups]
 dev = [

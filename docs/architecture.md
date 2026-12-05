@@ -480,6 +480,21 @@ The core must remain importable without optional TES-1D, FMI, pandapipes, or opt
 
 ### Stage 2 — External 1D PTES model
 
+**Coupling decision (2026-12-06):** the isolated optional
+[`tes_1d` probe](tes_1d_probe.md) verifies transactional interval coupling with
+PathSim 0.32.1 (MIT) and thermal-energy-storage-1d 2.1.0 (MIT), pinned to source
+commit `870aaf25273b488cbe8723ef658f590373b6d3d8`. Dynamic-block `buffer`/`step`/
+`revert` hooks isolate trial state and solver internals; successful `sample`
+commits them. Two real adaptive rejections with adapter calls preserve the last
+accepted state and time, and native Scope records accepted steps only. Fresh
+external replay over the accepted intervals agrees and closes the energy balance.
+Inputs are held from each interval start; the new interval outlet is published
+at its end, giving subsequent feedback one coupling interval of delay. There is
+no rollback lifecycle blocker, but PathSim's LTE does not estimate the external
+solver's error. Production feedback coupling requires temporal refinement and
+event/discontinuity tests. The probe is not registered as a plant model and does
+not affect the mixed tank or Tempelhof runtime; `tes-1d` remains an explicit extra.
+
 - Integrate `thermal-energy-storage-1d` as an adapter preserving its external `StorageState` semantics.
 - Test equivalence of configuration/ports, conservative heat exchange and rollback after rejected solver steps.
 - Compare simple vs. 1D model, and compare 1D results against the project's documented validation references (do not assume universal validation).
@@ -504,7 +519,7 @@ The core must remain importable without optional TES-1D, FMI, pandapipes, or opt
 | --- | --- |
 | Project name | `EnerSysLab` working name; second-round naming and domain/trademark clearance pending. |
 | PathSim release/API | 0.32.1 pinned; default Scope, accepted steps and adaptive rollback tested. Checkpointing remains future work. |
-| State management | Confirm adapter lifecycle for external `advance(state, inputs, dt)` versus PathSim's accepted/rejected multistage evaluations. |
+| State management | Optional TES-1D probe verifies trial/commit/reject interval coupling; full feedback accuracy and checkpointing remain open. |
 | Thermohydraulic ports | Define proper sign and mixing semantics without claiming a full pressure solver in v0. |
 | Different model fidelities | Keep same *functional* interface only where physically valid; provide capability warnings and declared constraints. |
 | Units | Agree on SI internally and explicit source/YAML units. |
@@ -537,4 +552,4 @@ The core must remain importable without optional TES-1D, FMI, pandapipes, or opt
 - Modelica Buildings (future validation or FMU integration): https://simulationresearch.lbl.gov/modelica/
 - pvlib (solar geometry and irradiance handling): https://pvlib-python.readthedocs.io/
 
-**This document describes agreed architectural intent and a proposed initial design; it does not claim the PathSim + external 1D PTES integration has already been implemented or verified.**
+**This document distinguishes implemented runtime/probe evidence from proposed architecture; the isolated TES-1D probe does not establish a production PTES integration.**
