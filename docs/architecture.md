@@ -1,0 +1,411 @@
+# Architecture — Modular Energy-System Simulation & Control
+
+**Status:** Draft / Architecture proposal v0.1  
+**Date:** 2026-12-05  
+**Working name:** EnerSysLab (final project/package name pending)  
+**First application:** Schloss Tempelhof, Kreßberg — solar thermal, seasonal pit thermal energy storage (PTES), biomass boiler and heat consumers.
+
+## 1. Purpose and scope
+
+Build an extensible, Python-first, open-source environment for **dynamic modeling and simulation of coupled energy systems** and for **developing control algorithms that can subsequently run in real installations**. A separate experiment/optimization layer will dimension equipment (e.g. PTES volume, collector area, boiler capacity) using simulation-based optimization such as CMA-ES.
+
+The platform is not primarily an economic-dispatch LP/MILP framework. Unlike a priority-ordered dispatcher, it must permit independent and hierarchical local controllers, dynamic plant state, and physically meaningful exchange between components.
+
+**Initial scope:** thermal systems, especially water circuits and PTES. Electrical components, detailed hydraulic network solving (pandapipes), FMU/Modelica and multi-energy networks are architectural extension points, **not v0 requirements**.
+
+**Design principles:**
+
+1. Configuration-first: an installation is defined declaratively in YAML; Python defines and registers model implementations.
+2. Domain models are independent of PathSim and hardware I/O.
+3. Plant, controllers, configuration, state, data, numerical integration and reporting are separate concerns.
+4. A component's role is distinct from its model's physics fidelity and numerical implementation.
+5. Prefer explicit contracts, composition and a shallow type hierarchy over deep inheritance.
+6. Reuse tested external solvers and libraries rather than reimplementing specialized numerics.
+7. Fast first application, without locking the architecture to that application.
+8. Reproducible simulation, auditable assumptions, explicit limitations and conservation checks.
+
+## 2. System terminology
+
+| Term | Definition |
+| --- | --- |
+| **Plant / EnergySystem** | Topology of physical components, ports and connections; no controller-specific scheduling rules. |
+| **Component** | Functional asset such as thermal storage, boiler, solar field, pipe, pump, valve or heat demand. |
+| **Model** | A selected physical/numerical representation of a component (`mixed_tank`, `water_1d`, etc.). |
+| **Port** | Typed interface with physical quantity semantics, medium, orientation and units. |
+| **Connection / Junction** | Topological connection. A junction enforces appropriate continuity, mass/energy balances and medium mixing as defined by its network physics, not merely signal forwarding. |
+| **Controller** | Mapping from observations and internal controller state to actions and a new controller state. |
+| **Supervisor** | A controller that provides mode selection, setpoints or enable signals to local controllers. |
+| **Scenario** | Weather, demand, simulation period, initial conditions, controller settings and solver options. |
+| **Simulation state** | Evolving physical, controller, numerical and event states; separate from immutable design parameters. |
+| **Experiment** | Reproducible run or collection of runs varying scenarios, controllers or design variables. |
+| **Adapter** | Integration code translating an external library's API, units and state lifecycle into the project's model contract. |
+
+A **pipe is a physical component**, not a bus. A thermal/hydraulic junction is not automatically equivalent to an oemof energy balance. Energy conversion, pressure loss and transport delay must belong to physical models/network solvers.
+
+## 3. Logical architecture and dependency directions
+
+```text
+Installation YAML       Scenario YAML         Experiment / Design parameters
+        |                       |                         |
+        +-----------------------+-------------------------+
+                                |
+                  Schema validation / registry
+                                |
+              Immutable system + scenario configuration
+                                |
+             System builder (ports, topology, controllers)
+                                |
+         +----------------------+----------------------+
+         |                      |                      |
+ Physical model APIs     Control APIs          Data-provider APIs
+         |                      |                      |
+ Native / external     Local / supervisor     Weather / Demand
+ model implementations       controllers        prepared data
+         |                      |                      |
+         +----------------------+----------------------+
+                                |
+               PathSim integration / execution adapter
+                                |
+         PathSim numerical engine: time, integration, events,
+            supported algebraic loops, checkpoints
+                                |
+                  Results + diagnostics + metrics
+                                |
+                   Reports / design optimization
+
+Production control runtime: same controller implementations
+                         + live measurement/actuator adapters
+                         + independent safety layer (no PathSim required)
+```
+
+**Non-negotiable direction:** `core` does not import concrete models; control packages do not depend on PathSim; native physics models do not import PathSim. The PathSim integration depends on the domain contracts and builds PathSim blocks. External adapters are optional dependencies. Real-time I/O and safety are separate from physical simulation.
+
+PathSim remains responsible for numerical scheduling, integration, events and supported loops; **do not create a second generic solver or scheduler** in the project.
+
+## 4. Configuration-first design
+
+A complete installation is assembled from YAML **from the first iteration**. Use Pydantic (or equivalent) for structural validation and convert parsed values to canonical SI quantities before numerical execution. Configuration should be schema-versioned and support references to registered model types, not arbitrary import/eval expressions.
+
+Suggested separation:
+
+```text
+projects/schloss_tempelhof/
+  plant.yaml           # components and connections
+  controls.yaml        # controllers and ownership of actuators
+  scenarios/
+    try_typical.yaml   # weather, demand, runtime, initial state
+    cold_winter.yaml
+  design.yaml          # optimizable parameters, ranges and objectives
+```
+
+The plant YAML contains **physical design and topology**. Scenarios contain **exogenous inputs and initial states**. Design-study overrides are applied to a fresh, validated model configuration; they must never mutate a shared live simulation.
+
+Example **conceptual schema**, not yet guaranteed executable:
+
+```yaml
+schema_version: '0.1'
+components:
+  ptes:
+    kind: thermal_storage
+    model: mixed_water_tank
+    parameters:
+      volume_m3: 5000
+      ua_w_per_k: 250
+  collectors:
+    kind: solar_thermal
+    model: simple_collector
+    parameters:
+      aperture_area_m2: 1000
+  boiler:
+    kind: heat_generator
+    model: biomass_boiler_simple
+    parameters:
+      nominal_heat_power_kw: 500
+  load:
+    kind: heat_consumer
+    model: prescribed_heat_demand
+connections:
+  # Real ports and circuit components must be explicitly specified.
+  # Shown here only as an example of identity-based connection syntax.
+  - {from: collectors.outlet, to: ptes.charge_in}
+```
+
+**YAML alone does not establish hydraulic correctness.** A runnable plant must define return paths, any required flow drivers, media and appropriate junctions. The initial prototype may use idealized fixed-flow circuits and explicit assumptions, but missing return connections should be flagged.
+
+## 5. Stable contract A — physical ports and connections
+
+A port contract must specify:
+
+- **Identity:** unique component ID, stable port name and port kind.
+- **Domain and medium:** electrical, thermal-fluid, signal, etc.; water/air/gas identity and compatible properties.
+- **Quantities:** typed variable names and their physical units; SI internally.
+- **Direction/sign:** explicit convention for positive mass/energy flow; bidirectional flow must be supported where meaningful.
+- **Semantics:** which variables are across (e.g. pressure), through/flow (e.g. mass flow) and transported/stream (e.g. specific enthalpy). Temperature is a thermodynamic state/property; it must not be blindly equated at mixing junctions.
+- **Cardinality and connectability:** acceptable peers, multiple connections only through explicit junctions where appropriate.
+- **Boundary conditions:** which quantities are given and which are solved by the connected physical network; detect over-/under-specification.
+- **Model capability:** whether pressure/heat losses, mixing, fluid state and dynamic transport are actually computed or assumed.
+
+**Thermal-fluid v0 (water):** mass flow [kg/s], temperature [K], specific enthalpy [J/kg] when needed, medium ID; pressure [Pa] is reserved for later hydraulic solving. We will not claim to solve hydraulics if flow is prescribed.
+
+**Signal/control port:** numeric, boolean or enumerated signal with unit, timestamp, validity and discrete/continuous sampling semantics.
+
+**Electrical future:** an AC network needs voltage, complex current/power, phase/frequency/network topology; it cannot be faithfully represented by a generic `power_kw` bus for every purpose. pandas/pandapower adapters are postponed.
+
+**Acceptance checks:** known units, compatible medium, matched endpoints, required ports connected, no illegal direct multiple ownership, and conservation/mixing tests appropriate to the model fidelity.
+
+## 6. Stable contract B — model and state
+
+Separate the **functional component identity** (`thermal_storage`) from the **model implementation** (`mixed_water_tank`, `stratified_water_1d`, `packed_bed_air_1d`). Different models may share function without sharing media or port compatibility.
+
+Model metadata should include:
+
+- `kind`, `model_id`, `model_version`, `adapter_version`, source/license reference.
+- Parameter schema (units, ranges), exposed ports and outputs.
+- Capability flags, e.g. `stratification`, `variable_inlet_height`, `thermal_losses`, `hydraulic_pressure_drop`, `dynamic_transport`, `rollback`, `internal_substepping`.
+- Validity/assumptions, validation evidence and known limitations.
+- Required inputs, internal physical state and any internally maintained numerical state.
+- Deterministic initialization/reset and state snapshot/restore (including random generators and hidden solver state where applicable).
+
+**Minimum conceptual runtime protocol** (not an immutable Python method signature):
+
+```text
+initialize(config, initial_state) -> state
+observe(state) -> outputs
+advance(state, inputs, dt) -> candidate_state, outputs
+snapshot(state) -> snapshot
+restore(snapshot) -> state
+```
+
+For ODE-capable models, derivative/residual evaluation may be a more natural API than `advance()`. The PathSim adapter selects the appropriate lifecycle and commits physical state **only after an accepted integration step**. Rejected steps and trial evaluations must not leave mutations in the committed model state.
+
+**Internal canonical units:** SI; presentation units may use °C, kW, MWh etc. Source data and YAML values must declare/establish units explicitly. No unit-handling libraries inside the hottest solver loops.
+
+**Fidelity contracts:** The v0 `mixed_water_tank` accepts fluid mass flow and inlet temperature and computes enthalpy/heat exchange internally; it is not merely a heat-power accumulator. It represents mass/volume and energy conservation under an explicit constant-mass assumption and fixed-density approximation; it does **not** represent thermal stratification or inlet-height effects. A detailed 1D model supports additional capabilities without forcing all models to implement them.
+
+## 7. Stable contract C — control software shared by simulation and production
+
+Local controllers (solar differential temperature, buffer charging, heat supply, boiler modulation) and optional supervisory controllers operate on explicit observations and commands, **not by importing the plant simulation**.
+
+Conceptual control transition:
+
+```text
+compute(observation, setpoints, controller_state, dt)
+    -> commands, new_controller_state, diagnostics
+```
+
+Contract requirements:
+
+1. Stable named observations, units, timestamps, quality/staleness flags and missing-data behavior.
+2. Stable named commands with units, valid ranges, allowed modes, rate limits and ownership.
+3. Explicit sampling schedule and state for hysteresis, integrators, timers, anti-windup and minimum on/off duration.
+4. Deterministic replay and snapshot/restore of controller state.
+5. Exactly one controller ultimately owns a physical actuator; supervisors change modes, constraints or setpoints rather than writing to the same actuator concurrently.
+6. Controllers cannot rely on system time, network access or PathSim internals to compute their results.
+7. A real-time integration layer provides live measurements and dispatches commands; **hardware safety, hard interlocks, watchdogs and fallback operation remain independent** from the optimization/controller code.
+8. MPC and RL are future interchangeable control modules. Their plant prediction/model and training runtime may be separate from the operational controller.
+
+**Control terminology:** `control` covers both open-loop Steuerung and feedback Regelung; use `controller` for software controllers and `supervisor` for supervisory coordination.
+
+## 8. Input data and demand models
+
+Two processing stages are distinct:
+
+**Offline preprocessing** reads DWD TRY or real weather series and heat consumption data, handles time zones/stamp conventions, unit conversion, quality checks, solar geometry (e.g. pvlib), and optional generation of heating demand + required supply-temperature series.
+
+**Runtime providers** (`WeatherProvider`, `DemandProvider`) expose prepared exogenous signals at simulation times and implement declared interpolation/holding policies. Providers are inputs and should not be coupled to PathSim internals. `ProfileDemand` replays prescribed demand; `DynamicDemand` may later represent building heat capacity, indoor temperature and a thermostat.
+
+Requirements:
+
+- Preserve original hourly data and source provenance.
+- Temperature may be interpolated linearly; hourly-average solar irradiance should initially be held/integrated so incident energy is conserved, rather than naively resampled.
+- Required supply temperature, actual delivered supply temperature and unmet heat demand must remain separate.
+- Hot-water and space-heating demand may be separate series, aggregated initially if appropriate.
+- Weather scenarios for the Tempelhof location: representative TRY, cold-winter/stress TRY, and later multi-year real sequences where available.
+
+## 9. Native integration-step trace and result handling
+
+**Decision: primary engineering/debug output uses native, irregular time stamps from accepted integration steps.** Do not silently resample or hide adaptive timing by default.
+
+Recommended modes:
+
+- `trace: accepted_steps` (**default for development**): observation/state snapshots at each **accepted** step, with actual simulation time and dt.
+- `trace: solver_diagnostics`: include available solver error, iteration counts, convergence status, event markers and rejected-step **metadata**. Rejected trial states are *not* valid plant states and must never be treated as normal physical observations.
+- `output: regular_grid` (**optional**): explicit, declared sampling/resampling for reports and comparisons; retain native trace if requested.
+- `output: metrics_only`: no full time series needed for thousands of design-optimization candidates; optionally retain selected traces.
+
+Plot temperature, commands, delivered heat and dt against **actual time**. Use *step plots* for discrete controller commands and line plots for continuous states. Offer a dt-versus-time plot, marked events, rejected-step counts and controller switching frequency. Zig-zag behavior is an indicator to inspect, **not proof** of an unstable controller: adaptive step errors, solver oscillation, aliasing and physical chattering must be distinguished.
+
+**Sampling caveat:** PathSim's internal multistage trial evaluations are different from accepted simulation steps. The PathSim integration must confirm that our recorder samples only committed steps; `Scope` may be reused when its sampling semantics match. Performance and storage costs of all-step tracing must be visible.
+
+Data architecture:
+
+- `Trace`: irregular native `time_s`, `dt_s`, typed channels with units, simulation provenance.
+- `Results`: model/port-scoped signals, optionally multidimensional layer temperatures (`time`, `layer`, `storage`).
+- `Metrics`: integrated energy and mass balances, renewable fraction, boiler consumption, unmet demand, system costs and storage losses.
+- `Report`: plots/exports; format can be pandas/xarray/parquet as appropriate, independent of PathSim.
+- `Manifest`: exact YAML/config hashes, source data checksums, model versions, dependency lock, solver settings, git revision, random seed.
+
+**Conservation note:** Adaptive/nonuniform integration requires energy integrals that reflect the actual integration method or accurate quadrature, not blindly summing `power * last_dt` when it introduces material error.
+
+## 10. Quality diagnostics and validation policy
+
+Every compiled configuration should yield a machine-readable **Simulation Readiness Report** with severity and suggested remediation:
+
+- `ERROR`: cannot simulate correctly (incompatible medium, invalid units, missing mandatory connection, controller conflicts).
+- `WARNING`: permitted assumption reduces physical suitability (prescribed flow without pressure losses; mixed PTES no stratification; no switching dynamics for boiler).
+- `INFO`: optional fidelity available / model version details.
+
+Diagnostics are generated from model capability metadata and requested objectives/outputs, not only manually written text. A warning can be escalated if an experiment requires an unsupported physical effect (e.g., assessing thermocline movement using a mixed-tank model).
+
+Component verification tiers:
+
+1. Equation/units and conservation tests.
+2. Analytical or manufactured solutions, numerical convergence studies.
+3. Code-to-code model comparison.
+4. Validation against experimental or operational measurements with stated conditions/error metrics.
+
+A model is not universally “validated”: evidence and applicability ranges must be recorded. External dependency licenses and exact versions must be pinned and reviewed.
+
+## 11. Physical component taxonomy and extensibility
+
+Prefer functional interfaces and semantic port capabilities, not a deep `Storage` inheritance chain:
+
+| Asset | Functional kind | Typical medium/ports | Modeling concern |
+| --- | --- | --- | --- |
+| Water PTES | `thermal_storage` | Water supply/return | Layering, advection, loss to ground |
+| Packed-bed rock store | `thermal_storage` | Air inlet/outlet | Solid-fluid exchange, high temperatures |
+| Compressed-air tank | `gas_storage` / `pressure_storage` | Gas mass/energy ports | Compressibility, p, T, composition |
+| Battery | `electrical_storage` | Electrical DC/AC converter link | SOC, efficiency, degradation |
+| Biomass boiler | `heat_generator` | Fuel inputs, water loop, actuator | Efficiency, min load, thermal lag |
+| Solar thermal | `solar_thermal` | Irradiation input, fluid loop | Collector efficiency, stagnation |
+| Pipe | `thermal_fluid_transport` | Fluid endpoints | Transport, pressure loss, insulation |
+| Heat consumer | `thermal_load` | Supply/return fluid | Demand, supply temperature, return behavior |
+
+A compressed-air energy-storage **system** is a compound of compressor, tank, heat exchangers/store, expander and controllers. A whole system can be a composite component/subsystem; the pressure vessel itself is a storage component.
+
+## 12. Performance strategy
+
+- Object orientation and validation live at **component/config boundaries**; numerical arrays and kernels remain NumPy/SciPy-native.
+- Avoid Python objects for every 1D finite-volume cell and avoid allocating unnecessary arrays within inner loops.
+- Profile actual PathSim evaluations and component solver time before adding optimization layers.
+- Prefer native optimized array/linear-algebra libraries; add Numba/Cython only for demonstrated hot spots. Rust/FastSim is **not** a required dependency and should not be assumed to JIT arbitrary external Python libraries.
+- Respect accepted/rejected-step and rollback semantics when integrating custom stepping solvers.
+- Benchmark one-year runs, snapshot performance and batches of independent design candidates with native tracing both enabled and disabled.
+
+## 13. Design optimization and control optimization boundary
+
+The **initial optimization target is plant design**, not joint optimization of operational trajectories:
+
+- Design variables: PTES volume/geometry/insulation, collector area, generator nominal heat output and similar asset parameters.
+- Fixed or scenario-selected controllers operate each candidate plant.
+- Outer optimizer (e.g., CMA-ES) creates fresh configurations, launches independent simulations and evaluates capital + operational cost, emissions, delivered energy and hard feasibility constraints.
+- Compare multiple predefined operating strategies to avoid fitting an optimal design solely to an arbitrary control setup.
+- Preserve reproducibility, independent RNG and exact scenario/weather provenance.
+- MPC and RL are part of the controller-development mission and may be studied separately, but are **not a prerequisite** for initial design optimization.
+
+## 14. Packaging and repository strategy
+
+**Start with one monorepo** to simplify integration, CI and cross-cutting schema changes. Establish package boundaries now, but do not require multiple published distributions from day one.
+
+```text
+<working-repo>/
+  architecture.md
+  pyproject.toml
+  src/<package>/
+    core/          # domain contracts, registry, typed config
+    topology/      # connections, junction validation
+    runtime/       # PathSim integration, step/trace handling
+    models/        # small native physics models
+    controllers/   # reusable controller logic
+    adapters/      # TES-1D and future external libraries
+    data/          # preprocessing + runtime providers
+    diagnostics/   # model capabilities and readiness reports
+    results/       # traces, metrics, export
+    experiments/   # design optimization and scenarios
+  projects/schloss_tempelhof/
+    plant.yaml
+    controls.yaml
+    scenarios/
+  tests/
+  docs/
+```
+
+The core must remain importable without optional TES-1D, FMI, pandapipes, or optimization dependencies. Evolve to separate installable packages/repos only once genuinely independent release cycles, external consumers or license boundaries justify the cost. The controller package is an early candidate for eventual independent distribution in production settings.
+
+## 15. First application and staged implementation
+
+### Stage 0 — Config-to-plant smoke test
+
+- Parse and validate YAML for a small thermal loop including supply and return.
+- Instantiate `mixed_water_tank`, idealized mass flow, heat source, thermal consumer and two local controllers.
+- Generate the PathSim graph; run short simulation and energy balance checks.
+- Capture accepted-step trace with irregular timestamps and dt, even if a fixed-step solver is used initially.
+- Confirm restart, controller separation and model diagnostics.
+
+### Stage 1 — First usable thermal system
+
+- Add simple solar collector (weather-dependent), **biomass boiler**, heat demand with heating curve, optional domestic hot-water demand, simplified loop heat losses and local pump/boiler/storage controllers.
+- Use DWD TRY weather and scenario-aware preprocessing/providers.
+- Run a reproducible year; report heat delivered, unmet demand, boiler input, solar yield and storage losses.
+- Flag simplifications: prescribed flow, no stratification, simplified boiler transients.
+
+### Stage 2 — External 1D PTES model
+
+- Integrate `thermal-energy-storage-1d` as an adapter preserving its external `StorageState` semantics.
+- Test equivalence of configuration/ports, conservative heat exchange and rollback after rejected solver steps.
+- Compare simple vs. 1D model, and compare 1D results against the project's documented validation references (do not assume universal validation).
+- Pin exact source version and review license provenance, including older GPL releases vs. the new MIT line.
+
+### Stage 3 — Controller and numerical robustness
+
+- Replace solar/boiler controller implementations with the same plant.
+- Test supervisor mode changes; demonstrate production-style controller invocation with synthetic I/O.
+- Test fixed vs. adaptive stepping, controller sampling rates, event switching and a purposeful algebraic loop.
+- Validate that the simulator reproduces initial states and checkpoint reruns.
+
+### Stage 4 — Design optimization
+
+- Run weather scenario sweeps and CMA-ES over PTES volume, collector area and biomass capacity.
+- Record objectives, feasibility, constraints, assumptions and reproducible manifests.
+- Only then evaluate detailed hydraulic solvers, FMI/Modelica or pandapipes based on demonstrated need.
+
+## 16. Architectural risks and open decisions
+
+| Topic | Decision / next verification |
+| --- | --- |
+| Project name | `EnerSysLab` working name; second-round naming and domain/trademark clearance pending. |
+| PathSim release/API | Pin supported version and build a compatibility test; check block sampling, accepted-step trace, checkpointing and adaptive integration. |
+| State management | Confirm adapter lifecycle for external `advance(state, inputs, dt)` versus PathSim's accepted/rejected multistage evaluations. |
+| Thermohydraulic ports | Define proper sign and mixing semantics without claiming a full pressure solver in v0. |
+| Different model fidelities | Keep same *functional* interface only where physically valid; provide capability warnings and declared constraints. |
+| Units | Agree on SI internally and explicit source/YAML units. |
+| Output strategy | Native accepted steps by default; optional regular-grid/metrics-only output with provenance. |
+| Model licensing | Pin exact versions and inspect transitive dependencies before commercial reuse/distribution. |
+| Initial plant topology | Decide practical solar charge, PTES discharge and biomass backup hydraulics with separate supply/return paths. |
+| Data calibration | Use synthetic profiles initially; replace/calibrate with Schloss Tempelhof measurements when available. |
+| Real control deployment | Control computation reused; real-time IO, safety, testing and device interfaces remain separate. |
+
+## 17. Key acceptance tests (architecture gates)
+
+1. YAML changes PTES design and component topology without changing Python model code.
+2. Two model implementations of `thermal_storage` can be selected; capability differences are reported explicitly.
+3. Controllers can be exchanged without modifying physics models; two controllers cannot command the same actuator concurrently.
+4. Same starting state + same scenario + same commands => reproducible results; snapshot/restore test includes external model and controller states.
+5. At any output resolution, native accepted-step timing and solver diagnostics can be inspected without hidden resampling.
+6. Conservation residuals satisfy stated numerical tolerances for the relevant model fidelity.
+7. System runs with a simple biomass backup and weather-dependent solar thermal input for a full synthetic/TRY year.
+8. A minimal controller is callable without importing PathSim or simulation-specific packages.
+9. The optional 1D PTES adapter does not mutate committed state during solver trial evaluations.
+10. A repeated design study can instantiate independent system states and report identical objectives under fixed seeds and configurations.
+
+## 18. References and implementation notes
+
+- PathSim documentation: https://pathsim.readthedocs.io/en/latest/
+- PathSim simulation API: https://pathsim.readthedocs.io/en/latest/modules/pathsim.simulation.html
+- PathSim block lifecycle: https://pathsim.readthedocs.io/en/latest/modules/pathsim.blocks._block.html
+- 1D thermal storage model: https://github.com/JonasPfeiffer123/thermal-energy-storage-1d
+- pandapipes (future network integration): https://pandapipes.readthedocs.io/
+- Modelica Buildings (future validation or FMU integration): https://simulationresearch.lbl.gov/modelica/
+- pvlib (solar geometry and irradiance handling): https://pvlib-python.readthedocs.io/
+
+**This document describes agreed architectural intent and a proposed initial design; it does not claim the PathSim + external 1D PTES integration has already been implemented or verified.**
