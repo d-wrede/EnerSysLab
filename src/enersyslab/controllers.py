@@ -1,8 +1,15 @@
-"""Memoryless local controllers, reusable without a simulation engine.
+"""Pure local control transitions, reusable without a simulation engine."""
 
-Commands are continuously evaluated from instantaneous SI observations.
-No hysteresis, timers, minimum firing rate or production safety is represented.
-"""
+
+def solar_pump_command(available_power_w, was_on, on_power_w, off_power_w):
+    """Hysteresis transition; caller owns state and sampling in SI units.
+
+    Equality switches on at the upper and off at the lower threshold.
+    Available power includes the independent collector temperature taper.
+    """
+    if was_on:
+        return available_power_w > off_power_w
+    return available_power_w >= on_power_w
 
 
 def solar_command(temperature_k, maximum_temperature_k, proportional_band_k):

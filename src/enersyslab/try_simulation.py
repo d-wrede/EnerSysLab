@@ -3,16 +3,17 @@
 import csv
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 from pathsim import Connection, Simulation
-from pathsim.blocks import ODE
+from pathsim.blocks import ODE, Function
 from pathsim.events import Schedule
 from pathsim.solvers import RKBS32
 
 from enersyslab.config import Controls, read_yaml
+from enersyslab.controllers import solar_pump_command
 from enersyslab.models import MixedWaterTank
 from enersyslab.results import result_metadata, write_trace
 from enersyslab.simulation import AcceptedScope, _flows
@@ -30,6 +31,7 @@ CHANNELS = [
     "loss_energy_j",
     "incident_energy_j_per_m2",
 ]
+PUMP_CHANNELS = ["solar_pump_command", "solar_mass_flow_kg_per_s"]
 
 
 class ComponentScope(AcceptedScope):
@@ -50,6 +52,22 @@ class ComponentScope(AcceptedScope):
 
 
 @dataclass
+class PumpState:
+    controlled: bool
+    nominal_flow: float
+    on: bool = False
+    switches: list = field(default_factory=list)
+
+    def reset(self):
+        self.on = not self.controlled
+        self.switches.clear()
+
+    @property
+    def flow(self):
+        return self.nominal_flow if self.on else 0.0
+
+
+@dataclass
 class TryRuntime:
     simulation: Simulation
     scope: AcceptedScope
@@ -59,14 +77,17 @@ class TryRuntime:
     efficiency: float
     interval: list
     manifest: dict
+    pump: PumpState
     storage: object | None = None
 
     @property
     def channels(self):
-        return CHANNELS if self.storage is None else self.storage.channels
+        physical = CHANNELS if self.storage is None else self.storage.channels
+        return physical + PUMP_CHANNELS
 
     def run(self):
         self.interval[0] = 0
+        self.pump.reset()
         self.manifest["solver_statistics"] = self.simulation.run(
             self.scenario.duration_s, reset=True
         )
@@ -97,6 +118,14 @@ class TryRuntime:
                 zip(times, self.scope.step_sizes, *data, strict=True)
             )
         final = dict(zip(self.channels, map(float, data[:, -1]), strict=True))
+        with (directory / "solar_pump_switches.csv").open(
+            "w", newline=""
+        ) as stream:
+            writer = csv.writer(stream)
+            writer.writerow(
+                ["time_s", *PUMP_CHANNELS, "potential_useful_power_w"]
+            )
+            writer.writerows(self.pump.switches)
         solar, boiler, demand, delivered, unmet, loss, incident = (
             final[c] for c in CHANNELS[1:]
         )
@@ -179,6 +208,12 @@ def build_try_simulation(plant, scenario):
     )
     flows = _flows(plant)
     interval = [0]
+    pump_control = next(
+        (c for c in owners.values() if c.model == "solar_pump_hysteresis"),
+        None,
+    )
+    pump = PumpState(pump_control is not None, flows[f"{tank_id}.charge_out"])
+    pump.reset()
 
     def rhs(state, inputs, time):
         # Only the radiation index changes at accepted PathSim events. Endpoint
@@ -196,6 +231,7 @@ def build_try_simulation(plant, scenario):
             state[0],
             ambient,
             solar[interval[0]],
+            solar_pump_on=pump.on,
         )
         s, b, demand, delivered, unmet = powers
         flow, loss = tank.powers(
@@ -218,6 +254,42 @@ def build_try_simulation(plant, scenario):
 
     def switch(time):
         interval[0] = min(round(time / 3600), len(solar) - 1)
+
+    def sample_pump(time):
+        # Explicit right-hand weather lookup makes simultaneous hourly/sample
+        # events independent of event-list ordering. The completed RK/TES
+        # interval has already used the old held inputs.
+        radiation = solar[min(int(time // 3600), len(solar) - 1)]
+        ambient = (
+            weather.hours[-1].temperature_k
+            if time >= weather.duration_s
+            else weather.at(time).temperature_k
+        )
+        top = float(ode.outputs[1 if stratified else 0])
+        outlets = (
+            (float(ode.outputs[2]), float(ode.outputs[3]))
+            if stratified
+            else (top, top)
+        )
+        potential = circuit_powers(
+            plant,
+            paths,
+            owners,
+            flows,
+            top,
+            ambient,
+            radiation,
+            outlet_temperatures=outlets,
+        )[0][0]
+        on = solar_pump_command(
+            potential,
+            pump.on,
+            pump_control.on_power_kw * 1000,
+            pump_control.off_power_kw * 1000,
+        )
+        if on != pump.on:
+            pump.on = on
+            pump.switches.append((time, int(on), pump.flow, potential))
 
     storage = None
     held_observations = {}
@@ -247,6 +319,7 @@ def build_try_simulation(plant, scenario):
                 ambient,
                 solar[interval[0]],
                 outlet_temperatures=outlets,
+                solar_pump_on=pump.on,
                 observations=held_observations,
             )
             return powers, streams, solar[interval[0]]
@@ -269,7 +342,7 @@ def build_try_simulation(plant, scenario):
     def observe(time, temperature):
         if stratified and time > 0:
             # These are the actual circuit inputs held for the accepted
-            # interval, never recomputed from endpoint storage states.
+            # interval, including sampled pump commands, never a replay.
             return {k: dict(v) for k, v in held_observations.items()}
         observations = {}
         ambient = (
@@ -292,23 +365,40 @@ def build_try_simulation(plant, scenario):
             ambient,
             solar[min(int(time // 3600), len(solar) - 1)],
             outlet_temperatures=outlets,
+            solar_pump_on=pump.on,
             observations=observations,
         )
         return observations
 
     scope = ComponentScope(observe)
+    telemetry = Function(lambda temperature: (int(pump.on), pump.flow))
+    events = [
+        Schedule(
+            t_start=3600,
+            t_period=3600,
+            t_end=scenario.duration_s,
+            func_act=switch,
+        )
+    ]
+    if pump_control is not None:
+        events.append(
+            Schedule(
+                t_start=0,
+                t_period=pump_control.sample_period_s,
+                t_end=scenario.duration_s,
+                func_act=sample_pump,
+            )
+        )
     options = scenario.solver
     simulation = Simulation(
-        [ode, scope],
-        [Connection(ode[i], scope[i]) for i in range(count)],
-        events=[
-            Schedule(
-                t_start=3600,
-                t_period=3600,
-                t_end=scenario.duration_s,
-                func_act=switch,
-            )
+        [ode, telemetry, scope],
+        [Connection(ode[i], scope[i]) for i in range(count)]
+        + [
+            Connection(ode[0], telemetry[0]),
+            Connection(telemetry[0], scope[count]),
+            Connection(telemetry[1], scope[count + 1]),
         ],
+        events=events,
         Solver=RKBS32,
         log=False,
         dt=min(options.initial_dt_s, options.max_dt_s, scenario.duration_s),
@@ -352,7 +442,10 @@ def build_try_simulation(plant, scenario):
             if stratified
             else "mixed storage",
             "prescribed flow; ideal pipes",
-            "instantaneous local control",
+            "sampled solar pump hysteresis; initially off"
+            if pump_control
+            else "fixed solar pump",
+            "instantaneous collector taper and boiler control",
             "no boiler transients; no collector thermal capacity",
         ],
     }
@@ -362,10 +455,15 @@ def build_try_simulation(plant, scenario):
             0, scenario.initial_state[tank_id].get("temperature_k", 0)
         ).items()
     }
-    component_channels[tank_id] = storage.channels if stratified else CHANNELS
+    component_channels[tank_id] = (
+        storage.channels if stratified else CHANNELS
+    ) + PUMP_CHANNELS
     manifest.update(
         result_metadata(plant.components, component_channels, weather=True)
     )
+    manifest["results"][tank_id]["channels"]["solar_mass_flow_kg_per_s"][
+        "kind"
+    ] = "discrete"
     if stratified:
         for channel in (
             "charge_outlet_mean_temperature_k",
@@ -396,5 +494,6 @@ def build_try_simulation(plant, scenario):
         boiler.parameters["efficiency"],
         interval,
         manifest,
+        pump,
         storage,
     )

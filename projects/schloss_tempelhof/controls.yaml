@@ -1,6 +1,12 @@
-# Assumed local, instantaneous controllers; no calibrated device settings.
+# Assumed local controllers; no calibrated device settings.
 schema_version: '0.2'
 controllers:
+  solar_pump:
+    model: solar_pump_hysteresis
+    actuator: solar_pump
+    sample_period_s: 300.0
+    on_power_kw: 20.0
+    off_power_kw: 5.0
   solar:
     model: solar_proportional
     actuator: collectors

@@ -42,8 +42,13 @@ The solar circuit is `PTES → pump → collector → PTES`. The load circuit is
 `PTES → pump → biomass boiler → consumers → PTES`. Both have explicit return
 connections and prescribed equal inlet/outlet flows. There are no pipe losses,
 pump electricity, pressure calculations or transport delay. The solar command
-represents an ideal modulating heat-transfer fraction/bypass; the configured
-water circulation remains prescribed even when solar heat transfer is zero.
+represents an ideal modulating heat-transfer fraction/bypass. A separate sampled
+hysteresis controller in `controls.yaml` enables the solar pump at >=20 kW
+potential useful heat and disables it at <=5 kW, with a 300 s sample period.
+The enabled flow equals the configured nominal flow; disabled flow and solar
+heat are zero. The observation includes the collector's temperature taper.
+See [pump timing, exports and comparison](../../docs/solar_pump_hysteresis.md).
+The fixed-pump storage comparison uses `controls_ptes_comparison.yaml`.
 
 The 5000 m³ PTES is perfectly mixed, with constant water density and heat
 capacity, UA = 250 W/K and constant surroundings at 283.15 K. It has no
@@ -169,6 +174,7 @@ backup/unmet heat, controller ownership, topology restrictions, hourly step
 alignment, rejected trials, exact POA integral, storage/load balances and exact
 repeatability of accepted states after reset. They require no private TRY data.
 For actual execution results see [the run record](../../docs/schloss_tempelhof_run.md).
+
 
 ## Optional stratified PTES comparison
 

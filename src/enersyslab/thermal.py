@@ -70,6 +70,7 @@ def circuit_powers(
     poa,
     *,
     outlet_temperatures=None,
+    solar_pump_on=True,
     observations=None,
 ):
     """Return thermal powers and balanced tank inlet streams in SI units.
@@ -88,11 +89,12 @@ def circuit_powers(
     if outlet_temperatures is None:
         outlet_temperatures = (temperature, temperature)
     for path, inlet in zip(paths, outlet_temperatures, strict=True):
+        active = solar_pump_on if path is paths[0] else True
         for name in path:
             component = plant.components[name]
             p = component.parameters
             cp = plant.media[component.medium].specific_heat_j_per_kg_k
-            flow = flows[f"{name}.inlet"]
+            flow = flows[f"{name}.inlet"] if active else 0.0
             power = 0.0
             observed = {"inlet_temperature_k": inlet}
             if component.model == "simple_collector":
@@ -104,6 +106,7 @@ def circuit_powers(
                 )
                 solar = collector_power(p, poa, inlet, ambient) * command
                 observed["solar_command"] = command
+                solar = solar if active else 0.0
                 power = solar
             elif component.model == "biomass_boiler_simple":
                 control = controls[name]
@@ -136,7 +139,8 @@ def circuit_powers(
                 )
             elif component.model == "prescribed_mass_flow":
                 observed["mass_flow_command"] = flow
-            inlet = heated_outlet(inlet, power, flow, cp)
+            if flow:
+                inlet = heated_outlet(inlet, power, flow, cp)
             observed.update(
                 outlet_temperature_k=inlet,
                 heat_power_w=power,

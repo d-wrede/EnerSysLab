@@ -211,8 +211,27 @@ class LocalController(Contract):
     proportional_band_k: Positive = 2.0
 
 
+class SolarPumpController(Contract):
+    model: Literal["solar_pump_hysteresis"]
+    actuator: Identifier
+    sample_period_s: Positive
+    on_power_kw: Positive
+    off_power_kw: NonNegative
+
+    @model_validator(mode="after")
+    def thresholds(self) -> Self:
+        if self.off_power_kw >= self.on_power_kw:
+            raise ValueError("Pump off threshold must be below on threshold")
+        return self
+
+
 class Controls(VersionedContract):
-    controllers: dict[Identifier, LocalController] = Field(min_length=1)
+    controllers: dict[
+        Identifier,
+        Annotated[
+            LocalController | SolarPumpController, Field(discriminator="model")
+        ],
+    ] = Field(min_length=1)
 
     def validate_for(self, plant) -> None:
         owners = set()
@@ -224,6 +243,7 @@ class Controls(VersionedContract):
             expected = {
                 "solar_proportional": "simple_collector",
                 "boiler_supply": "biomass_boiler_simple",
+                "solar_pump_hysteresis": "prescribed_mass_flow",
             }[control.model]
             if component is None or component.model != expected:
                 raise ValueError("Controller actuator/model mismatch")
@@ -232,7 +252,25 @@ class Controls(VersionedContract):
             for name, component in plant.components.items()
             if component.model in ("simple_collector", "biomass_boiler_simple")
         }
-        if owners != required:
+        pump_owners = {
+            c.actuator
+            for c in self.controllers.values()
+            if c.model == "solar_pump_hysteresis"
+        }
+        if pump_owners:
+            from enersyslab.thermal import circuit_paths
+
+            _, paths, _ = circuit_paths(plant)
+            drivers = {
+                name
+                for name in paths[0]
+                if plant.components[name].model == "prescribed_mass_flow"
+            }
+            if pump_owners != drivers or len(drivers) != 1:
+                raise ValueError(
+                    "Solar pump controller must own the sole charge driver"
+                )
+        if owners - pump_owners != required:
             raise ValueError(
                 "Every solar/boiler actuator needs one controller"
             )

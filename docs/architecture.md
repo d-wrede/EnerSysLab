@@ -387,6 +387,23 @@ modulates to the heating-curve supply requirement with a thermal rating limit.
 The synthetic emitter derates delivery below required supply and caps extraction
 by available flow enthalpy above reference return, reporting unmet heat explicitly.
 
+`solar_pump_hysteresis` optionally owns the sole prescribed charge-circuit pump.
+Its separate configuration declares `sample_period_s`, `on_power_kw` and
+`off_power_kw` (0 <= off < on); the control transition receives watts internally.
+The initially off state changes only at fixed PathSim `Schedule` events starting
+at t=0 and is held between them. The switching observation is the potential
+useful collector heat at nominal flow, including the independent collector
+temperature taper, using withdrawal temperature and (for tapering) tank top.
+It is a startup proxy while the collector has no stagnation-temperature state.
+Off sets charge flow and solar heat to zero; collector curtailment remains its
+own actuator command. Shared hourly/controller boundaries use new radiation for
+the new command and old inputs for the completed integration interval. Rejected
+trials cannot change hysteresis or append switches. Native traces export the
+right-continuous pump command and effective flow; a separate switch CSV records
+exact scheduled transition times and potential useful power. Omitting this
+controller retains the fixed-pump comparison mode. See the
+[timing, assumptions and reproducible 1D pump comparison](solar_pump_hysteresis.md).
+
 `enersyslab prepare-solar` performs approximate NOAA midpoint solar geometry and
 isotropic sky/ground transposition **offline**. B remains direct horizontal,
 not DNI. Solar CSV and metadata record geometry, fixed-MEZ convention, low-sun
@@ -660,7 +677,6 @@ remains an explicit extra and the mixed path never imports it. See the
 
 **Implemented coupling and numerical comparison do not establish physical validation against PTES site measurements.**
 
-
 ### Implemented portable plotting and result version 1.0
 
 `enersyslab plot <run-directory>` reads only saved CSV traces,
@@ -694,7 +710,8 @@ same native time axis. Mixed-tank observations use accepted endpoint states and
 right-hand weather/control values. TES-1D circuit observations retain the actual
 held inputs of the completed accepted interval; their metadata declares
 interval-end timing. Recording never commits rejected trial observations.
-No unavailable signal is inferred when plotting an old run.
+Existing pump telemetry on the storage trace retains its right-continuous event
+semantics. No unavailable signal is inferred when plotting an old run.
 
 Continuous states use lines with native-point markers, discrete commands use
 stairs with the declared timing, and energy-derived power uses exact native
