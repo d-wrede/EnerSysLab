@@ -13,7 +13,10 @@ from pathsim.events import Schedule
 from pathsim.solvers import RKBS32
 
 from enersyslab.config import Controls, read_yaml
-from enersyslab.controllers import solar_pump_command
+from enersyslab.controllers import (
+    solar_pump_command,
+    solar_temperature_command,
+)
 from enersyslab.models import MixedWaterTank
 from enersyslab.results import result_metadata, write_trace
 from enersyslab.simulation import AcceptedScope, _flows
@@ -30,6 +33,7 @@ CHANNELS = [
     "unmet_energy_j",
     "loss_energy_j",
     "incident_energy_j_per_m2",
+    "solar_pump_running_time_s",
 ]
 PUMP_CHANNELS = ["solar_pump_command", "solar_mass_flow_kg_per_s"]
 
@@ -123,11 +127,17 @@ class TryRuntime:
         ) as stream:
             writer = csv.writer(stream)
             writer.writerow(
-                ["time_s", *PUMP_CHANNELS, "potential_useful_power_w"]
+                [
+                    "time_s",
+                    *PUMP_CHANNELS,
+                    "potential_useful_power_w",
+                    "potential_outlet_temperature_k",
+                    "receiving_temperature_k",
+                ]
             )
             writer.writerows(self.pump.switches)
         solar, boiler, demand, delivered, unmet, loss, incident = (
-            final[c] for c in CHANNELS[1:]
+            final[c] for c in CHANNELS[1:8]
         )
         if self.storage is None:
             delta = self.tank.capacity_j_per_k * (data[0, -1] - data[0, 0])
@@ -146,6 +156,7 @@ class TryRuntime:
         )
         balance = {c: final[c] for c in self.channels if "energy_j" in c}
         balance.update(
+            solar_pump_running_time_s=final["solar_pump_running_time_s"],
             stored_energy_change_j=float(delta),
             boiler_fuel_energy_j=float(boiler / self.efficiency),
             residual_j=float(residual),
@@ -233,6 +244,7 @@ def build_try_simulation(plant, scenario):
             ambient,
             solar[interval[0]],
             solar_pump_on=pump.on,
+            charge_in_temperature_k=state[0] if pump.controlled else None,
         )
         s, b, demand, delivered, unmet = powers
         flow, loss = tank.powers(
@@ -250,6 +262,7 @@ def build_try_simulation(plant, scenario):
                 unmet,
                 loss,
                 solar[interval[0]],
+                float(streams[0][0] > 0),
             ]
         )
 
@@ -272,6 +285,16 @@ def build_try_simulation(plant, scenario):
             if stratified
             else (top, top)
         )
+        receiving = top
+        if stratified:
+            receiving = sum(
+                w
+                * float(
+                    ode.outputs[ode.channels.index(f"layer_{k}_temperature_k")]
+                )
+                for k, w in ode.charge_in_weights
+            )
+        observations = {}
         potential = circuit_powers(
             plant,
             paths,
@@ -281,16 +304,28 @@ def build_try_simulation(plant, scenario):
             ambient,
             radiation,
             outlet_temperatures=outlets,
+            observations=observations,
         )[0][0]
+        collector_id = roles["simple_collector"][0]
+        outlet = observations[collector_id]["outlet_temperature_k"]
         on = solar_pump_command(
             potential,
             pump.on,
             pump_control.on_power_kw * 1000,
             pump_control.off_power_kw * 1000,
         )
+        on = on and solar_temperature_command(
+            outlet,
+            receiving,
+            pump.on,
+            pump_control.on_temperature_difference_k,
+            pump_control.off_temperature_difference_k,
+        )
         if on != pump.on:
             pump.on = on
-            pump.switches.append((time, int(on), pump.flow, potential))
+            pump.switches.append(
+                (time, int(on), pump.flow, potential, outlet, receiving)
+            )
 
     storage = None
     held_observations = {}
@@ -320,7 +355,13 @@ def build_try_simulation(plant, scenario):
                 ambient,
                 solar[interval[0]],
                 outlet_temperatures=outlets,
-                solar_pump_on=pump.on,
+                solar_pump_on=pump.on and not storage.charge_blocked,
+                enforce_charge_temperature=False,
+                charge_in_temperature_k=(
+                    storage.charge_in_temperature(storage.committed)
+                    if pump.controlled
+                    else None
+                ),
                 observations=held_observations,
             )
             return powers, streams, solar[interval[0]]
@@ -331,14 +372,15 @@ def build_try_simulation(plant, scenario):
             scenario.initial_state[tank_id]["temperatures_k"],
             scenario.inputs[tank_id]["ambient_temperature_k"],
             boundary,
+            enforce_charge_temperature=pump.controlled,
         )
         ode = storage
         count = len(storage.channels)
     else:
-        state = np.zeros(8)
+        state = np.zeros(len(CHANNELS))
         state[0] = scenario.initial_state[tank_id]["temperature_k"]
         ode = ODE(rhs, state)
-        count = 8
+        count = len(CHANNELS)
 
     def observe(time, temperature):
         if stratified and time > 0:
@@ -367,6 +409,13 @@ def build_try_simulation(plant, scenario):
             solar[min(int(time // 3600), len(solar) - 1)],
             outlet_temperatures=outlets,
             solar_pump_on=pump.on,
+            charge_in_temperature_k=(
+                storage.charge_in_temperature(storage.committed)
+                if stratified
+                else temperature
+            )
+            if pump.controlled
+            else None,
             observations=observations,
         )
         return observations

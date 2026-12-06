@@ -45,6 +45,9 @@ pump electricity, pressure calculations or transport delay. The solar command
 represents an ideal modulating heat-transfer fraction/bypass. A separate sampled
 hysteresis controller in `controls.yaml` enables the solar pump at >=20 kW
 potential useful heat and disables it at <=5 kW, with a 300 s sample period.
+It also requires a potential collector outlet at least 5 K above the PTES
+receiving layer to start and stops at a difference <=2 K. A physical admission
+guard closes the circuit if the actual calculated outlet is too cold.
 The enabled flow equals the configured nominal flow; disabled flow and solar
 heat are zero. The observation includes the collector's temperature taper.
 See [pump timing, exports and comparison](../../docs/solar_pump_hysteresis.md).

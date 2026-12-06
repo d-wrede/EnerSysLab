@@ -14,9 +14,16 @@ from enersyslab.config import (
     load_configuration,
     read_yaml,
 )
-from enersyslab.controllers import solar_pump_command
+from enersyslab.controllers import (
+    solar_pump_command,
+    solar_temperature_command,
+)
 from enersyslab.simulation import build_simulation
-from enersyslab.solar import Geometry, prepare_solar
+from enersyslab.solar import (
+    Geometry,
+    potential_collector_outlet,
+    prepare_solar,
+)
 from enersyslab.weather import WeatherHour
 
 PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
@@ -39,10 +46,13 @@ def pump_case(
     plant["components"]["collectors"]["parameters"].update(
         aperture_area_m2=1000.0, optical_efficiency=1.0, loss_w_per_m2_k=0.001
     )
+    plant["components"]["solar_pump"]["parameters"]["mass_flow_kg_per_s"] = 1.0
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(plant))
     controls = Controls.model_validate(
         read_yaml(PROJECT / "controls.yaml")
     ).model_dump()
+    # Isolate sampled solar controls from house-circuit modulation.
+    controls["controllers"].pop("house", None)
     controls["controllers"]["solar_pump"].update(
         sample_period_s=300.0, on_power_kw=20.0, off_power_kw=5.0
     )
@@ -201,7 +211,9 @@ def test_invalid_pump_thresholds_and_actuator(tmp_path):
             Controls.model_validate(raw)
     control["sample_period_s"] = 300.0
     control["actuator"] = "load_pump"
-    with pytest.raises(ValueError, match="sole charge driver"):
+    with pytest.raises(
+        ValueError, match="Multiple controllers|sole charge driver"
+    ):
         Controls.model_validate(raw).validate_for(plant)
 
 
@@ -252,7 +264,9 @@ def test_weather_update_waits_for_next_controller_tick(tmp_path):
     ]
 
 
-@pytest.mark.parametrize("top,expected", [(353.15, True), (363.15, False)])
+@pytest.mark.parametrize(
+    "top,expected", [(323.15, True), (353.15, False), (363.15, False)]
+)
 def test_stratified_control_uses_withdrawal_and_top_separately(
     tmp_path, top, expected
 ):
@@ -270,10 +284,152 @@ def test_stratified_control_uses_withdrawal_and_top_separately(
     ]
     path.write_text(yaml.safe_dump(raw))
     runtime = build_simulation(*load_configuration(path)).run()
-    # Bottom withdrawal is cooler than ambient, yielding >20 kW at only
-    # 10 W/m2. Mean temperature would not enable pumping. Top at the limit
-    # must still prevent startup even though lower layers remain cool.
+    # Potential outlet is about 59 C despite >20 kW yield. A hot top
+    # must prevent startup even though the withdrawal layer remains cool.
     data = runtime.scope.read()[1]
     assert (
         bool(data[runtime.channels.index("solar_pump_command"), 0]) is expected
     )
+
+
+def test_temperature_hysteresis_retains_memory_near_threshold():
+    assert solar_temperature_command(338.15, 333.15, False, 5, 2)
+    assert not solar_temperature_command(335.15, 333.15, True, 5, 2)
+    for outlet in (337.9, 338.0, 337.8, 336.0, 335.2):
+        assert solar_temperature_command(outlet, 333.15, True, 5, 2)
+        assert not solar_temperature_command(outlet, 333.15, False, 5, 2)
+    assert not solar_temperature_command(318.15, 333.15, True, 5, 2)
+
+
+def test_potential_outlet_at_nominal_flow_without_running_pump():
+    outlet, power = potential_collector_outlet(
+        dict(aperture_area_m2=1000, optical_efficiency=1, loss_w_per_m2_k=0),
+        20.9,
+        313.15,
+        293.15,
+        1,
+        4180,
+    )
+    assert outlet == pytest.approx(318.15)
+    assert power == 20900
+
+
+def test_reject_45_degree_charge_into_60_degree_top(tmp_path):
+    path = pump_case(tmp_path, stratified=True, irradiance=(20.88,))
+    raw = read_yaml(path)
+    raw["initial_state"]["ptes"]["temperatures_k"] = [
+        333.15,
+        333.15,
+        323.15,
+        313.15,
+    ]
+    raw["duration_s"] = 600
+    path.write_text(yaml.safe_dump(raw))
+    runtime = build_simulation(*load_configuration(path)).run()
+    observations = runtime.scope.observations[0]["collectors"]
+    assert observations["potential_outlet_temperature_k"] == pytest.approx(
+        318.15
+    )
+    assert observations["receiving_temperature_k"] == pytest.approx(333.15)
+    assert not runtime.pump.on
+    assert runtime.pump.switches == []
+    assert runtime.export(tmp_path / "result")["ptes"]["solar_energy_j"] == 0
+
+
+@pytest.mark.parametrize("stratified", [False, True])
+def test_cold_weather_interval_blocks_flow_before_next_tick(
+    tmp_path, stratified
+):
+    path = pump_case(tmp_path, stratified=stratified, irradiance=(300, 0))
+    controls_path = tmp_path / "controls.yaml"
+    controls = read_yaml(controls_path)
+    controls["controllers"]["solar_pump"]["sample_period_s"] = 700
+    controls_path.write_text(yaml.safe_dump(controls))
+    raw = read_yaml(path)
+    raw["duration_s"] = 4200
+    if stratified:
+        raw["initial_state"]["ptes"]["temperatures_k"] = [
+            333.15,
+            333.15,
+            323.15,
+            313.15,
+        ]
+    else:
+        # Cooler ambient makes the zero-radiation outlet strictly colder
+        # than the store, rather than equal to it.
+        weather_path = tmp_path / "weather.csv"
+        weather_path.write_text(
+            weather_path.read_text().replace("333.15", "293.15")
+        )
+        prepare_solar(
+            weather_path,
+            tmp_path / "solar.csv",
+            Geometry(
+                latitude_deg=49,
+                longitude_deg=10,
+                tilt_deg=0,
+                azimuth_deg=180,
+                albedo=0.2,
+            ),
+        )
+    path.write_text(yaml.safe_dump(raw))
+    runtime = build_simulation(*load_configuration(path)).run()
+    times, data = runtime.scope.read()
+    solar = data[runtime.channels.index("solar_energy_j")]
+    np.testing.assert_allclose(solar[times >= 3600], solar[times == 3600][0])
+    assert [(s[0], s[1]) for s in runtime.pump.switches] == [(0, 1), (4200, 0)]
+    balance = runtime.export(tmp_path / "result")["ptes"]
+    assert balance["solar_pump_running_time_s"] == pytest.approx(
+        3600, abs=1e-4
+    )
+    assert balance["within_tolerance"]
+    for row, time in zip(runtime.scope.observations, times, strict=True):
+        collector = row["collectors"]
+        if collector["mass_flow_kg_per_s"] > 0:
+            assert (
+                collector["outlet_temperature_k"]
+                >= collector["receiving_temperature_k"]
+            )
+        if time > 3600:
+            assert collector["mass_flow_kg_per_s"] == 0
+
+
+def test_temperature_thresholds_are_validated(tmp_path):
+    pump_case(tmp_path)
+    controls = read_yaml(tmp_path / "controls.yaml")
+    pump = controls["controllers"]["solar_pump"]
+    for on, off in ((2, 2), (1, 2), (5, -1), (float("nan"), 2)):
+        pump.update(
+            on_temperature_difference_k=on, off_temperature_difference_k=off
+        )
+        with pytest.raises(ValueError):
+            Controls.model_validate(controls)
+
+
+@pytest.mark.parametrize("height,expected", [(10.0, False), (5.0, True)])
+def test_temperature_release_uses_configured_charge_inlet_height(
+    tmp_path, height, expected
+):
+    path = pump_case(tmp_path, stratified=True, irradiance=(30,))
+    plant_path = tmp_path / "plant.yaml"
+    plant = read_yaml(plant_path)
+    plant["components"]["ptes"]["parameters"]["charge_in_height_m"] = height
+    plant_path.write_text(yaml.safe_dump(plant))
+    raw = read_yaml(path)
+    raw["duration_s"] = 300
+    raw["initial_state"]["ptes"]["temperatures_k"] = [
+        353.15,
+        313.15,
+        313.15,
+        313.15,
+    ]
+    path.write_text(yaml.safe_dump(raw))
+    runtime = build_simulation(*load_configuration(path)).run()
+    command = runtime.scope.read()[1][
+        runtime.channels.index("solar_pump_command")
+    ]
+    assert bool(command[0]) is expected
+    receiving = runtime.scope.observations[0]["collectors"][
+        "receiving_temperature_k"
+    ]
+    assert receiving == pytest.approx(313.15 if expected else 353.15)

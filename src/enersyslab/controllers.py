@@ -12,6 +12,12 @@ def solar_pump_command(available_power_w, was_on, on_power_w, off_power_w):
     return available_power_w >= on_power_w
 
 
+def solar_temperature_command(outlet_k, receiving_k, was_on, on_k, off_k):
+    """Differential-temperature hysteresis with inputs in kelvin."""
+    difference = outlet_k - receiving_k
+    return difference > off_k if was_on else difference >= on_k
+
+
 def solar_command(temperature_k, maximum_temperature_k, proportional_band_k):
     """Fraction of available yield admitted; linear upper-temperature taper."""
     return max(

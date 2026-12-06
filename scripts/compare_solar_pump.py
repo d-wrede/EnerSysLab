@@ -79,15 +79,7 @@ def compare(entry, output, duration, step):
         balance = json.loads((directory / "energy_balance.json").read_text())[
             "ptes"
         ]
-        with (directory / "ptes.csv").open() as stream:
-            rows = csv.DictReader(stream)
-            previous = next(rows)
-            on_seconds = 0.0
-            for row in rows:
-                on_seconds += float(row["dt_s"]) * float(
-                    previous["solar_pump_command"]
-                )
-                previous = row
+        on_seconds = balance["solar_pump_running_time_s"]
         with (directory / "solar_pump_switches.csv").open() as stream:
             switches = list(csv.DictReader(stream))
         manifest = json.loads((directory / "manifest.json").read_text())

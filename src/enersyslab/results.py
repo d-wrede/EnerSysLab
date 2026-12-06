@@ -10,6 +10,7 @@ RESULT_VERSION = "1.0"
 def channel_metadata(name):
     """SI suffix conventions also support legacy, unversioned CSV files."""
     units = (
+        ("_running_time_s", "s", "cumulative"),
         ("mass_flow_command", "kg/s", "discrete"),
         ("heat_power_command", "W", "discrete"),
         ("_energy_j_per_m2", "J/m²", "cumulative"),

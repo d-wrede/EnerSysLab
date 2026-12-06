@@ -7,6 +7,7 @@ from enersyslab.models import (
     heated_outlet,
     heating_demand,
 )
+from enersyslab.solar import potential_collector_outlet
 
 
 def circuit_paths(plant):
@@ -71,6 +72,8 @@ def circuit_powers(
     *,
     outlet_temperatures=None,
     solar_pump_on=True,
+    charge_in_temperature_k=None,
+    enforce_charge_temperature=True,
     observations=None,
 ):
     """Return thermal powers and balanced tank inlet streams in SI units.
@@ -90,6 +93,32 @@ def circuit_powers(
         outlet_temperatures = (temperature, temperature)
     for path, inlet in zip(paths, outlet_temperatures, strict=True):
         active = solar_pump_on if path is paths[0] else True
+        if path is paths[0] and charge_in_temperature_k is not None:
+            name = next(
+                n
+                for n in path
+                if plant.components[n].model == "simple_collector"
+            )
+            collector = plant.components[name]
+            control = controls[name]
+            cp = plant.media[collector.medium].specific_heat_j_per_kg_k
+            potential, _ = potential_collector_outlet(
+                collector.parameters,
+                poa,
+                inlet,
+                ambient,
+                flows[f"{name}.inlet"],
+                cp,
+                solar_command(
+                    temperature,
+                    control.maximum_temperature_k,
+                    control.proportional_band_k,
+                ),
+            )
+            # Pure physical admission guard: never mutate sampled controller
+            # memory during RK stages or external coupling trials.
+            if enforce_charge_temperature:
+                active = active and potential > charge_in_temperature_k
         for name in path:
             component = plant.components[name]
             p = component.parameters
@@ -106,6 +135,11 @@ def circuit_powers(
                 )
                 solar = collector_power(p, poa, inlet, ambient) * command
                 observed["solar_command"] = command
+                if charge_in_temperature_k is not None:
+                    observed.update(
+                        potential_outlet_temperature_k=potential,
+                        receiving_temperature_k=charge_in_temperature_k,
+                    )
                 solar = solar if active else 0.0
                 power = solar
             elif component.model == "biomass_boiler_simple":

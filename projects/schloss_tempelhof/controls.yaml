@@ -7,6 +7,8 @@ controllers:
     sample_period_s: 300.0
     on_power_kw: 20.0
     off_power_kw: 5.0
+    on_temperature_difference_k: 5.0
+    off_temperature_difference_k: 2.0
   solar:
     model: solar_proportional
     actuator: collectors

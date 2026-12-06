@@ -9,7 +9,22 @@ from pathlib import Path
 from pydantic import Field
 
 from enersyslab.config import Contract
+from enersyslab.models import collector_power, heated_outlet
 from enersyslab.weather import WeatherProvider
+
+
+def potential_collector_outlet(
+    parameters, irradiance, inlet_k, ambient_k, nominal_flow, cp, admission=1.0
+):
+    """Steady outlet at nominal flow, also when the real pump is stopped.
+
+    This zero-capacity startup proxy is not a stagnation temperature. It uses
+    the same efficiency and curtailment as the flowing collector model.
+    """
+    power = (
+        collector_power(parameters, irradiance, inlet_k, ambient_k) * admission
+    )
+    return heated_outlet(inlet_k, power, nominal_flow, cp), power
 
 
 class Geometry(Contract):

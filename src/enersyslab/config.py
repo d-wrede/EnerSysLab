@@ -217,11 +217,20 @@ class SolarPumpController(Contract):
     sample_period_s: Positive
     on_power_kw: Positive
     off_power_kw: NonNegative
+    on_temperature_difference_k: Positive = 5.0
+    off_temperature_difference_k: NonNegative = 2.0
 
     @model_validator(mode="after")
     def thresholds(self) -> Self:
         if self.off_power_kw >= self.on_power_kw:
             raise ValueError("Pump off threshold must be below on threshold")
+        if (
+            self.off_temperature_difference_k
+            >= self.on_temperature_difference_k
+        ):
+            raise ValueError(
+                "Pump off temperature must be below on temperature"
+            )
         return self
 
 

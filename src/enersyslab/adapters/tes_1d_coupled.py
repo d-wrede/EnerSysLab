@@ -31,6 +31,7 @@ ENERGIES = [
     "charge_interface_absolute_energy_j",
     "discharge_interface_absolute_energy_j",
     "circuit_throughput_energy_j",
+    "solar_pump_running_time_s",
 ]
 
 
@@ -43,12 +44,22 @@ class TwoCircuitStorage(TransactionalStorage):
     successful PathSim sampling commits the converged coupled candidate.
     """
 
-    def __init__(self, parameters, water, initial, ambient, boundary):
+    def __init__(
+        self,
+        parameters,
+        water,
+        initial,
+        ambient,
+        boundary,
+        *,
+        enforce_charge_temperature=False,
+    ):
         self.parameters = parameters
         self.water = water
         self.initial = initial
         self.ambient = ambient
         self.boundary = boundary
+        self.enforce_charge_temperature = enforce_charge_temperature
         self.channels = [
             "temperature_k",
             "top_temperature_k",
@@ -89,10 +100,14 @@ class TwoCircuitStorage(TransactionalStorage):
         ]
         # Use the pinned PointDiffusor's exact mapping for observation too.
         self.weights = [self.model._port_weights(p) for p in self.outlet_ports]
+        self.charge_in_weights = self.model._port_weights(
+            Port(z=p["charge_in_height_m"], m_dot=1.0)
+        )
         self.candidate = self.trial_model = self.interval_inputs = None
         self.interval_data = None
         self.last_trial = None
         self.calls = 0
+        self.charge_blocked = False
         self.energies = np.zeros(len(ENERGIES))
         self.means = self.port_temperatures(self.committed)
 
@@ -100,6 +115,13 @@ class TwoCircuitStorage(TransactionalStorage):
         return tuple(
             sum(w * state.temperatures[k] for k, w in weights) + 273.15
             for weights in self.weights
+        )
+
+    def charge_in_temperature(self, state):
+        """Temperature at the configured charge inlet, in kelvin."""
+        return (
+            sum(w * state.temperatures[k] for k, w in self.charge_in_weights)
+            + 273.15
         )
 
     def snapshot(self):
@@ -118,6 +140,7 @@ class TwoCircuitStorage(TransactionalStorage):
         Block.buffer(self, dt)
         self.candidate = self.trial_model = None
         self.interval_inputs = self.interval_data = None
+        self.charge_blocked = False
 
     def evaluate_interval(self, outlets, dt):
         """Evaluate one coupled residual without changing committed state."""
@@ -169,6 +192,17 @@ class TwoCircuitStorage(TransactionalStorage):
             error = np.linalg.norm(residual, ord=np.inf)
             if np.isfinite(error) and error <= 1e-10:
                 model, result, inputs, powers, streams, poa = trial
+                if (
+                    self.enforce_charge_temperature
+                    and streams[0][0] > 0
+                    and streams[0][1]
+                    <= self.charge_in_temperature(self.committed)
+                ):
+                    # Solve the flowing branch first, then close an unsuitable
+                    # charge circuit for this trial interval. Keeping this
+                    # active set fixed avoids a discontinuous Newton residual.
+                    self.charge_blocked = True
+                    return self.step(t, dt)
                 self.trial_model, self.candidate = model, result
                 self.interval_inputs = inputs
                 self.interval_data = powers, streams, poa, tuple(outlets)
@@ -232,6 +266,7 @@ class TwoCircuitStorage(TransactionalStorage):
                 *mismatch,
                 *map(abs, mismatch),
                 abs(solar) + abs(boiler) + abs(delivered),
+                float(streams[0][0] > 0),
             ]
         )
         return means, self.energies + dt * rates
@@ -270,3 +305,4 @@ class TwoCircuitStorage(TransactionalStorage):
     def revert(self):
         super().revert()
         self.interval_data = None
+        self.charge_blocked = False

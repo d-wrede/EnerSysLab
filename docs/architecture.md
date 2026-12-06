@@ -725,3 +725,36 @@ Presentation converts K to °C, J to MWh, W to kW and seconds to hours on the ti
 axis; native CSV stays SI. Each plotting invocation writes `plot_manifest.json`
 with result version, time reference, energy balance, view limits and output
 filenames. Plotting is independent of model-specific runtime dependencies.
+
+
+### Temperature-compatible solar charging
+
+The optional `solar_pump_hysteresis` controller supplements power hysteresis
+with `on_temperature_difference_k` (default 5 K) and
+`off_temperature_difference_k` (default 2 K), validated as `0 <= off < on`.
+The pure `solar.potential_collector_outlet` predicts an outlet at nominal flow
+using the existing collector power and temperature taper, even at pump standstill.
+This zero-capacity proxy is not a stagnation or warmup model. The sampled pure
+`controllers.solar_temperature_command` compares it with the configured storage
+charge inlet layer, independently of heating control. Both power and temperature
+conditions must permit the sampled transition; PathSim Schedule, simultaneous
+weather ordering and accepted/rejected-step semantics remain unchanged.
+
+A physical circuit admission guard suppresses flow and solar heat for an outlet
+no warmer than the receiving layer, including between controller ticks. Mixed
+storage evaluates this at RK stages. TES-1D uses its exact PointDiffusor inlet
+mapping and committed receiving temperature. It solves the flowing coupled
+branch, checks its inlet, and if necessary repeats the interval with charging
+closed. That active set is held for the trial and discarded on rejection;
+putting a discontinuous cutoff in the Newton residual would break convergence.
+Receiving temperature remains an interval-start boundary approximation; temporal
+refinement is still required. No hydraulic or collector transient model is added.
+Historical runs without a solar pump owner retain their fixed-flow baseline.
+
+`solar_pump_running_time_s` integrates actual nonzero charge-flow duration with
+the RK state / TES accepted interval, separately from sampled commands; it is
+exported with the storage trace and balance JSON. `solar_energy_j` provides
+annual yield. Component traces expose potential outlet, receiving temperature
+and actual admitted flow. Existing storage pump telemetry retains commanded-flow
+semantics. Switch CSV adds potential outlet and receiving temperatures. Historical
+power-only annual results do not describe the new temperature control.
