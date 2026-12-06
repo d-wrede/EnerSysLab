@@ -1,0 +1,329 @@
+"""PathSim scheduling and auditable export for the two-field assembly."""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from pathsim import Connection, Simulation
+from pathsim.events import Schedule
+from pathsim.solvers import RKBS32
+
+from enersyslab.config import Controls, read_yaml
+from enersyslab.demand import load_demand
+from enersyslab.models import heating_demand
+from enersyslab.results import channel_metadata, result_metadata, write_trace
+from enersyslab.simulation import AcceptedScope
+from enersyslab.solar import load_solar, sha256
+from enersyslab.weather import WeatherProvider
+
+
+@dataclass
+class RoutingRuntime:
+    simulation: Simulation
+    scope: AcceptedScope
+    storage: object
+    scenario: object
+    manifest: dict
+    interval: list
+
+    def run(self):
+        self.interval[0] = 0
+        self.simulation.run(self.scenario.duration_s, reset=True)
+        return self
+
+    def export(self, directory):
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        times, data = self.scope.read()
+        channels = self.storage.channels
+        write_trace(
+            directory / "ptes.csv",
+            times,
+            self.scope.step_sizes,
+            channels,
+            data,
+        )
+
+        def value(name, index=-1):
+            return float(data[channels.index(name), index])
+
+        def energy(name):
+            return value(f"routing_{name}_energy_j")
+
+        ptes_delta = value("stored_energy_j") - value("stored_energy_j", 0)
+        buffer_delta = self.storage.buffer_model.capacity_j_per_k * (
+            value("buffer_temperature_k") - value("buffer_temperature_k", 0)
+        )
+        checks = {
+            "ptes": ptes_delta
+            - energy("new_charge")
+            + energy("ptes_discharge")
+            + energy("ptes_loss"),
+            "buffer": buffer_delta
+            - energy("existing_charge")
+            + energy("buffer_discharge")
+            + energy("buffer_loss"),
+            "network": energy("demand")
+            - energy("existing_direct")
+            - energy("new_direct")
+            - energy("buffer_discharge")
+            - energy("ptes_discharge")
+            - energy("pellet")
+            - energy("unmet"),
+            "system": ptes_delta
+            + buffer_delta
+            - energy("existing_charge")
+            - energy("new_charge")
+            - energy("existing_direct")
+            - energy("new_direct")
+            - energy("pellet")
+            + energy("delivered")
+            + energy("buffer_loss")
+            + energy("ptes_loss"),
+        }
+        tolerance = 1e-3 + 1e-8 * max(
+            energy("demand"), energy("new_charge"), energy("existing_charge")
+        )
+        balances = {
+            k: dict(
+                residual_j=v,
+                tolerance_j=tolerance,
+                within_tolerance=abs(v) <= tolerance,
+            )
+            for k, v in checks.items()
+        }
+        # Per-interval invariant gates expose cancellation in annual totals.
+        rates = {
+            name: np.diff(data[channels.index(f"routing_{name}_energy_j")])
+            / np.diff(times)
+            for name in (
+                "existing_direct",
+                "new_direct",
+                "demand",
+                "existing_charge",
+                "new_charge",
+                "buffer_discharge",
+                "ptes_discharge",
+                "pellet",
+                "unmet",
+            )
+        }
+        excess = float(
+            np.max(
+                rates["existing_direct"]
+                + rates["new_direct"]
+                - rates["demand"]
+            )
+        )
+        discrepancy = value("charge_interface_absolute_energy_j") + value(
+            "discharge_interface_absolute_energy_j"
+        )
+        balances["ptes_interface"] = dict(
+            residual_j=discrepancy,
+            tolerance_j=tolerance,
+            within_tolerance=discrepancy <= tolerance,
+        )
+        balances["direct_limit"] = dict(
+            residual_w=max(0.0, excess), within_tolerance=excess <= 1e-5
+        )
+        balances["nonnegative"] = dict(
+            within_tolerance=bool(
+                all(np.min(v) >= -1e-5 for v in rates.values())
+            )
+        )
+        summary = {
+            k: energy(k) / 3.6e9
+            for k in (
+                "existing_direct",
+                "new_direct",
+                "existing_charge",
+                "new_charge",
+                "buffer_discharge",
+                "ptes_discharge",
+                "pellet",
+                "demand",
+                "delivered",
+                "unmet",
+                "buffer_loss",
+                "ptes_loss",
+            )
+        }
+        summary.update(
+            non_boiler_network=(energy("delivered") - energy("pellet"))
+            / 3.6e9,
+            ptes_inventory_change=ptes_delta / 3.6e9,
+            buffer_inventory_change=buffer_delta / 3.6e9,
+            initial_layers_deg_c=[
+                value(f"layer_{i}_temperature_k", 0) - 273.15
+                for i in range(self.storage.parameters["layers"])
+            ],
+            final_layers_deg_c=[
+                value(f"layer_{i}_temperature_k") - 273.15
+                for i in range(self.storage.parameters["layers"])
+            ],
+            ptes_mean_min_deg_c=float(np.min(data[0]) - 273.15),
+            ptes_mean_max_deg_c=float(np.max(data[0]) - 273.15),
+            buffer_initial_deg_c=value("buffer_temperature_k", 0) - 273.15,
+            buffer_final_deg_c=value("buffer_temperature_k") - 273.15,
+            solar_share_percent=100
+            * (energy("delivered") - energy("pellet"))
+            / energy("delivered")
+            if energy("delivered")
+            else 0,
+            energy_unit="MWh",
+            accepted_intervals=len(times) - 1,
+            final_time_s=float(times[-1]),
+        )
+        from enersyslab.adapters.solar_routing import RATES
+
+        dispatch = np.zeros((len(RATES), len(times)))
+        for i, name in enumerate(RATES):
+            dispatch[i, 1:] = np.diff(
+                data[channels.index(f"routing_{name}_energy_j")]
+            ) / np.diff(times)
+        write_trace(
+            directory / "thermal_dispatch.csv",
+            times,
+            self.scope.step_sizes,
+            [f"{n}_power_w" for n in RATES],
+            dispatch,
+        )
+        write_trace(
+            directory / "buffer.csv",
+            times,
+            self.scope.step_sizes,
+            [
+                "temperature_k",
+                "charge_energy_j",
+                "discharge_energy_j",
+                "loss_energy_j",
+            ],
+            [
+                data[channels.index(n)]
+                for n in (
+                    "buffer_temperature_k",
+                    "routing_existing_charge_energy_j",
+                    "routing_buffer_discharge_energy_j",
+                    "routing_buffer_loss_energy_j",
+                )
+            ],
+        )
+        for name, content in [
+            ("energy_balance", balances),
+            ("routing_summary", summary),
+            ("manifest", self.manifest),
+        ]:
+            (directory / f"{name}.json").write_text(
+                json.dumps(content, indent=2) + "\n"
+            )
+        return balances
+
+
+def build_routing_simulation(plant, scenario):
+    try:
+        from enersyslab.adapters.solar_routing import RoutedStorage
+    except ModuleNotFoundError as exc:
+        if exc.name != "thermal_energy_storage_model":
+            raise
+        raise ValueError(
+            "Two-field PTES requires uv run --extra tes-1d"
+        ) from exc
+    controls = Controls.model_validate(read_yaml(Path(scenario.controls)))
+    controls.validate_for(plant)
+    weather = WeatherProvider.from_csv(scenario.weather.weather_csv)
+    solar = load_solar(
+        Path(scenario.weather.solar_csv),
+        weather,
+        Path(scenario.weather.weather_csv),
+    )
+    demand = (
+        load_demand(scenario.demand_csv, len(weather.hours))
+        if (scenario.demand_csv)
+        else None
+    )
+    interval = [0]
+
+    def forcing(time):
+        ambient = weather.at(
+            min(time, weather.duration_s - 1e-6)
+        ).temperature_k
+        if demand:
+            row = demand[interval[0]]
+            heat, supply, returned = (
+                row.demand_power_w,
+                row.supply_temperature_k,
+                row.return_temperature_k,
+            )
+        else:
+            parameters = plant.components["consumers"].parameters
+            heat, supply = heating_demand(parameters, ambient)
+            returned = parameters["return_temperature_k"]
+        return ambient, solar[interval[0]], heat, supply, returned
+
+    def switch(time):
+        interval[0] = min(round(time / 3600), len(solar) - 1)
+
+    storage = RoutedStorage(plant, scenario, controls, forcing)
+    scope = AcceptedScope()
+    options = scenario.solver
+    simulation = Simulation(
+        [storage, scope],
+        [
+            Connection(storage[i], scope[i])
+            for i in range(len(storage.channels))
+        ],
+        events=[
+            Schedule(
+                t_start=3600,
+                t_period=3600,
+                t_end=scenario.duration_s,
+                func_act=switch,
+            )
+        ],
+        Solver=RKBS32,
+        log=False,
+        dt=min(options.initial_dt_s, options.max_dt_s, scenario.duration_s),
+        dt_max=min(options.max_dt_s, scenario.duration_s),
+        tolerance_lte_abs=options.absolute_tolerance,
+        tolerance_lte_rel=options.relative_tolerance,
+    )
+    root = Path(__file__).resolve().parents[2]
+    files = [
+        *scenario._source_files,
+        Path(scenario.controls),
+        Path(scenario.weather.weather_csv),
+        Path(scenario.weather.solar_csv),
+        root / "uv.lock",
+    ]
+    if scenario.demand_csv:
+        files.append(Path(scenario.demand_csv))
+    files += sorted((root / "src/enersyslab").glob("*.py"))
+    files += sorted((root / "src/enersyslab/adapters").glob("*.py"))
+    manifest = dict(
+        plant=plant.model_dump(by_alias=True),
+        scenario=scenario.model_dump(),
+        controls=controls.model_dump(),
+        hashes={str(p.resolve()): sha256(p) for p in files},
+        channels={c: channel_metadata(c) for c in storage.channels},
+        timing="Native accepted endpoints; cumulative SI energies; "
+        "buffer control and weather held at interval start",
+    )
+    manifest.update(
+        result_metadata(
+            plant.components,
+            {
+                "ptes": storage.channels,
+                "buffer": [
+                    "temperature_k",
+                    "charge_energy_j",
+                    "discharge_energy_j",
+                    "loss_energy_j",
+                ],
+            },
+            weather=True,
+        )
+    )
+    return RoutingRuntime(
+        simulation, scope, storage, scenario, manifest, interval
+    )

@@ -1,7 +1,7 @@
 """Pure SI water-model equations, with no numerical engine dependency."""
 
 from dataclasses import dataclass
-from math import exp
+from math import exp, expm1
 
 
 @dataclass(frozen=True)
@@ -44,6 +44,29 @@ class MixedWaterTank:
             temperature_k, streams, ambient_temperature_k
         )
         return (flow_w - loss_w) / self.capacity_j_per_k
+
+    def constant_power_temperature(
+        self,
+        time_s,
+        initial_temperature_k,
+        heat_power_w,
+        ambient_temperature_k,
+    ):
+        """Exact mixed-tank state for held exchanger power and surroundings.
+
+        Heat exchangers transfer power without water inventory exchange. The
+        same constant heat capacity and signed UA loss as ``powers`` apply.
+        """
+        net = heat_power_w - self.ua_w_per_k * (
+            initial_temperature_k - ambient_temperature_k
+        )
+        factor = (
+            -expm1(-self.ua_w_per_k * time_s / self.capacity_j_per_k)
+            / self.ua_w_per_k
+            if self.ua_w_per_k
+            else time_s / self.capacity_j_per_k
+        )
+        return initial_temperature_k + net * factor
 
     def constant_inlet_temperature(
         self, time_s, initial_temperature_k, streams, ambient_temperature_k

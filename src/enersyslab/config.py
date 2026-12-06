@@ -112,6 +112,8 @@ class VersionedContract(Contract):
                 else component
                 for name, component in components.items()
             }
+        if isinstance(data.get("routing"), dict):
+            data["routing"] = _normalize_quantities(data["routing"])
         for section in ("controllers", "initial_state", "inputs"):
             values = data.get(section)
             if isinstance(values, dict):
@@ -255,7 +257,17 @@ class HouseSupplyController(Contract):
         return self
 
 
+class SolarRoutingControl(Contract):
+    """Ideal valve assembly assumptions; absolute limits use SI kelvin."""
+
+    direct_margin_k: NonNegative = 2.0
+    charge_difference_k: Positive = 5.0
+    discharge_margin_k: NonNegative = 2.0
+    maximum_temperature_k: Positive = 363.15
+
+
 class Controls(VersionedContract):
+    routing: SolarRoutingControl | None = None
     controllers: dict[
         Identifier,
         Annotated[
@@ -268,6 +280,13 @@ class Controls(VersionedContract):
     ] = Field(min_length=1)
 
     def validate_for(self, plant) -> None:
+        if plant.solar_routing:
+            from enersyslab.solar_routing import validate_routing
+
+            validate_routing(plant, self)
+            return
+        if self.routing is not None:
+            raise ValueError("Routing controls require a routing plant")
         owners = set()
         for control in self.controllers.values():
             if control.actuator in owners:
@@ -490,6 +509,7 @@ class Connection(Contract):
 
 
 class Plant(VersionedContract):
+    solar_routing: Literal["direct_buffer_ptes"] | None = None
     media: dict[Identifier, Water] = Field(min_length=1)
     components: dict[Identifier, Component] = Field(min_length=1)
     connections: list[Connection]
@@ -602,7 +622,7 @@ class Scenario(VersionedContract):
             )
             for c in plant.components.values()
         )
-        if dynamic:
+        if dynamic and not plant.solar_routing:
             from enersyslab.thermal import circuit_paths
 
             circuit_paths(plant)

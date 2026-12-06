@@ -138,6 +138,10 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
     scenario = Scenario.model_validate(scenario.model_dump())
     scenario._source_files = source_files
     scenario.validate_for(plant)
+    if plant.solar_routing:
+        from enersyslab.routing_simulation import build_routing_simulation
+
+        return build_routing_simulation(plant, scenario)
     if scenario.weather is not None:
         from enersyslab.try_simulation import build_try_simulation
 

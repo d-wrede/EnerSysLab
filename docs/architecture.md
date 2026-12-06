@@ -868,3 +868,43 @@ and sensible inventory relative to 0 °C. For the existing house bypass circuit,
 It includes initial inventory: no origin tracer assigns that heat to solar
 production during this year. Annual comparison must retain both boundary states.
 This reporting adds neither a solver nor an energy-closure tolerance.
+
+### Two-field direct-supply and buffer assembly
+
+`Plant.solar_routing: direct_buffer_ptes` explicitly selects the reduced
+heat-exchanger/valve topology in `solar_routing.py`. It requires two distinct
+`simple_collector` fields, one `mixed_water_tank` buffer, one
+`stratified_water_1d` PTES, four prescribed branch pumps, a network pellet
+heater and a demand component. Exact named branch connections are validated;
+unsupported wiring, mixed media, missing routing settings or competing pump
+controllers are rejected. The ordinary single-storage runtime is unchanged.
+Plant YAML owns this physical assembly and component design. Controls YAML's
+`routing` section owns direct/charge/discharge temperature margins and maximum
+solar temperature. Scenario YAML owns both initial states and surroundings;
+the same prepared hourly `demand_csv` and weather serve both variants.
+
+The pure domain reduction `route_heat` splits each collector's one admitted
+power between direct network delivery and its storage receiver. Existing-field
+direct heat precedes new-field direct heat, then buffer/PTES serial preheating
+and network-only pellet reheating. Both direct powers are capped together by
+current demand. Preheating is limited by the actual temperature lift remaining
+after the upstream store; pellet heat cannot charge either store. The existing
+mixed model also exposes an exact held-exchanger-power temperature solution,
+using its unchanged heat capacity and signed UA loss model.
+
+`routing_simulation` integrates this assembly with PathSim. `RoutedStorage`
+extends the transactional TES-1D adapter: each attempt computes a private PTES
+candidate and exact mixed-buffer candidate from held controls, with interval
+energy caps on buffer extraction/charging. Both states and separated cumulative
+energies commit only in successful sampling; event rejection restores both.
+The PTES retains its conservative interval-mean outlet solve. This dedicated
+assembly is an ideal hydraulic reduction, not a generic priority-dispatch engine
+or a pressure solver. Its configured 75 s interval needs independent refinement.
+
+Exports separate field direct heat, both stores' charging and discharge,
+pellet/network heat, losses and curtailment. SI cumulative-energy differences
+provide accepted-interval mean powers. Independent buffer/PTES/network/system
+balances, absolute PTES coupling errors and interval direct caps gate CLI
+success. The comparison script verifies saved forcing hashes, demand integrals,
+PTES design/initial profile and duration before comparing annual energy and
+PTES temperatures. See [the scenario assumptions](tempelhof_direct_buffer.md).

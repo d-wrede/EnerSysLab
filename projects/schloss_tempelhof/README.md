@@ -264,3 +264,13 @@ profile normalized to 1,289 MWh/a, 60 °C supply, 45–55 °C return reference a
 500 kW pellet backup. Prepare its local inputs first with
 `uv run --locked python scripts/prepare_tempelhof_solar_70.py`.
 See [assumptions, reproduction and Solites comparison](../../docs/tempelhof_solar_70.md).
+
+## Two fields, direct supply and existing buffer
+
+The second Task-1 variant is `scenarios/tempelhof_direct_buffer.yaml`: separate
+220/2,800 m² gross collector fields, a 15 m³ mixed buffer, solar direct delivery,
+buffer/PTES discharge priority and network-only pellet backup. It shares Task
+1's prepared weather/load, PTES design and initial profile. Temperature margins
+are configurable in `controls_tempelhof_direct_buffer.yaml`.
+[Assumptions, commands and separated outputs](../../docs/tempelhof_direct_buffer.md)
+document the combined comparison against Task 1 and the **70.7% Solites reference**.

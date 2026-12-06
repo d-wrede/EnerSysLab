@@ -1,0 +1,23 @@
+# Uncalibrated routing assumptions: absolute temperatures in deg C, differences in K.
+schema_version: '0.2'
+routing:
+  direct_margin_k: 2.0
+  charge_difference_k: 5.0
+  discharge_margin_k: 2.0
+  maximum_temperature_deg_c: 90.0
+controllers:
+  existing:
+    model: solar_proportional
+    actuator: existing_collectors
+    maximum_temperature_deg_c: 90.0
+    proportional_band_k: 2.0
+  new:
+    model: solar_proportional
+    actuator: new_collectors
+    maximum_temperature_deg_c: 90.0
+    proportional_band_k: 2.0
+  pellet:
+    model: boiler_supply
+    actuator: boiler
+    enabled: true
+    maximum_temperature_deg_c: 80.0
