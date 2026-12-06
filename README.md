@@ -87,12 +87,25 @@ Plot a completed run without its source YAML, weather files or TES-1D:
 uv run --locked enersyslab plot results/my-run
 uv run --locked enersyslab plot results/my-run --start-s 3600 --end-s 7200
 uv run --locked enersyslab plot results/my-run --show
+uv run --locked enersyslab plot results/my-run --full-resolution
+uv run --locked enersyslab plot results/my-run --max-points 20000
 ```
 
 PNG files and `plot_manifest.json` are written to `<run-directory>/plots` by
 default; `--output <directory>` selects another destination. The default uses
 Matplotlib's headless Agg backend and closes all figures. `--show` additionally
 opens the figures using the configured interactive Matplotlib backend.
+Plots automatically limit each curve to 8,760 points for a year and 50,000
+for long runs. A monthly window gets a budget of four points per hour
+(2,880 for 30 days, 2,976 for 31 days). Time windows are selected before
+reduction. `--full-resolution` retains all original points in that window;
+`--max-points` overrides the automatic budget. These options cannot be combined.
+Time-based min/max selection retains native extrema and timestamps; discrete
+curves retain transitions while the budget permits. Reduced plots cannot show
+every high-frequency control oscillation. The native CSVs and energy balances
+remain unchanged. See [plotting details](docs/plotting.md) for budgets, timing,
+manifest fields and performance measurements.
+
 Times remain native accepted steps, displayed in hours since the run origin.
 Temperatures use °C, cumulative energies MWh, powers kW and step sizes seconds.
 Power derived from energy differences is drawn over its actual integration

@@ -760,8 +760,9 @@ remains an explicit extra and the mixed path never imports it. See the
 external storage adapters, does not resolve source paths in provenance, and
 never starts a simulation. All component IDs and model selections share this
 reporting path. The default writes PNG to `plots/` using Agg and closes figures;
-`--show` also displays them. `--start-s`/`--end-s` set view limits on the original
-time coordinates without resampling or rebasing cumulative energies.
+`--show` also displays them. `--start-s`/`--end-s` select the native time
+window before plot reduction, retaining neighbouring samples to cover crossing
+lines/intervals, without rebasing time or cumulative energies.
 
 New exports declare `result_version: "1.0"`, `time_reference` and `results`.
 Each `results[component_id]` declares its relative CSV filename, model, and
@@ -789,12 +790,24 @@ interval-end timing. Recording never commits rejected trial observations.
 Existing pump telemetry on the storage trace retains its right-continuous event
 semantics. No unavailable signal is inferred when plotting an old run.
 
-Continuous states use lines with native-point markers, discrete commands use
-stairs with the declared timing, and energy-derived power uses exact native
-interval edges and `diff(E)/diff(time)` (not endpoint power or uniform bins).
+Continuous states use lines with selected native-point markers. Time-based
+min/max reduction preserves endpoints and extrema per bin, using vectorized
+NumPy reductions. Automatic budgets give monthly windows four points/hour
+(2,880 for 30 days), annual windows 8,760 points, and long windows at most
+50,000 points per curve; see [plotting](plotting.md) for the exact rule.
+`--max-points` overrides the budget; mutually exclusive `--full-resolution`
+disables selection. Discrete commands retain transitions and declared stair
+timing, with an explicit warning when transitions exceed the budget.
+Energy-derived power is computed from native `diff(E)/diff(time)` before
+selection of original interval values and edges, never from reduced energies.
+The reader parses each CSV once using NumPy. Channel NaNs mark gaps; finite,
+nondecreasing native times may repeat at events if their matching dt is zero.
+Zero-duration energy differences produce NaN rates rather than infinite power.
+No simulation export or balance is modified.
 Presentation converts K to °C, J to MWh, W to kW and seconds to hours on the time
 axis; native CSV stays SI. Each plotting invocation writes `plot_manifest.json`
-with result version, time reference, energy balance, view limits and output
+with result version, time reference, energy balance, view limits, point budget,
+per-curve selection method and source/window/displayed counts, and output
 filenames. Plotting is independent of model-specific runtime dependencies.
 
 

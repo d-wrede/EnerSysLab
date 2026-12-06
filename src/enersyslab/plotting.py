@@ -10,6 +10,12 @@ from pathlib import Path
 
 import numpy as np
 
+from enersyslab.plot_downsampling import (
+    point_budget,
+    select_indices,
+    validate_options,
+    window_slice,
+)
 from enersyslab.results import RESULT_VERSION, channel_metadata
 
 
@@ -47,24 +53,27 @@ def load_run(directory):
         if path.name != metadata["file"] or path.suffix != ".csv":
             raise ValueError("Result files must be CSV files inside the run")
         with path.open(newline="", encoding="utf-8") as stream:
-            reader = csv.DictReader(stream)
-            if not {"time_s", "dt_s"} <= set(reader.fieldnames or []):
+            columns = next(csv.reader(stream), [])
+            if not {"time_s", "dt_s"} <= set(columns):
                 if declared is None:
                     # Old directories can also contain event-only CSV logs.
                     continue
                 raise ValueError(f"Missing time_s/dt_s in {path.name}")
-            rows = list(reader)
-            data = {
-                c: np.array([float(row[c]) for row in rows])
-                for c in reader.fieldnames
-            }
+            matrix = np.loadtxt(stream, delimiter=",", ndmin=2)
+            if matrix.shape[1] != len(columns):
+                raise ValueError(f"Invalid columns in {path.name}")
+            data = {c: matrix[:, i] for i, c in enumerate(columns)}
         times, steps = data["time_s"], data["dt_s"]
         if (
             len(times) == 0
-            or any(not np.all(np.isfinite(v)) for v in data.values())
+            or not np.all(np.isfinite(times))
+            or not np.all(np.isfinite(steps))
+            or any(np.any(np.isinf(v)) for v in data.values())
             or times[0] != 0
             or steps[0] != 0
-            or np.any(np.diff(times) <= 0)
+            or np.any(steps < 0)
+            or np.any(steps[1:][np.diff(times) == 0] != 0)
+            or np.any(np.diff(times) < 0)
             or not np.allclose(np.diff(times), steps[1:], rtol=1e-8, atol=1e-7)
         ):
             raise ValueError(
@@ -78,7 +87,10 @@ def load_run(directory):
 
 def interval_mean(times, energy):
     """Return exact native interval edges and energy-derived mean rates."""
-    return times, np.diff(energy) / np.diff(times)
+    steps = np.diff(times)
+    rates = np.full(len(steps), np.nan)
+    np.divide(np.diff(energy), steps, out=rates, where=steps > 0)
+    return times, rates
 
 
 def _display(values, unit):
@@ -92,15 +104,65 @@ def _display(values, unit):
     return values * factor + offset, label
 
 
-def build_figures(trace):
-    """Return figures with all native points; cropping changes only axes."""
+def build_figures(
+    trace,
+    *,
+    start_s=None,
+    end_s=None,
+    max_points=None,
+    full_resolution=False,
+    reduction_log=None,
+):
+    """Crop first, then select native samples separately for each curve."""
     from matplotlib import pyplot as plt
 
-    times = trace.times / 3600
+    validate_options(max_points, full_resolution)
+    start = trace.times[0] if start_s is None else start_s
+    end = trace.times[-1] if end_s is None else end_s
+    budget = (
+        None
+        if full_resolution
+        else (point_budget(end - start) if max_points is None else max_points)
+    )
+    view = window_slice(trace.times, start, end)
+    native_times = trace.times[view]
+    data = {name: values[view] for name, values in trace.data.items()}
+
+    def reduced(name, values, kind="continuous", *, intervals=False):
+        # Interval values belong to the interval's LEFT edge. Selecting edges
+        # and their native values retains timing without averaging intervals.
+        coordinates = native_times[:-1] if intervals else native_times
+        limit = max(1, budget - 1) if intervals and budget else budget
+        indices, method = select_indices(
+            coordinates,
+            values,
+            limit,
+            discrete=kind == "discrete",
+            name=f"{trace.name}.{name}",
+        )
+        x = coordinates[indices]
+        if intervals and len(native_times):
+            x = np.r_[x, native_times[-1]]
+        if reduction_log is not None:
+            reduction_log.append(
+                {
+                    "component": trace.name,
+                    "channel": name,
+                    "kind": kind,
+                    "method": method,
+                    "source_points": len(trace.times) - int(intervals),
+                    "original_points": len(values),
+                    "displayed_points": len(indices),
+                    "original_edges": len(native_times) if intervals else None,
+                    "displayed_edges": len(x) if intervals else None,
+                }
+            )
+        return x / 3600, values[indices]
+
     specs = trace.metadata.get("channels", {})
     groups = {}
     energies = []
-    for name, values in trace.data.items():
+    for name, values in data.items():
         if name in ("time_s", "dt_s") or name.startswith("layer_"):
             continue
         spec = specs.get(name, channel_metadata(name))
@@ -114,32 +176,41 @@ def build_figures(trace):
         fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
         for name, values, kind in channels:
             converted, label = _display(values, unit)
-            if (
+            interval = kind == "interval_mean" or (
                 kind == "discrete"
                 and specs.get(name, {}).get("timing") == "interval_end"
-            ):
-                ax.stairs(converted[1:], times, baseline=None, label=name)
+            )
+            x, y = reduced(
+                name,
+                converted[1:] if interval else converted,
+                kind,
+                intervals=interval,
+            )
+            if interval:
+                ax.stairs(y, x, baseline=None, label=name)
             elif kind == "discrete":
-                ax.step(times, converted, where="post", label=name)
-            elif kind == "interval_mean":
-                ax.stairs(converted[1:], times, baseline=None, label=name)
+                ax.step(x, y, where="post", label=name)
             else:
-                ax.plot(times, converted, marker=".", markersize=2, label=name)
+                ax.plot(x, y, marker=".", markersize=2, label=name)
         ax.set_ylabel(label)
         ax.legend(fontsize="small")
         key = group + "_" + unit.replace("/", "_per_").replace("²", "2")
         figures[key] = fig
-    if energies and len(times) > 1:
+    if energies and len(native_times) > 1:
         for energy_unit in sorted({e[2] for e in energies}):
             fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
             for name, energy, unit in energies:
                 if unit != energy_unit:
                     continue
-                edges, rates = interval_mean(trace.times, energy)
-                factor = 1e-3 if unit == "J" else 1
-                ax.stairs(
-                    rates * factor, edges / 3600, baseline=None, label=name
+                _, rates = interval_mean(native_times, energy)
+                edges, rates = reduced(
+                    name + ":interval_mean",
+                    rates,
+                    "interval_mean",
+                    intervals=True,
                 )
+                factor = 1e-3 if unit == "J" else 1
+                ax.stairs(rates * factor, edges, baseline=None, label=name)
             ax.set_ylabel(
                 "Interval mean power [kW]"
                 if energy_unit == "J"
@@ -148,7 +219,8 @@ def build_figures(trace):
             ax.legend(fontsize="small")
             figures["power" if energy_unit == "J" else "irradiance"] = fig
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    ax.plot(times, trace.data["dt_s"], ".-", markersize=3)
+    x, y = reduced("dt_s", data["dt_s"])
+    ax.plot(x, y, ".-", markersize=3)
     ax.set_ylabel("Accepted step size [s]")
     figures["steps"] = fig
     layers = trace.metadata.get("layers")
@@ -175,9 +247,10 @@ def build_figures(trace):
         fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
         colors = plt.get_cmap("coolwarm")
         for i, (channel, label) in enumerate(layer_curves):
+            x, y = reduced(channel, data[channel] - 273.15)
             ax.plot(
-                times,
-                trace.data[channel] - 273.15,
+                x,
+                y,
                 label=label,
                 color=colors(1 - i / max(1, len(layer_curves) - 1)),
             )
@@ -200,13 +273,28 @@ def build_figures(trace):
     return figures
 
 
-def plot_run(directory, *, output=None, start_s=None, end_s=None, show=False):
+def _file_sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def plot_run(
+    directory,
+    *,
+    output=None,
+    start_s=None,
+    end_s=None,
+    show=False,
+    max_points=None,
+    full_resolution=False,
+):
     import matplotlib
 
     if not show:
         matplotlib.use("Agg", force=True)
     from matplotlib import pyplot as plt
 
+    validate_options(max_points, full_resolution)
     for bound in (start_s, end_s):
         if bound is not None and not math.isfinite(bound):
             raise ValueError("Time bounds must be finite")
@@ -221,6 +309,7 @@ def plot_run(directory, *, output=None, start_s=None, end_s=None, show=False):
         )
     output.mkdir(parents=True, exist_ok=True)
     written = []
+    reductions = []
     try:
         settings = dict(matplotlib.rcParamsDefault)
         settings.update(
@@ -229,7 +318,14 @@ def plot_run(directory, *, output=None, start_s=None, end_s=None, show=False):
         )
         with plt.rc_context(settings):
             for trace in traces:
-                figures = build_figures(trace)
+                figures = build_figures(
+                    trace,
+                    start_s=start,
+                    end_s=end,
+                    max_points=max_points,
+                    full_resolution=full_resolution,
+                    reduction_log=reductions,
+                )
                 for name, fig in figures.items():
                     fig.axes[0].set_xlim(start / 3600, end / 3600)
                     path = output / f"{trace.name}_{name}.png"
@@ -252,9 +348,18 @@ def plot_run(directory, *, output=None, start_s=None, end_s=None, show=False):
                 "start_s": start,
                 "end_s": end,
                 "energy_balance": balances,
+                "full_resolution": full_resolution,
+                "max_points": None
+                if full_resolution
+                else (
+                    point_budget(end - start)
+                    if max_points is None
+                    else max_points
+                ),
+                "curves": reductions,
                 "matplotlib_version": matplotlib.__version__,
                 "sha256": {
-                    p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                    p.name: _file_sha256(p)
                     for p in [
                         Path(directory) / "manifest.json",
                         Path(directory) / "energy_balance.json",

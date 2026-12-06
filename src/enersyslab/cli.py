@@ -26,6 +26,16 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--start-s", type=float)
     plot.add_argument("--end-s", type=float)
     plot.add_argument("--show", action="store_true")
+    plot.add_argument(
+        "--full-resolution",
+        action="store_true",
+        help="Plot every original point in the selected time window",
+    )
+    plot.add_argument(
+        "--max-points",
+        type=int,
+        help="Override automatic point budget per curve (2 to 50000)",
+    )
     weather = commands.add_parser(
         "import-try",
         help="Prepare local DWD TRY as weather.csv + metadata.json",
@@ -59,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
                 start_s=args.start_s,
                 end_s=args.end_s,
                 show=args.show,
+                max_points=args.max_points,
+                full_resolution=args.full_resolution,
             )
             print(f"Wrote {len(paths)} plots to {paths[0].parent}")
             return 0
