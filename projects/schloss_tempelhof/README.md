@@ -255,3 +255,12 @@ water properties, volume, mass flow and solver step sizes keep their units.
 Legacy `0.1` YAML files with K/W fields remain supported. Parsing converts once
 to the canonical `0.1` SI configuration; manifests retain this normalized
 plant/controls/scenario and hashes of the original input files.
+
+## Solar-70 reference scenario
+
+`scenarios/tempelhof_solar_70.yaml` uses a 10,500 m³ / 7.45 m PTES equivalent
+cylinder, 3,020 m² gross equivalent collector field, a provisional TRY2015
+profile normalized to 1,289 MWh/a, 60 °C supply, 45–55 °C return reference and
+500 kW pellet backup. Prepare its local inputs first with
+`uv run --locked python scripts/prepare_tempelhof_solar_70.py`.
+See [assumptions, reproduction and Solites comparison](../../docs/tempelhof_solar_70.md).

@@ -1,0 +1,207 @@
+# Tempelhof solar-70 reference scenario
+
+This is a provisional model comparison, not a reproduction of the Solites
+TRNSYS model or a calibration against measurements. Entry point:
+[`tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml).
+The original operational scenarios and controls remain available unchanged.
+
+## Reference and scope
+
+Source: Solites, *Transformationsplan Schloss Tempelhof, Zwischenergebnisse*,
+28 April 2025, printed slides **5, 6, 27–30**. In the supplied PDF the latter
+four are PDF pages 24–27; printed slide numbers are used here. The private
+presentation is intentionally not distributed. Only the numerical assumptions
+needed for this requested comparison are transcribed.
+
+- Slide 5: 1,289 MWh/a network demand based on DWD TRY2015; supply mostly
+  60 °C, return roughly 45–55 °C.
+- Slide 6: two 250 kW pellet boilers; the illustrated heat pump, buffer stores
+  and hydraulic details are not introduced into this existing-topology run.
+- Slide 27: 10,500 m³, 7.45 m water height, square inverted pyramid frustum,
+  52 × 52 m top and 21 × 21 m bottom. New double-glazed flat-plate field:
+  2,800 m² gross, south/30°. The 4 m horizontal extension of lid insulation
+  shown there cannot be represented by this model.
+- Slide 28: total 3,020 m² gross (including 220 m² existing field), collector
+  yield 1,367 MWh, losses of STES plus connecting pipe 452 MWh, inventory
+  increase 4 MWh, solar network injection 911 MWh, pellet heat 378 MWh,
+  demand 1,289 MWh and solar fraction 70.7%.
+- Slides 29–30 explicitly show the **fifth simulation year**, with a nearly
+  repeating storage cycle. This scenario executes **one TRY year**, initialized
+  with an approximate profile read from the beginning of slide 30. It has no
+  four-year warmup and must not be labelled a fifth-year result.
+
+## Plant and losses
+
+The existing `stratified_water_1d` schema supports only cylinders. The equivalent
+cylinder preserves **10,500 m³ and 7.45 m height** (diameter 42.3615 m), with five
+equal-volume layers. Upper/lower shared connection heights are 7.45/0 m;
+solar bottom-to-top and house top-to-bottom connections, house mixing/bypass,
+sampled solar pump and downstream pellet reheating retain the existing graph.
+The square frustum from the reference dimensions would hold 10,521.88 m³;
+the stated 10,500 m³ water inventory takes precedence.
+
+Loss assumptions are **not Solites material properties**. An assumed lid
+U-value 0.15 W/(m² K) over 2,704 m² and side/floor U-value 0.10 W/(m² K) over
+2,510.829 + 441 m² give a total **UA = 700.782861 W/K**. Side area uses slant
+height `sqrt(7.45² + 15.5²)`. The adapter distributes this total over its
+cylindrical cell surface areas, including lid and floor. Thus total UA is
+retained, but local top/side/bottom loss distribution differs from a frustum.
+Surroundings are fixed at **10 °C**; no transient ground, thermal bridges,
+moisture or connecting-pipe loss is resolved. Effective vertical conductivity
+3.315 W/(m K), constant water density 1,000 kg/m³, cp 4,180 J/(kg K), upwind
+advection and the existing TES-1D buoyancy assumptions are retained. The Solites
+452 MWh includes a connecting pipe, so it is a broader loss boundary.
+
+The initial layer temperatures, **top to bottom**, are
+**54, 51.5, 50, 48.5, 47.5 °C**. These five equal-volume averages approximate
+the seven plotted temperatures at the start of slide 30; they are not a measured
+profile or an exact remapping of the TRNSYS geometry. Water inventory is
+reported relative to **0 °C**; changing this energy datum does not change ΔE.
+
+## Equivalent collector and auxiliary heater
+
+The new 2,800 m² and existing 220 m² gross areas form one field of **3,020 m²**.
+Assume aperture/gross = **0.90** for both, giving **2,718 m² aperture**. Both
+are assigned south/30° in this replacement; the actual existing field geometry
+and individual collector characteristics are not known from the selected slides.
+The existing simple model coefficients are retained as explicit assumptions:
+optical efficiency **0.78** and linear loss coefficient **3.5 W/(m² K)**,
+both on aperture area. The gross-area equivalents are 0.702 and
+3.15 W/(m² K). The model uses inlet water temperature in
+`max(0, A_ap * (eta0*G_POA - a1*(T_in-T_air)))`; no quadratic loss, incidence
+angle modifier, glycol/heat exchanger or collector thermal capacity is modeled.
+These are illustrative equivalent coefficients, not a certified double-glazed
+collector specification. Yield is actual admitted heat after the existing
+90 °C temperature taper and temperature-compatible solar-pump admission;
+uncollected potential heat is not included.
+
+Solar nominal flow is 15 kg/s; house maximum flow is 8 kg/s with the existing
+mixing/bypass controller. The ideal modulating pellet heater supplies up to
+**500 kW water-side**, efficiency 0.85 for fuel reporting. It reheats the house
+circuit and is isolated from charging a colder PTES. No heat pump is present.
+Pump electricity, network losses and boiler standby/transient losses are absent.
+
+## Provisional load and temperature boundaries
+
+The grey network-demand bars on slide 29 were read to approximately ±2 MWh:
+**183, 171, 145, 107, 75, 39, 32, 32, 74, 105, 148, 177 MWh** (Jan–Dec).
+Their sum is 1,288 MWh; every month is scaled by **1,289/1,288**. The aggregate
+inputs and all shaping constants are stored in
+[`inputs/tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/inputs/tempelhof_solar_70.yaml).
+
+Within each month, hourly weight is
+`40 kW + 12 kW/K * max(15 °C - T_TRY_hour, 0)`; normalize these weights to
+that month's scaled energy. This is a preliminary synthetic reconstruction;
+no original hourly load series or daily occupancy schedule is inferred.
+Hourly supply setpoint is **60 °C**. Return reference is
+`clip(55 - max(15 - T_TRY_hour, 0)*10/27, 45, 55) °C`: warmer return in
+summer, lower in cold weather, approximating the range in slide 5.
+Actual supply/return remain results of house delivery, flow and boiler limits;
+unmet heat is reported rather than silently increasing auxiliary capacity.
+
+TRY temperature interpolation and irradiation treatment are unchanged: demand
+uses the prepared hourly midpoint temperature offline; runtime weather
+interpolates temperature and holds the hourly interval-mean plane irradiance.
+The solar transposition uses the existing NOAA-midpoint/isotropic method,
+site 49.12812418° N / 10.20565679° E, albedo 0.2, south/30°, fixed MEZ, no DST.
+Prepared weather and original TRY metadata remain local and unmodified.
+Preparation records source/config/script/data hashes alongside the load CSV.
+
+## Reproduction and outputs
+
+From the repository root, with the local TRY2015 prepared weather available:
+
+```bash
+uv run --locked python scripts/prepare_tempelhof_solar_70.py
+uv run --locked enersyslab validate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml
+uv run --locked --extra tes-1d enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml --output results/tempelhof_solar_70/year-1
+uv run --locked python scripts/report_tempelhof_solar_70.py results/tempelhof_solar_70/year-1
+uv run --locked enersyslab plot results/tempelhof_solar_70/year-1
+```
+
+Prepared load and south/30° solar files are generated next to the local TRY
+weather, under the existing Git ignore rule. Neither hourly site-derived data,
+private PDF, native large traces nor generated figures are distributed.
+`ptes.csv` retains actual accepted times, step sizes, layer temperatures and
+cumulative energies. Component CSVs record actual interval flows, temperatures,
+setpoints and powers. `calendar_energy_report.json` provides annual/monthly
+energies and boundary layer profiles; `energy_balance.json` preserves the
+existing storage, demand, interface and total-system acceptance tolerances.
+Physical checks are exported separately. The configured maximum coupling
+interval is **75 s**. Conservation alone is not spatial convergence or site
+validation; the existing integrated validation suite remains a separate gate.
+
+Admitted collector heat and **non-boiler network heat = delivered − pellet**
+are reported separately. The latter is a solar-network proxy in this isolated
+backup topology, but includes initial storage heat: no origin tracer proves
+that every joule was collected during this particular year. Report initial/final
+inventory, losses and ΔE alongside it. The comparison must not conflate admitted
+collector production with useful network delivery.
+
+## Reference run results
+
+One TRY year from the stated initial profile; Solites reports its fifth year. All energies below are MWh.
+
+| Quantity | This run | Solites | Difference |
+| --- | ---: | ---: | ---: |
+| Admitted collector heat | 877.019 | 1367.000 | -489.981 |
+| Non-boiler network heat (solar proxy) | 611.811 | 911.000 | -299.189 |
+| Pellet heat | 677.189 | 378.000 | +299.189 |
+| Storage losses (reference includes connecting pipe) | 289.579 | 452.000 | -162.421 |
+| Inventory change | -24.371 | 4.000 | -28.371 |
+| Requested network heat | 1289.000 | 1289.000 | -0.000 |
+| Delivered network heat | 1289.000 | — | — |
+| Unmet heat | 0.000 | — | — |
+
+Non-boiler network heat = delivered minus isolated boiler heat; includes initial PTES inventory; no solar-origin tracer.
+
+Layer order is top to bottom; sensible water inventory uses 0 °C as datum.
+
+- Start: layers [54.000, 51.500, 50.000, 48.500, 47.500] °C; inventory 613.241 MWh.
+- End: layers [48.592, 48.592, 48.591, 48.319, 47.412] °C; inventory 588.870 MWh.
+
+| Month | Load | Collector | Pellet | Non-boiler network | Loss | Unmet | ΔE store |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | 183.142 | 30.327 | 148.155 | 34.987 | 20.541 | 0.000 | -25.201 |
+| 02 | 171.133 | 27.872 | 160.936 | 10.197 | 18.121 | 0.000 | -0.446 |
+| 03 | 145.113 | 119.541 | 94.978 | 50.135 | 21.354 | 0.000 | 48.052 |
+| 04 | 107.083 | 127.867 | 35.511 | 71.572 | 22.100 | 0.000 | 34.195 |
+| 05 | 75.058 | 158.000 | 0.644 | 74.414 | 25.314 | 0.000 | 58.272 |
+| 06 | 39.030 | 112.849 | 0.000 | 39.030 | 26.214 | 0.000 | 47.604 |
+| 07 | 32.025 | 99.880 | 0.000 | 32.025 | 28.580 | 0.000 | 39.275 |
+| 08 | 32.025 | 76.074 | 0.000 | 32.025 | 30.243 | 0.000 | 13.806 |
+| 09 | 74.057 | 68.130 | 0.000 | 74.057 | 28.374 | 0.000 | -34.302 |
+| 10 | 105.082 | 24.762 | 0.000 | 105.082 | 26.587 | 0.000 | -106.907 |
+| 11 | 148.115 | 14.493 | 77.287 | 70.828 | 21.659 | 0.000 | -77.995 |
+| 12 | 177.137 | 17.225 | 159.679 | 17.458 | 20.492 | 0.000 | -20.725 |
+
+Existing conservation and physical gates: **passed**.
+ptes: storage residual 0.137085 J, system residual -7.72522 J, existing tolerance 46404 J.
+
+Machine-readable monthly boundary profiles, balance details and hashes are retained in the local run directory.
+
+The implied non-boiler share is **47.464%** of delivered heat, versus 70.7%
+in Solites. The initial inventory contributes 24.371 MWh net during this run;
+that contribution is much smaller than the 299.189 MWh useful-heat difference.
+The first/fifth-year distinction alone therefore does not explain the gap
+to the reference. The equivalent collector coefficients, temperature-compatible
+charging at prescribed flow, simplified storage geometry/losses, reconstructed
+load and omitted hydraulic/pipe details have not been calibrated to TRNSYS.
+No parameters were tuned to force the three reference totals to match.
+
+The run reaches exactly **31,536,000 s**, with **420,480 accepted 75 s intervals**
+and no rejected attempts (420,481 native rows including initialization).
+Solar pump actual running time is **727.167 h**. Absence of rejection in this
+year does not replace the synthetic rollback tests. Storage mean starts at
+50.300 °C and ends near 48.301 °C. All component enthalpy, house assembly,
+connection and physical-limit checks pass in `physical_validation.json`.
+The existing integrated operational acceptance suite has not been rerun for
+this new parameter set; conservation is established, while numerical/spatial
+sensitivity and field calibration remain limits on design conclusions.
+
+Local artifacts are in `results/tempelhof_solar_70/year-1/`. The annual plot set
+is in its `plots/` subdirectory. `reference_comparison.json` stores explicit
+first/fifth-year labels, boundary states, reference deviations and report/input
+manifest hashes. Tests use synthetic inputs only: **525 passed**, Ruff lint
+and format checks pass, and the synthetic thermal-loop YAML validates and runs
+with its energy balance passing.

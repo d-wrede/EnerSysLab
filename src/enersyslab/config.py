@@ -587,6 +587,7 @@ class Scenario(VersionedContract):
     duration_s: Positive
     controls: str | None = None
     weather: WeatherBinding | None = None
+    demand_csv: str | None = None
     solver: SolverOptions = Field(default_factory=SolverOptions)
     initial_state: dict[str, dict] = Field(default_factory=dict)
     inputs: dict[str, dict] = Field(default_factory=dict)
@@ -605,6 +606,8 @@ class Scenario(VersionedContract):
             from enersyslab.thermal import circuit_paths
 
             circuit_paths(plant)
+        if self.demand_csv is not None and not dynamic:
+            raise ValueError("Demand CSV requires weather-driven circuits")
         if dynamic and (self.controls is None or self.weather is None):
             raise ValueError(
                 "Weather-driven models require controls and weather"
@@ -671,6 +674,10 @@ def load_configuration(scenario_path: Path) -> tuple[Plant, Scenario]:
                 key,
                 str((scenario_path.parent / value).resolve()),
             )
+    if scenario.demand_csv is not None:
+        scenario.demand_csv = str(
+            (scenario_path.parent / scenario.demand_csv).resolve()
+        )
     scenario._source_files = [scenario_path.resolve(), plant_path.resolve()]
     scenario.validate_for(plant)
     if scenario.weather is not None:
@@ -683,6 +690,10 @@ def load_configuration(scenario_path: Path) -> tuple[Plant, Scenario]:
             weather,
             Path(scenario.weather.weather_csv),
         )
+        if scenario.demand_csv is not None:
+            from enersyslab.demand import load_demand
+
+            load_demand(scenario.demand_csv, len(weather.hours))
         if scenario.duration_s > weather.duration_s:
             raise ValueError("Scenario exceeds weather coverage")
     return plant, scenario

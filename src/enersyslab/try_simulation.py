@@ -12,11 +12,13 @@ from pathsim.blocks import ODE, Function
 from pathsim.events import Schedule
 from pathsim.solvers import RKBS32
 
-from enersyslab.config import Controls, read_yaml
+from enersyslab.annual_report import calendar_report
+from enersyslab.config import Controls, Plant, read_yaml
 from enersyslab.controllers import (
     solar_pump_command,
     solar_temperature_command,
 )
+from enersyslab.demand import load_demand
 from enersyslab.models import MixedWaterTank
 from enersyslab.results import result_metadata, write_trace
 from enersyslab.simulation import AcceptedScope, _flows
@@ -185,6 +187,27 @@ class TryRuntime:
                     balance["within_tolerance"] and interface_ok and system_ok
                 ),
             )
+        plant = Plant.model_validate(self.manifest["plant"])
+        component = plant.components[self.tank_id]
+        water = plant.media[component.medium]
+        capacity = (
+            component.parameters["volume_m3"]
+            * water.density_kg_per_m3
+            * water.specific_heat_j_per_kg_k
+        )
+        report = calendar_report(
+            times,
+            self.channels,
+            data,
+            capacity,
+            house=any(
+                c["model"] == "house_supply"
+                for c in self.manifest["controls"]["controllers"].values()
+            ),
+        )
+        (directory / "calendar_energy_report.json").write_text(
+            json.dumps(report, indent=2) + "\n"
+        )
         balances = {self.tank_id: balance}
         (directory / "energy_balance.json").write_text(
             json.dumps(balances, indent=2) + "\n"
@@ -208,6 +231,15 @@ def build_try_simulation(plant, scenario):
     )
     if scenario.duration_s > weather.duration_s:
         raise ValueError("Scenario exceeds weather coverage")
+    demand = (
+        load_demand(scenario.demand_csv, len(weather.hours))
+        if scenario.demand_csv is not None
+        else None
+    )
+
+    def demand_at(index):
+        return demand[index] if demand is not None else None
+
     component = plant.components[tank_id]
     stratified = component.model == "stratified_water_1d"
     tank = (
@@ -243,6 +275,7 @@ def build_try_simulation(plant, scenario):
             state[0],
             ambient,
             solar[interval[0]],
+            demand_boundary=demand_at(interval[0]),
             solar_pump_on=pump.on,
             charge_in_temperature_k=state[0] if pump.controlled else None,
         )
@@ -303,6 +336,7 @@ def build_try_simulation(plant, scenario):
             top,
             ambient,
             radiation,
+            demand_boundary=demand_at(min(int(time // 3600), len(solar) - 1)),
             outlet_temperatures=outlets,
             observations=observations,
         )[0][0]
@@ -354,6 +388,7 @@ def build_try_simulation(plant, scenario):
                 top,
                 ambient,
                 solar[interval[0]],
+                demand_boundary=demand_at(interval[0]),
                 outlet_temperatures=outlets,
                 solar_pump_on=pump.on and not storage.charge_blocked,
                 enforce_charge_temperature=False,
@@ -407,6 +442,7 @@ def build_try_simulation(plant, scenario):
             top,
             ambient,
             solar[min(int(time // 3600), len(solar) - 1)],
+            demand_boundary=demand_at(min(int(time // 3600), len(solar) - 1)),
             outlet_temperatures=outlets,
             solar_pump_on=pump.on,
             charge_in_temperature_k=(
@@ -464,6 +500,8 @@ def build_try_simulation(plant, scenario):
         Path(scenario.weather.solar_csv),
         root / "uv.lock",
     ]
+    if scenario.demand_csv is not None:
+        files.append(Path(scenario.demand_csv))
     files += scenario._source_files
     files += sorted((root / "src/enersyslab").glob("*.py"))
     if stratified:

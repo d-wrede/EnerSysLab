@@ -1,0 +1,24 @@
+# Numerical transcription only; the private presentation is not distributed.
+source:
+  title: Transformationsplan Schloss Tempelhof, Zwischenergebnisse
+  author: Solites
+  date: '2025-04-28'
+  slides: [5, 6, 27, 28, 29, 30]
+  monthly_values: Approximate grey network-demand bars, slide 29; +/- 2 MWh.
+annual_demand_mwh: 1289.0
+# Digitized integer estimates sum to 1288; normalized to 1289 in preparation.
+monthly_demand_mwh: [183, 171, 145, 107, 75, 39, 32, 32, 74, 105, 148, 177]
+# Shape within each month is provisional, not transcribed hourly site data.
+shape_base_kw: 40.0
+shape_heat_loss_kw_per_k: 12.0
+heating_limit_deg_c: 15.0
+supply_temperature_deg_c: 60.0
+return_minimum_deg_c: 45.0
+return_maximum_deg_c: 55.0
+return_design_outdoor_deg_c: -12.0
+solar_geometry:
+  latitude_deg: 49.12812418
+  longitude_deg: 10.20565679
+  tilt_deg: 30.0
+  azimuth_deg: 180.0
+  albedo: 0.2

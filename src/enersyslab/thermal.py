@@ -80,6 +80,7 @@ def circuit_powers(
     charge_in_temperature_k=None,
     enforce_charge_temperature=True,
     observations=None,
+    demand_boundary=None,
 ):
     """Return thermal powers and balanced tank inlet streams in SI units.
 
@@ -92,6 +93,11 @@ def circuit_powers(
         if c.model == "synthetic_heating_demand"
     )
     demand, required = heating_demand(load.parameters, ambient)
+    reference = load.parameters["return_temperature_k"]
+    if demand_boundary is not None:
+        demand = demand_boundary.demand_power_w
+        required = demand_boundary.supply_temperature_k
+        reference = demand_boundary.return_temperature_k
     solar = boiler = delivered = 0.0
     streams = []
     if outlet_temperatures is None:
@@ -112,6 +118,7 @@ def circuit_powers(
                 required,
                 inlet,
                 observations,
+                reference,
             )
             streams.append(stream)
             continue
@@ -190,7 +197,7 @@ def circuit_powers(
                     demand,
                     inlet,
                     required,
-                    p["return_temperature_k"],
+                    reference,
                     flow,
                     cp,
                 )
@@ -222,7 +229,15 @@ def circuit_powers(
 
 
 def house_circuit(
-    plant, path, controls, control, demand, required, hot, observations
+    plant,
+    path,
+    controls,
+    control,
+    demand,
+    required,
+    hot,
+    observations,
+    reference=None,
 ):
     """Ideal recirculating house assembly with storage injection and bypass.
 
@@ -231,7 +246,10 @@ def house_circuit(
     """
     pump, heater, consumer = path
     cp = plant.media[plant.components[pump].medium].specific_heat_j_per_kg_k
-    reference = plant.components[consumer].parameters["return_temperature_k"]
+    if reference is None:
+        reference = plant.components[consumer].parameters[
+            "return_temperature_k"
+        ]
     flow, fraction = house_supply_command(
         demand,
         required,
@@ -318,6 +336,7 @@ def house_circuit(
             common,
             inlet_temperature_k=supply,
             outlet_temperature_k=returned,
+            return_reference_temperature_k=reference,
             supply_setpoint_temperature_k=required,
             supply_actual_temperature_k=supply,
             demand_power_w=demand,

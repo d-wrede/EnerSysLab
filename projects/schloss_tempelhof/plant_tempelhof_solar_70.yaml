@@ -1,0 +1,84 @@
+# Tempelhof solar-70 reference; assumptions in docs/tempelhof_solar_70.md.
+# Volume/height equivalent cylinder; existing circuit topology retained.
+schema_version: '0.2'
+media:
+  water:
+    density_kg_per_m3: 1000.0
+    specific_heat_j_per_kg_k: 4180.0
+components:
+  ptes:
+    kind: thermal_storage
+    model: stratified_water_1d
+    medium: water
+    parameters:
+      geometry: cylinder
+      volume_m3: 10500.0
+      height_m: 7.45
+      layers: 5
+      charge_in_height_m: 7.45
+      charge_out_height_m: 0.0
+      discharge_in_height_m: 0.0
+      discharge_out_height_m: 7.45
+      loss_model: constant_ambient
+      ua_w_per_k: 700.78286063
+      effective_conductivity_w_per_m_k: 3.315
+      advection_scheme: upwind
+  solar_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 15.0
+  collectors:
+    kind: solar_thermal
+    model: simple_collector
+    medium: water
+    parameters:
+      aperture_area_m2: 2718.0
+      optical_efficiency: 0.78
+      loss_w_per_m2_k: 3.5
+  load_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 8.0
+      mixing_bypass: true
+      # Only storage injection crosses PTES ports; the house return bypasses
+      # a cold PTES so the downstream boiler cannot charge it in house mode.
+  boiler:
+    kind: heat_generator
+    model: biomass_boiler_simple
+    medium: water
+    parameters:
+      # Water-side rating of the ideal modulating reheater (no minimum/lag).
+      nominal_heat_power_kw: 500.0
+      efficiency: 0.85
+  consumers:
+    kind: thermal_load
+    model: synthetic_heating_demand
+    medium: water
+    parameters:
+      heat_loss_w_per_k: 20000.0
+      indoor_temperature_deg_c: 20.0
+      heating_limit_deg_c: 15.0
+      base_demand_kw: 30.0
+      return_temperature_deg_c: 45.0
+      design_outdoor_temperature_deg_c: -12.0
+      design_supply_temperature_deg_c: 60.0
+      minimum_supply_temperature_deg_c: 60.0
+connections:
+- from: ptes.charge_out
+  to: solar_pump.inlet
+- from: solar_pump.outlet
+  to: collectors.inlet
+- from: collectors.outlet
+  to: ptes.charge_in
+- from: ptes.discharge_out
+  to: load_pump.inlet
+- from: load_pump.outlet
+  to: boiler.inlet
+- from: boiler.outlet
+  to: consumers.inlet
+- from: consumers.outlet
+  to: ptes.discharge_in

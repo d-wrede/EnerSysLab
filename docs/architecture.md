@@ -842,3 +842,29 @@ annual yield. Component traces expose potential outlet, receiving temperature
 and actual admitted flow. Existing storage pump telemetry retains commanded-flow
 semantics. Switch CSV adds potential outlet and receiving temperatures. Historical
 power-only annual results do not describe the new temperature control.
+
+### Prescribed hourly demand and calendar reports
+
+A weather scenario may bind `demand_csv` relative to its YAML file. The optional
+CSV has exactly `interval_start_s,demand_power_w,supply_temperature_k,return_temperature_k`
+columns, one finite row per weather hour, nonnegative demand and
+`0 < return < supply`. Validation checks full matching coverage before execution.
+The pure `demand.load_demand` provider has no PathSim dependency. If omitted,
+the existing synthetic weather demand and heating curve apply. If supplied,
+all three boundaries replace those defaults without changing plant design or
+controller configuration. The existing hourly PathSim event switches the held
+boundary; endpoint integration stages complete with the old hour. The 1D
+adapter uses the committed interval boundary and preserves rejected trials.
+House observations expose `return_reference_temperature_k` separately from the
+actual return; physical validation checks the applicable interval reference.
+Manifests hash the demand CSV along with weather and configuration.
+
+Weather exports additionally write `calendar_energy_report.json`, differencing
+native cumulative integrals at calendar month edges. It reports requested,
+delivered and unmet demand, admitted collector heat, boiler heat, signed losses,
+water inventory change and system residual, plus initial/final layer profiles
+and sensible inventory relative to 0 °C. For the existing house bypass circuit,
+`non_boiler_network_heat_mwh = delivered - boiler` is separately reported.
+It includes initial inventory: no origin tracer assigns that heat to solar
+production during this year. Annual comparison must retain both boundary states.
+This reporting adds neither a solver nor an energy-closure tolerance.
