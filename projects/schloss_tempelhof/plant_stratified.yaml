@@ -1,4 +1,5 @@
-# Illustrative cylinder and separated upper/lower ports; not surveyed.
+# Illustrative cylinder: solar bottom-to-top, supply top-to-bottom.
+# Circuit ports share upper/lower levels; no surveyed site geometry.
 schema_version: '0.2'
 media:
   water:
@@ -13,11 +14,11 @@ components:
       geometry: cylinder
       volume_m3: 5000.0
       height_m: 10.0
-      layers: 20
+      layers: 5
       charge_in_height_m: 10.0
-      charge_out_height_m: 1.0
+      charge_out_height_m: 0.0
       discharge_in_height_m: 0.0
-      discharge_out_height_m: 9.0
+      discharge_out_height_m: 10.0
       loss_model: constant_ambient
       ua_w_per_k: 250.0
       effective_conductivity_w_per_m_k: 3.315

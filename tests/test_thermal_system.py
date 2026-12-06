@@ -194,7 +194,8 @@ def test_stratified_configuration_without_optional_import(tmp_path):
     raw = read_yaml(PROJECT / "plant_stratified.yaml")
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(raw))
     scenario = read_yaml(path)
-    scenario["initial_state"]["ptes"] = {"temperatures_deg_c": [60.0] * 20}
+    layers = raw["components"]["ptes"]["parameters"]["layers"]
+    scenario["initial_state"]["ptes"] = {"temperatures_deg_c": [60.0] * layers}
     path.write_text(yaml.safe_dump(scenario))
     plant, _ = load_configuration(path)
     assert plant.components["ptes"].model == "stratified_water_1d"

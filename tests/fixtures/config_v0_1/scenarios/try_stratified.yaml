@@ -1,6 +1,6 @@
 schema_version: '0.1'
 plant: ../plant_stratified.yaml
-controls: ../controls_ptes_comparison.yaml
+controls: ../controls.yaml
 duration_s: 31536000.0
 weather:
   weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
@@ -8,21 +8,6 @@ weather:
 initial_state:
   ptes:
     temperatures_k:
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
-    - 333.15
     - 333.15
     - 333.15
     - 333.15

@@ -55,8 +55,9 @@ uv run --locked --extra tes-1d enersyslab simulate \
   --output results/solar-pump-controlled
 ```
 
-The existing `try_stratified.yaml` / `controls_ptes_comparison.yaml` preserve the
-fixed-pump storage-model comparison. For a pump comparison on the same 1D plant:
+The operational `try_stratified.yaml` now also uses `controls.yaml` and the
+controlled solar pump. The historical storage-model comparison script explicitly
+selects `controls_ptes_comparison.yaml` for both models. For a pump comparison on the same 1D plant:
 
 ```bash
 uv run --locked --extra tes-1d python scripts/compare_solar_pump.py
@@ -113,3 +114,33 @@ actual solver timings and common hashes are in `comparison.json`; each run
 retains its native traces, source/configuration manifest and switch CSV.
 Repeatability and actual rejected-trial immunity are tested on synthetic mixed
 and 1D runs; the annual runs are separate strategy comparisons.
+
+## Five-layer annual execution (2026-12-06)
+
+The current plant and both stratified scenario profiles use five equal-volume
+layers. The full 8760 h TRY comparison completed in
+`results/solar-pump-annual-5layers/{fixed,controlled}`, with 210,240 accepted
+150 s intervals per run. Each profile initially contains five values of 60 °C.
+The earlier 20-layer execution record above remains unchanged.
+
+**These five-layer runs fail the engineering interface acceptance gate.**
+The top and bottom cells now each contain ports from both circuits. TES-1D
+outlet means include immediate header mixing, while the connected circuits
+use held withdrawal-layer temperatures. The existing coupling does not close
+system energy in this configuration. A closed internal storage balance is
+insufficient to interpret the resulting solar/boiler yields or rank controllers.
+
+| Diagnostic | Fixed pump | Hysteresis pump |
+| --- | ---: | ---: |
+| Storage residual, J | -0.059 | -0.036 |
+| Signed system residual, MWh | 1808.016 | -481.691 |
+| Absolute interface discrepancy, MWh | 2419.195 | 609.423 |
+| Interface tolerance, MWh | 14.210 | 24.016 |
+
+Pump command time is 8760.00 h (fixed) and 2248.25 h (controlled, 662
+transitions). No electric pump consumption is modeled. Both storage and
+demand numerical gates pass; both interface gates fail. Native traces,
+plots and `comparison.json` are retained for diagnosis. Five layers are
+a coarse exploratory choice, not evidence of spatial convergence. The
+circuit coupling for shared port cells requires correction before this
+configuration can support a meaningful controller comparison.

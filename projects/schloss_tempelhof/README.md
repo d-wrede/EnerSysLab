@@ -48,7 +48,11 @@ potential useful heat and disables it at <=5 kW, with a 300 s sample period.
 The enabled flow equals the configured nominal flow; disabled flow and solar
 heat are zero. The observation includes the collector's temperature taper.
 See [pump timing, exports and comparison](../../docs/solar_pump_hysteresis.md).
-The fixed-pump storage comparison uses `controls_ptes_comparison.yaml`.
+The historical fixed-pump storage comparison script explicitly uses
+`controls_ptes_comparison.yaml`. The operational stratified scenarios use
+`controls.yaml`. The supply pump is still uncontrolled at 8 kg/s; see the
+[physical plausibility review](../../docs/ptes_1d_tempelhof.md#physical-plausibility-review-2026-12-06)
+for the required coupling and operating-control corrections.
 
 The 5000 m³ PTES is perfectly mixed, with constant water density and heat
 capacity, UA = 250 W/K and constant surroundings at 283.15 K. It has no
@@ -180,8 +184,13 @@ For actual execution results see [the run record](../../docs/schloss_tempelhof_r
 
 `plant_stratified.yaml` and `scenarios/try_stratified.yaml` select
 `stratified_water_1d` with the optional `tes-1d` extra. The fixed-flow mixed baseline
-`scenarios/try_mixed_comparison.yaml` and this variant both start at 60 °C and
-share `controls_ptes_comparison.yaml`. Execute through the same CLI:
+`scenarios/try_mixed_comparison.yaml` starts at 60 °C, as does this variant.
+The operational stratified scenario uses the controlled solar pump in
+`controls.yaml`; the comparison script explicitly overrides both models to
+`controls_ptes_comparison.yaml` for the historical fixed-pump experiment.
+The PTES has five equal-volume layers;
+both stratified scenarios define a full 365-day TRY year. Execute through the
+same CLI:
 
 ```bash
 uv run --locked --extra tes-1d enersyslab simulate \
@@ -205,6 +214,34 @@ temperature and cannot produce a layer plot.
 See the [coupling contract and comparison record](../../docs/ptes_1d_tempelhof.md)
 for explicit geometry/port assumptions, interval feedback, separate TES and
 circuit energy accounting, engineering tolerances and annual results.
+
+### Historical annual solar pump comparison with five layers
+
+```bash
+uv run --locked --extra tes-1d python scripts/compare_solar_pump.py \
+  --output results/solar-pump-annual-5layers
+uv run --locked enersyslab plot results/solar-pump-annual-5layers/fixed
+uv run --locked enersyslab plot results/solar-pump-annual-5layers/controlled
+```
+
+The operational annual entry point is `scenarios/try_stratified.yaml`; it uses
+the controlled solar pump. The comparison command above is retained only for
+explicit diagnostic experiments.
+
+Both comparison runs use the same five-layer, 5000 m³ PTES, initially 60 °C, the full TRY
+weather year (8760 h), and a maximum coupling interval of 150 s. The scenarios
+retain their 75 s interval for direct CLI runs; the comparison script explicitly
+overrides it equally for both variants. Results and generated YAML are kept in
+this separate directory to preserve the earlier 20-layer comparison.
+The existing controller switches nominal flow based on useful collector power
+with temperature-dependent collector performance and storage temperature
+curtailment; it is not a differential-temperature pump controller.
+At this resolution, upper and lower ports from different circuits share cells.
+The current held-input coupling can then produce a large interface energy
+mismatch despite a closed internal storage balance. Inspect
+`interface_within_tolerance` in each `energy_balance.json` before interpreting
+heat yields or comparing controllers; the five-layer annual runs fail this gate.
+See [pump control and comparison details](../../docs/solar_pump_hysteresis.md).
 
 ### YAML input units
 

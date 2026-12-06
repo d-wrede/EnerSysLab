@@ -1,8 +1,9 @@
 # Tempelhof: two-circuit stratified PTES
 
 Implemented on 2026-12-06. This is a numerical model comparison with illustrative
-plant parameters, not validation against site measurements. The mixed plant with
-`try_mixed_comparison.yaml` is the fixed-flow baseline. Both start uniformly at **333.15 K
+plant parameters, not validation against site measurements. The operational scenario `try_stratified.yaml` uses the solar pump controller.
+The historical storage-model comparison script explicitly selects fixed-flow
+controls for both models, including `try_mixed_comparison.yaml`. Both start uniformly at **333.15 K
 (60 °C)**, with 5000 m³, constant density 1000 kg/m³, cp 4180 J/(kg K),
 UA 250 W/K and storage surroundings at 283.15 K.
 
@@ -32,7 +33,7 @@ small generated weather files. No third-party data or full traces are committed.
 ## Explicit physical configuration
 
 `plant_stratified.yaml` selects `stratified_water_1d`. The first variant uses a
-**cylindrical approximation**, 10 m high, 20 equal-volume layers, upwind
+**cylindrical approximation**, 10 m high, five equal-volume layers, upwind
 advection, effective conductivity 3.315 W/(m K), the library's buoyancy adjustment,
 constant water properties, explicit Euler with automatic stability substeps,
 and no headspace or internal heat exchanger. The loss model is
@@ -41,20 +42,28 @@ floor area, and local layer temperature determines each area's loss. This gives
 the same total UA as the mixed model at uniform temperature. It is not a
 transient soil or calibrated PTES geometry model.
 
+The current example uses five layers for annual exploratory runs. The historical
+comparison records below used 20 layers and remain specific to that resolution.
+
 Port heights are measured above the floor:
 
 | Circuit | Inlet height | Outlet height | Purpose |
 | --- | ---: | ---: | --- |
-| Solar | 10 m | 1 m | Hot injection above, lower withdrawal |
-| Consumers/boiler | 0 m | 9 m | Lower return, upper supply |
+| Solar | 10 m | 0 m | Upper injection, bottom withdrawal |
+| Consumers/boiler | 0 m | 10 m | Bottom return, upper withdrawal |
 
-These positions are explicit assumptions, not surveyed dimensions. The inlet
-and outlet of different circuits deliberately occupy distinct cells to represent
-separate connections rather than a common ideal hydraulic header. The pinned
+These positions are explicit assumptions, not surveyed dimensions. With five
+layers, the solar inlet and consumer outlet share the top cell,
+and the solar outlet and consumer inlet share the bottom cell. The ports remain
+separate circuit connections; this coarse grid does not resolve their height
+differences within a cell. The pinned
 TES-1D PointDiffusor maps each height to its nearest layer centre. A separate
 synthetic simultaneous test uses coincident upper/lower connection cells and
 checks the resulting header mixing and nonzero interface energy discrepancy.
-Changing heights, layer count or flow can change that discrepancy substantially.
+Sharing a top or bottom connection level is physically legitimate. The large
+energy discrepancy is a circuit-coupling defect, not evidence that shared
+levels or five storage layers are inherently invalid. Changing heights, layer
+count or flow may hide this defect rather than correct it.
 The initial profile is top first and must contain exactly one positive, finite
 Kelvin value per layer. Initial profile is scenario state, not plant design.
 
@@ -276,3 +285,105 @@ extra-installation hint; the mixed comparison executes successfully. Canonical
 plant, initial state, inputs, solver, weather and normalized comparison controls
 were checked equal to those used in the annual runs. The local native CSV hashes
 and all per-run manifests remain available with the annual comparison artifact.
+
+
+## Physical plausibility review (2026-12-06)
+
+The operational scenario now selects `controls.yaml`, so the solar pump is
+controlled. `try_stratified_solar_pump.yaml` remains an equivalent entry point.
+Both use five layers and the full TRY year. The four logical circuit ports
+are now explicitly at two height levels: 0 m and 10 m. This expresses the
+requested flow directions, but does not add an external shared manifold or a
+hydraulic pressure calculation. Earlier run manifests retain their original
+1 m / 9 m withdrawal heights; their five-layer mapping was already identical.
+
+### Findings requiring model/control work
+
+1. **The connected system does not conserve energy.** `TwoCircuitStorage.buffer`
+   calls the circuits with the committed withdrawal-layer temperatures. TES-1D
+   instead returns outlet temperatures that include same-cell inlet/outlet
+   mixing. `trial_values` records the resulting discrepancy but does not feed
+   those outlet temperatures back into the circuit calculation. The preceding
+   annual runs have signed system residuals of +1808.016 MWh (fixed solar pump)
+   and -481.691 MWh (controlled solar pump), despite internal storage residuals
+   below 0.1 J. Correct, conservative coupling of the common upper/lower
+   connections is required; separating the connection heights to hide the
+   error is not a physical solution. Five layers can represent the intended
+   connection levels, although spatial accuracy still needs refinement checks.
+2. **The supply pump runs continuously at 8 kg/s.** There is no supply-pump
+   controller in the schema or runtime. `circuit_powers` enables the load path
+   unconditionally. At 30 kW summer base demand, 60 °C upper withdrawal and
+   cp=4180 J/(kg K), it returns water at 59.10 °C, rather than at its 35 °C
+   reference. At 80 °C supply and 430 kW demand, return is 67.14 °C. These
+   temperatures follow energy conservation for fixed flow, but continually
+   recirculate hot water into the bottom and weaken useful stratification.
+   A demand-based flow controller, flow limit and explicit supply mixing are
+   needed. As an illustrative calculation, 30 kW at 60/35 °C requires only
+   0.287 kg/s. This is not a calibrated pump setting. The present 30 kW base
+   demand never turns off, so even a demand-controlled pump would generally
+   continue to run at a lower flow throughout summer.
+3. **Solar pump control does not ensure a hot upper inlet.** It uses potential
+   collector power thresholds (20/5 kW), not a measured collector/store
+   temperature difference. At 20 °C bottom and ambient, 1000 W/m² POA and the
+   configured nominal 15 kg/s, the collector produces 1560 kW and exits at
+   44.88 °C. With a 60 °C top, it still pumps this cooler water into the top.
+   Positive solar heat therefore does not imply a stratification-preserving
+   upper injection. Variable flow or a bypass with an appropriate temperature
+   condition must accompany the intended upper connection. The zero-capacity
+   collector has no stagnation/sensor state, so a real differential thermostat
+   cannot simply be inferred from its off-state outlet signal.
+4. **Boiler supply control can unintentionally charge the PTES.** With 30 °C
+   upper storage, 0 °C outdoor, no solar, and 430 kW demand, the fixed-flow
+   boiler reaches its 500 kW limit. Supply reaches only 44.95 °C instead of the
+   58.89 °C heating-curve requirement. The emitter model delivers 179.14 kW,
+   reports 250.86 kW unmet, and returns at 39.59 °C. Thus 320.86 kW of boiler
+   heat enters the storage while the houses remain undersupplied. The boiler
+   equation regulates temperature of the entire fixed flow, rather than
+   coordinating heat demand and flow. The intended backup role needs an
+   explicit control/hydraulic design; surplus PTES charging must be deliberate.
+5. **The supply temperature is not mixed down.** A hot PTES can send 80–90 °C
+   directly through the consumers even when the heating curve requests 45 °C.
+   `required_supply_temperature_k` is used for boiler control and emitter
+   derating, not as a mixing-valve setpoint. Model a consumer-side mixing path
+   or explicitly adopt direct high-temperature network operation.
+6. **Current CLI success is not a system-balance certificate.** `simulate`
+   returns success based on `within_tolerance` alone; it ignores
+   `interface_within_tolerance`. The short YAML run at
+   `results/ptes-plausibility-review/synthetic-sunny/run` reproduces this
+   behavior under simultaneous solar/supply operation. The three-day January
+   smoke run in `results/ptes-plausibility-review/controlled-smoke` has no solar
+   pumping and closes both balances; this does not exercise the shared-port
+   coupling defect.
+   A failed coupling gate must be treated as failed physical readiness.
+
+### Sizing and assumptions that remain open
+
+- Synthetic heat demand jumps from approximately 130 kW just below 15 °C
+  outdoor to 30 kW at 15 °C, because the 20 kW/K building heat loss is simply
+  switched off. There is no building capacity or thermostat hysteresis.
+- At the -12 °C design point, demand is 670 kW. The 500 kW boiler alone cannot
+  cover it; a depleted/cold PTES implies a capacity shortfall of at least
+  170 kW, even before supply-temperature and flow limitations. Whether this is
+  acceptable requires an explicit design objective.
+- The 5000 m³ water inventory holds 5.806 MWh/K. Uniform initial 60 °C gives
+  145.14 MWh above the illustrative 35 °C return reference. This is initial
+  inventory, not energy produced during the run, and not all necessarily
+  deliverable at the heating-curve temperature. One year from this chosen
+  profile does not establish a cyclic seasonal operating state.
+- UA=250 W/K gives 12.5 kW loss at uniform 60 °C and 10 °C surroundings.
+  The illustrative cylinder, fixed surroundings, effective conductivity and
+  total UA are uncalibrated. No transient ground loss or inlet-jet/diffusor
+  mixing beyond the external library's point-port/buoyancy model is resolved.
+- The solar loop uses the same constant-property water as the storage, with
+  no heat exchanger, glycol/freezing model, collector thermal mass or explicit
+  stagnation/overheat behavior. Temperature tapering assumes an ideal bypass
+  or rejected heat. It does not demonstrate how the physical installation
+  handles curtailed solar heat.
+- Pipe losses, pump electricity, pressure/head curves and network transport
+  delay are absent. They cannot be estimated from the prescribed mass flows.
+
+The model is therefore not ready for a physically meaningful annual energy
+assessment. The immediate implementation priorities are conservative coupling,
+demand-based supply flow with temperature mixing, and temperature-compatible
+solar charging. These findings are an audit of the current equations and
+configuration, not calibrated design recommendations for the real installation.

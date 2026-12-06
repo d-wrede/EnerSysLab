@@ -63,6 +63,9 @@ def compare(output, duration, steps):
             directory.mkdir(parents=True, exist_ok=True)
             raw = scenario.model_dump()
             raw["plant"] = str(scenario._source_files[1])
+            # This historical storage-model comparison keeps fixed pumping
+            # for both models, independently of the operational scenario.
+            raw["controls"] = str(PROJECT / "controls_ptes_comparison.yaml")
             raw["duration_s"] = duration
             raw["solver"].update(initial_dt_s=step, max_dt_s=step)
             entry = directory / "scenario.yaml"
