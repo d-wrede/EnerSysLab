@@ -843,6 +843,28 @@ and actual admitted flow. Existing storage pump telemetry retains commanded-flow
 semantics. Switch CSV adds potential outlet and receiving temperatures. Historical
 power-only annual results do not describe the new temperature control.
 
+### Integrated operational acceptance
+
+Weather-run export now writes `physical_validation.json` and gates its existing
+`within_tolerance`/CLI success on component enthalpy, house mixing/bypass mass
+and energy, direct connection continuity, physical operating limits and native
+time-axis checks, in addition to independent storage/demand/system/interface
+energy integrals. These pure diagnostics introduce no integration or scheduling.
+Failed or nonfinite evidence prevents acceptance; unmet heat remains a visible
+service metric. Storage mass equality is a prescribed closed-stream assumption,
+not a new hydraulic solution.
+
+`scripts/validate_plant.py` generates explicit synthetic YAML entry points for
+six operating regimes, runs each at a coupling interval and its half, studies
+5/10/20 PTES layers, and optionally runs the operational TRY year at both
+intervals. Only its combined `validation.json` can mark a year `evaluable`, after
+all synthetic, spatial-run and annual physical checks plus temporal refinement
+pass. Spatial convergence is reported separately and limits sizing claims.
+Ordinary run manifests state that integrated assessment is still required.
+`--assess-existing` rechecks saved native traces without simulation or source
+weather access; simulation provenance remains intact and audit hashes are added
+to the physical report. See [policy, tolerances and limitations](integrated_validation.md).
+
 ### Prescribed hourly demand and calendar reports
 
 A weather scenario may bind `demand_csv` relative to its YAML file. The optional

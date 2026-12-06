@@ -24,6 +24,7 @@ from enersyslab.results import result_metadata, write_trace
 from enersyslab.simulation import AcceptedScope, _flows
 from enersyslab.solar import load_solar, sha256
 from enersyslab.thermal import circuit_paths, circuit_powers
+from enersyslab.validation import physical_checks
 from enersyslab.weather import WeatherProvider
 
 CHANNELS = [
@@ -188,6 +189,30 @@ class TryRuntime:
                 ),
             )
         plant = Plant.model_validate(self.manifest["plant"])
+        temperature_channels = [
+            i
+            for i, channel in enumerate(self.channels)
+            if channel == "temperature_k" or channel.startswith("layer_")
+        ]
+        physical = physical_checks(
+            plant,
+            times,
+            self.scope.step_sizes,
+            self.scope.observations,
+            data[temperature_channels],
+            self.scenario.duration_s,
+        )
+        physical["conservation_passed"] = balance["within_tolerance"]
+        physical["passed"] &= balance["within_tolerance"]
+        balance["physical_checks_passed"] = physical["passed"]
+        balance["within_tolerance"] &= physical["passed"]
+        self.manifest["physical_checks_passed"] = physical["passed"]
+        self.manifest["annual_assessment"] = (
+            "requires integrated validation suite"
+        )
+        (directory / "physical_validation.json").write_text(
+            json.dumps(physical, indent=2) + "\n"
+        )
         component = plant.components[self.tank_id]
         water = plant.media[component.medium]
         capacity = (

@@ -256,6 +256,16 @@ Legacy `0.1` YAML files with K/W fields remain supported. Parsing converts once
 to the canonical `0.1` SI configuration; manifests retain this normalized
 plant/controls/scenario and hashes of the original input files.
 
+## Integrated validation with local controls
+
+Run `uv run --locked --extra tes-1d python scripts/validate_plant.py` from the
+repository root for six synthetic operating regimes, temporal refinement and
+5/10/20-layer sensitivity. Add `--annual` for the operational TRY year at
+150/75 s, with native traces, physical diagnostics and plots. Prepared weather
+is required only for the year. The combined assessment starts unapproved and
+marks the year evaluable only after its mandatory checks pass. See
+[acceptance policy and model limitations](../../docs/integrated_validation.md).
+
 ## Solar-70 reference scenario
 
 `scenarios/tempelhof_solar_70.yaml` uses a 10,500 m³ / 7.45 m PTES equivalent

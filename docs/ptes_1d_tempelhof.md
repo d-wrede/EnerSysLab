@@ -394,3 +394,13 @@ assessment. Conservative coupling is now implemented and verified synthetically.
 implementation priorities include demand-based supply flow with temperature
 mixing and temperature-compatible solar charging. These findings are an audit of the current equations and
 configuration, not calibrated design recommendations for the real installation.
+
+## Integrated operational acceptance follow-up
+
+The local house mixing/bypass controller and temperature-compatible solar
+admission have since been implemented. The historical findings above remain an
+audit trail; they do not describe the current operational controls. The
+[integrated acceptance workflow](integrated_validation.md) tests their combined
+behavior, physical balances, temporal refinement and spatial sensitivity and
+repeats the TRY year. Its combined machine-readable gate supersedes historical
+annual success labels for interpreting the operational scenario.
