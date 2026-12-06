@@ -503,6 +503,12 @@ class StratifiedState(Contract):
     ground_temperatures_k: list[list[Positive]] | None = None
 
 
+class RestartState(VersionedContract):
+    """Saved physical temperatures, without clocks or solver state."""
+
+    initial_state: dict[str, dict] = Field(min_length=1)
+
+
 class TankInputs(Contract):
     ambient_temperature_k: Positive
 
@@ -804,7 +810,13 @@ class Scenario(VersionedContract):
                     and len(validated.temperatures_k)
                     != component.parameters["layers"]
                 ):
-                    raise ValueError("Initial profile must match layer count")
+                    raise ValueError(
+                        f"initial_state.{name}: water profile must match "
+                        "layer count: got "
+                        f"{len(validated.temperatures_k)} layers; expected "
+                        f"{component.parameters['layers']}. "
+                        + _temperature_profiles(validated)
+                    )
                 if component.model == "stratified_water_1d":
                     transient = (
                         component.parameters["loss_model"]
@@ -834,8 +846,17 @@ class Scenario(VersionedContract):
                                     for row in profile
                                 )
                             ):
+                                rows = component.parameters["layers"]
+                                cells = component.parameters["ground"][
+                                    "layers"
+                                ]
                                 raise ValueError(
-                                    "Ground profile shape mismatch"
+                                    f"initial_state.{name}: Ground profile "
+                                    f"shape mismatch: got {len(profile)} rows "
+                                    f"with cell counts "
+                                    f"{[len(row) for row in profile]}; "
+                                    f"expected {rows} rows of {cells} cells. "
+                                    + _temperature_profiles(validated)
                                 )
                     else:
                         supplied = (
@@ -878,11 +899,52 @@ def read_yaml(path: Path) -> object:
         return yaml.safe_load(stream)
 
 
-def load_configuration(scenario_path: Path) -> tuple[Plant, Scenario]:
+def _temperature_profiles(state: StratifiedState) -> str:
+    """Include reusable source values when a grid requires interpolation."""
+    return yaml.safe_dump(
+        {
+            "temperatures_deg_c": [t - 273.15 for t in state.temperatures_k],
+            "ground_temperatures_deg_c": (
+                [
+                    [t - 273.15 for t in row]
+                    for row in state.ground_temperatures_k
+                ]
+                if state.ground_temperatures_k is not None
+                else None
+            ),
+        },
+        sort_keys=False,
+    )
+
+
+def load_configuration(
+    scenario_path: Path, *, initial_state_from: Path | None = None
+) -> tuple[Plant, Scenario]:
     """Resolve the plant relative to the scenario, independent of cwd."""
     scenario = Scenario.model_validate(read_yaml(scenario_path))
     plant_path = scenario_path.parent / scenario.plant
     plant = Plant.model_validate(read_yaml(plant_path))
+    restart_path = None
+    if initial_state_from is not None:
+        restart_path = Path(initial_state_from)
+        if restart_path.is_dir():
+            restart_path /= "restart_state.yaml"
+        saved = RestartState.model_validate(read_yaml(restart_path))
+        for name in saved.initial_state:
+            component = plant.components.get(name)
+            if component is None or component.kind != "thermal_storage":
+                raise ValueError(f"Restart state: unknown storage {name!r}")
+            if component.model not in (
+                "stratified_water_1d",
+                "mixed_water_tank",
+            ):
+                raise ValueError(
+                    "Restart state: unsupported storage model "
+                    f"{component.model}"
+                )
+        # Replace each complete component state: a ground profile must not
+        # coexist with the scenario's uniform ground initialization.
+        scenario.initial_state.update(saved.initial_state)
     if scenario.controls is not None:
         scenario.controls = str(
             (scenario_path.parent / scenario.controls).resolve()
@@ -900,6 +962,8 @@ def load_configuration(scenario_path: Path) -> tuple[Plant, Scenario]:
             (scenario_path.parent / scenario.demand_csv).resolve()
         )
     scenario._source_files = [scenario_path.resolve(), plant_path.resolve()]
+    if restart_path is not None:
+        scenario._source_files.append(restart_path.resolve())
     scenario.validate_for(plant)
     if scenario.weather is not None:
         from enersyslab.solar import load_solar

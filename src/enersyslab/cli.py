@@ -20,6 +20,15 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("simulate", help="Run the PathSim water graph")
     run.add_argument("scenario", type=Path)
     run.add_argument("--output", type=Path, default=Path("results"))
+    for command in (validate, run):
+        command.add_argument(
+            "--initial-state-from",
+            type=Path,
+            help=(
+                "Load storage temperatures from restart_state.yaml "
+                "or a run directory"
+            ),
+        )
     plot = commands.add_parser("plot", help="Plot a completed saved run")
     plot.add_argument("run_directory", type=Path)
     plot.add_argument("--output", type=Path)
@@ -97,7 +106,9 @@ def main(argv: list[str] | None = None) -> int:
             provider = import_try(args.source, args.output)
             print(f"Imported {len(provider.hours)} hours to {args.output}")
             return 0
-        plant, scenario = load_configuration(args.scenario)
+        plant, scenario = load_configuration(
+            args.scenario, initial_state_from=args.initial_state_from
+        )
         if args.command == "simulate":
             from enersyslab.simulation import build_simulation
 

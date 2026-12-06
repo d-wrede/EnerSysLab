@@ -579,7 +579,17 @@ The additional mandatory balance is
 and cumulative accounting live in `StorageState.loss_state`; private trial
 copies ensure rejection/iteration never modifies the committed soil.
 Both stratified runtimes export `restart_state.yaml`, containing physical
-water and soil temperatures (plus buffer temperature for routing). Copy its
+water and soil temperatures (plus buffer temperature for routing).
+`simulate` and `validate` accept `--initial-state-from <restart_state.yaml>`
+or a run directory containing that file. Python callers pass the same path as
+`load_configuration(scenario_path, initial_state_from=...)`.
+The saved versioned state replaces each included storage's complete initial
+state before plant-specific validation; other component states remain as
+configured. Unknown components, incompatible state schemas and mismatched
+water/ground layer counts fail validation. Grid errors show expected dimensions
+and both saved temperature profiles in degrees Celsius for manual interpolation;
+there is no automatic interpolation. The source YAML is unchanged and the
+restart file joins the run manifest's hashed provenance. Alternatively copy its
 `initial_state` into a schema-0.2 scenario to reuse a warm physical state;
 weather/calendar time and energy counters restart at zero. This is not a
 solver checkpoint or a claim that the state has reached cyclic operation.

@@ -88,6 +88,32 @@ The top strip has no active soil chain in the selected approximation. Lower
 side segments use their local water-layer temperature; the bottom segment and
 floor share a chain under the same homogeneous-material assumptions.
 
+To initialize another year with the previous year's final water and soil
+temperatures, use the exported `restart_state.yaml` together with the original
+scenario:
+
+```bash
+uv run --locked enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  --initial-state-from results/tempelhof_solar_70/year-1 \
+  --output results/tempelhof_solar_70/year-2
+```
+
+The flag also accepts the YAML file itself and works with `validate`.
+The complete water profile is top to bottom; each row of
+`ground_temperatures_deg_c` belongs to the corresponding water layer, with
+ground cells ordered from the wall towards the far field. Water and soil need
+separate initial values because their temperatures evolve independently and
+their grids have different dimensions (here 5 water cells and 5 × 10 soil
+cells, including the inactive top row). Both profiles are imported together.
+Time, forcing calendar, controller state and energy counters start afresh.
+Layer-count errors print the saved profiles for manual interpolation.
+
+In `ptes.csv`, `layer_0_temperature_k` through `layer_4_temperature_k` contain
+the water profile in Kelvin. Ground-enabled traces additionally contain
+`ground_near_wall_<index>_temperature_k`, but only `restart_state.yaml` saves
+all soil cells. Older CSV traces without ground channels cannot reconstruct
+a missing soil profile.
+
 The adapter extends the pinned TES-1D RC ground formulation to map surfaces
 explicitly and use half-cell resistances at water and far-field boundaries.
 With 1 m cells, internal resistance is **0.5 m² K/W**, each boundary half-cell

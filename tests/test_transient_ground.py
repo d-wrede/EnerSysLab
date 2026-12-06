@@ -11,6 +11,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from enersyslab.cli import main
 from enersyslab.config import (
     GroundParameters,
     StratifiedParameters,
@@ -243,10 +244,14 @@ def test_weather_soil_balance_and_exported_warm_state_roundtrip(tmp_path):
     np.testing.assert_array_equal(ground[0], 10.0)  # Inactive air-side row.
     assert np.all(ground[1:, 0] > 10)
     assert np.all(ground[:, -1] == 10)
-    raw = read_yaml(path)
-    raw["initial_state"] = saved["initial_state"]
-    path.write_text(yaml.safe_dump(raw))
-    resumed = build_simulation(*load_configuration(path))
+    original = path.read_bytes()
+    resumed = build_simulation(
+        *load_configuration(path, initial_state_from=directory)
+    )
+    assert path.read_bytes() == original
+    assert directory.joinpath("restart_state.yaml").resolve() in (
+        resumed.scenario._source_files
+    )
     np.testing.assert_allclose(
         resumed.storage.committed.loss_state[1:, :-1],
         ground,
@@ -260,6 +265,81 @@ def test_weather_soil_balance_and_exported_warm_state_roundtrip(tmp_path):
         atol=1e-12,
     )
     assert np.all(resumed.storage.committed.loss_state[:, -1] == 0)
+    assert (
+        main(
+            [
+                "simulate",
+                str(path),
+                "--initial-state-from",
+                str(directory),
+                "--duration-s",
+                "75",
+                "--output",
+                str(tmp_path / "second"),
+            ]
+        )
+        == 0
+    )
+    with (tmp_path / "second" / "ptes.csv").open() as stream:
+        initial = next(csv.DictReader(stream))
+    assert float(initial["time_s"]) == float(initial["dt_s"]) == 0
+    assert float(initial["solar_energy_j"]) == 0
+    assert float(initial["layer_0_temperature_k"]) == pytest.approx(
+        saved["initial_state"]["ptes"]["temperatures_deg_c"][0] + 273.15
+    )
     manifest = json.loads((directory / "manifest.json").read_text())
     normalized = copy.deepcopy(manifest["scenario"])
     assert normalized["inputs"]["ptes"]["far_ground_temperature_k"] == 283.15
+
+
+@pytest.mark.parametrize("grid", ["water", "ground"])
+def test_restart_grid_mismatch_reports_saved_profiles(tmp_path, grid, capsys):
+    path = solar_scenario(tmp_path)
+    water = [54.0, 51.5, 50.0, 48.5, 47.5]
+    ground = [[10.0] * 10 for _ in water]
+    if grid == "water":
+        water.append(46.0)
+    else:
+        ground[0].append(11.0)
+    restart = tmp_path / "restart_state.yaml"
+    restart.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": "0.2",
+                "initial_state": {
+                    "ptes": {
+                        "temperatures_deg_c": water,
+                        "ground_temperatures_deg_c": ground,
+                    }
+                },
+            }
+        )
+    )
+    assert (
+        main(["validate", str(path), "--initial-state-from", str(restart)])
+        == 1
+    )
+    error = capsys.readouterr().err
+    assert "expected 5" in error
+    profiles = yaml.safe_load(error[error.index("temperatures_deg_c:") :])
+    assert profiles["temperatures_deg_c"] == pytest.approx(water)
+    np.testing.assert_equal(profiles["ground_temperatures_deg_c"], ground)
+
+
+@pytest.mark.parametrize("fault", ["unknown", "model", "empty", "version"])
+def test_restart_rejects_incompatible_sources(tmp_path, fault):
+    path = solar_scenario(tmp_path)
+    source = {
+        "schema_version": "0.2",
+        "initial_state": {"ptes": {"temperature_deg_c": 50.0}},
+    }
+    if fault == "unknown":
+        source["initial_state"] = {"missing": {"temperature_deg_c": 50.0}}
+    elif fault == "empty":
+        source["initial_state"] = {}
+    elif fault == "version":
+        source["schema_version"] = "9.0"
+    restart = tmp_path / "restart_state.yaml"
+    restart.write_text(yaml.safe_dump(source))
+    with pytest.raises(ValueError):
+        load_configuration(path, initial_state_from=restart)
