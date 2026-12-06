@@ -268,8 +268,11 @@ marks the year evaluable only after its mandatory checks pass. See
 
 ## Solar-70 reference scenario
 
-`scenarios/tempelhof_solar_70.yaml` uses a 10,500 m³ / 7.45 m PTES equivalent
-cylinder, 3,020 m² gross equivalent collector field, a provisional TRY2015
+`scenarios/tempelhof_solar_70.yaml` uses a 10,500 m³ square PTES frustum with
+52/21 m upper/lower sides and water height adjusted to 7.434505546 m. Lid and
+top side strip use U = 0.15 W/(m² K) against TRY air; deeper sides and floor
+use transient soil chains (10 m, ten cells, initial/far temperature 10 °C).
+It has a 3,020 m² gross equivalent collector field, a provisional TRY2015
 profile normalized to 1,289 MWh/a, 60 °C supply, 45–55 °C return reference and
 500 kW pellet backup. Prepare its local inputs first with
 `uv run --locked python scripts/prepare_tempelhof_solar_70.py`.

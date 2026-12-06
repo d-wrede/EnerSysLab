@@ -32,30 +32,96 @@ needed for this requested comparison are transcribed.
 
 ## Plant and losses
 
-The existing `stratified_water_1d` schema supports only cylinders. The equivalent
-cylinder preserves **10,500 m³ and 7.45 m height** (diameter 42.3615 m), with five
-equal-volume layers. Upper/lower shared connection heights are 7.45/0 m;
+The `stratified_water_1d` model now uses **TruncatedPyramidGeometry**, a square
+inverted frustum with **52 m top side, 21 m bottom side and 10,500 m³ volume**.
+The nominal 7.45 m water height would give 10,521.88 m³. As requested, volume
+takes precedence: `h = 3*10500/(52² + 52*21 + 21²)` gives
+**7.434505546377154 m**. The YAML records this height and asserts 10,500 m³;
+validation derives volume from the dimensions and rejects conflicting values.
+The five layers have equal height and unequal volume. Upper/lower shared
+connection heights are the adjusted water height / 0 m;
 solar bottom-to-top and house top-to-bottom connections, house mixing/bypass,
 sampled solar pump and downstream pellet reheating retain the existing graph.
-The square frustum from the reference dimensions would hold 10,521.88 m³;
-the stated 10,500 m³ water inventory takes precedence.
 
-Loss assumptions are **not Solites material properties**. An assumed lid
-U-value 0.15 W/(m² K) over 2,704 m² and side/floor U-value 0.10 W/(m² K) over
-2,510.829 + 441 m² give a total **UA = 700.782861 W/K**. Side area uses slant
-height `sqrt(7.45² + 15.5²)`. The adapter distributes this total over its
-cylindrical cell surface areas, including lid and floor. Thus total UA is
-retained, but local top/side/bottom loss distribution differs from a frustum.
-Surroundings are fixed at **10 °C**; no transient ground, thermal bridges,
-moisture or connecting-pipe loss is resolved. Effective vertical conductivity
+Loss assumptions are **not Solites material properties**. The active YAML
+uses `transient_ground`, replacing the earlier lumped 389/400 W/K estimate.
+There is no fixed total storage UA. The user-approved first-run compromise
+sets `upper_side_boundary: air`: the **lid and uppermost side strip** use
+**U = 0.15 W/(m² K)** against the interpolated hourly TRY outdoor temperature.
+The upper strip therefore shares the lid's U-value and responds to air without
+soil delay. This is an explicit near-surface approximation whose extent depends
+on the number of water layers. With five layers the strip is the upper
+**1.486901109 m** of water height.
+
+| Surface | Area (m²) | Active boundary |
+| --- | ---: | --- |
+| Lid | 2704.000000 | TRY air, U = 0.15 W/(m² K) |
+| Uppermost sloping side strip | 672.502125 | TRY air, same U, no soil delay |
+| Deeper sloping sides | 1837.347320 | Transient soil |
+| Floor | 441.000000 | Transient soil |
+
+The air-exposed area is **3376.502125 m²**, with conductance
+**506.475319 W/K** (405.6 W/K lid plus 100.875319 W/K upper strip). This is
+only the air branch, not the combined storage loss coefficient. Side area uses
+`2*(52+21)*sqrt(h² + ((52-21)/2)²) = 2509.849445 m²` at the adjusted height.
+The lower **2278.347320 m²** exchange heat with the local ground temperatures.
+For all sides to use soil instead, select `upper_side_boundary: ground`.
+
+The following soil values were explicitly approved as **provisional,
+uncalibrated assumptions**, because site-specific values are not available in
+the cited Solites/Kübler material:
+
+| Soil parameter | Value |
+| --- | ---: |
+| Conductivity | 2.0 W/(m K) |
+| Density | 2000 kg/m³ |
+| Specific heat | 800 J/(kg K) |
+| Volumetric heat capacity | 1.6 MJ/(m³ K) |
+| Wall-to-far-field distance | 10 m |
+| Ground cells per active water-layer chain | 10, each 1 m thick |
+| Cold-start soil temperature | 10 °C |
+| Fixed far-field soil temperature | 10 °C |
+
+Only the soil starts at 10 °C; only its far boundary stays at 10 °C. Soil cell
+temperatures evolve during operation and can return heat to colder water.
+The top strip has no active soil chain in the selected approximation. Lower
+side segments use their local water-layer temperature; the bottom segment and
+floor share a chain under the same homogeneous-material assumptions.
+
+The adapter extends the pinned TES-1D RC ground formulation to map surfaces
+explicitly and use half-cell resistances at water and far-field boundaries.
+With 1 m cells, internal resistance is **0.5 m² K/W**, each boundary half-cell
+resistance **0.25 m² K/W**, and cell heat capacity **1.6 MJ/(m² K)**. The
+total heat-conduction path is exactly 10 m. Its explicit RC positivity limit
+is **266666.667 s**; scenario validation checks the maximum step against it,
+and the existing 75 s coupling interval is retained. Exchange uses the same
+flux for the water and soil energy updates, including rejected-step rollback.
+
+Air temperature uses the existing TRY midpoint/linear interpolation convention,
+sampled at each committed interval start and held for that trial interval;
+hourly irradiation treatment is unchanged. The air binding never overwrites
+the soil far boundary. Each soil chain has constant surface area, with no
+lateral soil coupling, groundwater advection, extra lining resistance, moisture
+model, thermal bridges or connecting-pipe losses. These are limitations of the
+first-run model, not claims about the construction.
+
+For reference only, the earlier steady surface assumptions (lid 0.15 and
+sides/floor 0.10 W/(m² K)) would give 700.684945 W/K; those coefficients and
+the lumped 400 W/K are not used in the active transient configuration.
+
+Effective vertical water conductivity
 3.315 W/(m K), constant water density 1,000 kg/m³, cp 4,180 J/(kg K), upwind
 advection and the existing TES-1D buoyancy assumptions are retained. The Solites
 452 MWh includes a connecting pipe, so it is a broader loss boundary.
 
 The initial layer temperatures, **top to bottom**, are
-**54, 51.5, 50, 48.5, 47.5 °C**. These five equal-volume averages approximate
-the seven plotted temperatures at the start of slide 30; they are not a measured
-profile or an exact remapping of the TRNSYS geometry. Water inventory is
+**54, 51.5, 50, 48.5, 47.5 °C**. These are assigned to the five equal-height
+frustum layers, with larger water inventory in the warmer upper layers. They
+approximate the seven plotted temperatures at the start of slide 30; they are
+not a measured profile or an exact remapping of the TRNSYS geometry. Reusing the
+same five temperatures does not preserve the old cylinder's initial heat
+inventory. Mean temperature and inventory account for the unequal volumes.
+Water inventory is
 reported relative to **0 °C**; changing this energy datum does not change ΔE.
 
 ## Equivalent collector and auxiliary heater
@@ -127,6 +193,23 @@ cumulative energies. Component CSVs record actual interval flows, temperatures,
 setpoints and powers. `calendar_energy_report.json` provides annual/monthly
 energies and boundary layer profiles; `energy_balance.json` preserves the
 existing storage, demand, interface and total-system acceptance tolerances.
+The ground energy balance is an additional mandatory gate. Air losses,
+water-to-ground transfer, ground inventory change and signed far-field loss
+are separate cumulative J channels in `ptes.csv`, alongside near-wall soil
+temperatures and the used air/far temperatures. The inactive top soil row
+retains its initial temperature and contributes no energy. Each accepted
+step records the actual interval time and size as before.
+
+Each stratified export writes `restart_state.yaml`. Copy its `initial_state`
+mapping into a schema-0.2 scenario to reuse the final water profile and the full
+ground temperature matrix (plus buffer temperature for the direct/buffer
+variant). Use `ground_temperatures_deg_c` instead of the uniform
+`ground_temperature_deg_c`; specifying both is rejected. Matrix rows follow
+water layers top-to-bottom, columns run wall-to-far-field; with the selected
+air-side approximation row 0 is inactive. This warm start resets energy
+counters and TRY time to zero, while preserving physical temperatures. It
+does not declare cyclic convergence or resume PathSim's internal solver state.
+
 Physical checks are exported separately. The configured maximum coupling
 interval is **75 s**. Conservation alone is not spatial convergence or site
 validation; the existing integrated validation suite remains a separate gate.
@@ -139,6 +222,11 @@ inventory, losses and ΔE alongside it. The comparison must not conflate admitte
 collector production with useful network delivery.
 
 ## Reference run results
+
+**Historical cylinder run with UA = 700.782861 W/K and height 7.45 m.**
+The results below and the existing local `year-1` artifacts predate the geometry
+and loss changes; they do not describe the current configuration. No new
+simulation results are reported for the current frustum.
 
 One TRY year from the stated initial profile; Solites reports its fifth year. All energies below are MWh.
 

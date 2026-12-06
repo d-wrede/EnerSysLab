@@ -11,9 +11,11 @@ demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jah
 initial_state:
   ptes:
     temperatures_deg_c: [54.0, 51.5, 50.0, 48.5, 47.5]
+    ground_temperature_deg_c: 10.0
 inputs:
   ptes:
-    ambient_temperature_deg_c: 10.0
+    ambient_temperature_source: weather
+    far_ground_temperature_deg_c: 10.0
 solver:
   initial_dt_s: 75.0
   max_dt_s: 75.0

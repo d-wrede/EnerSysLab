@@ -10,16 +10,26 @@ components:
     model: stratified_water_1d
     medium: water
     parameters:
-      geometry: cylinder
+      geometry: truncated_pyramid
       volume_m3: 10500.0
-      height_m: 7.45
+      top_side_length_m: 52.0
+      bottom_side_length_m: 21.0
+      height_m: 7.434505546377154
       layers: 5
-      charge_in_height_m: 7.45
+      charge_in_height_m: 7.434505546377154
       charge_out_height_m: 0.0
       discharge_in_height_m: 0.0
-      discharge_out_height_m: 7.45
-      loss_model: constant_ambient
-      ua_w_per_k: 700.78286063
+      discharge_out_height_m: 7.434505546377154
+      loss_model: transient_ground
+      u_lid_w_per_m2_k: 0.15
+      upper_side_boundary: air
+      # Match solar-70's provisional soil assumptions.
+      ground:
+        conductivity_w_per_m_k: 2.0
+        density_kg_per_m3: 2000.0
+        specific_heat_j_per_kg_k: 800.0
+        thickness_m: 10.0
+        layers: 10
       effective_conductivity_w_per_m_k: 3.315
       advection_scheme: upwind
   solar_pump:

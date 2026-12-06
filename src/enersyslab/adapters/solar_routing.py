@@ -44,8 +44,22 @@ class RoutedStorage(TwoCircuitStorage):
             plant.components["ptes"].parameters,
             plant.media[plant.components["ptes"].medium],
             scenario.initial_state["ptes"]["temperatures_k"],
-            scenario.inputs["ptes"]["ambient_temperature_k"],
+            scenario.inputs["ptes"].get("ambient_temperature_k")
+            or forcing(0)[0],
             self.boundary,
+            ambient_temperature=(lambda time: self.forcing(time)[0])
+            if scenario.inputs["ptes"].get("ambient_temperature_source")
+            == "weather"
+            else None,
+            ground_initial_temperature_k=scenario.initial_state["ptes"].get(
+                "ground_temperature_k"
+            ),
+            ground_initial_temperatures_k=scenario.initial_state["ptes"].get(
+                "ground_temperatures_k"
+            ),
+            far_ground_temperature_k=scenario.inputs["ptes"].get(
+                "far_ground_temperature_k"
+            ),
         )
         self.channels += ["buffer_temperature_k"] + [
             f"routing_{name}_energy_j" for name in RATES

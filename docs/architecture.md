@@ -513,8 +513,77 @@ are documented in [the run record](schloss_tempelhof_run.md).
 ### Implemented optional stratified weather runtime
 
 `projects/schloss_tempelhof/plant_stratified.yaml` selects the registered
-`stratified_water_1d` contract with explicit cylinder volume/height, layer count,
-four port heights, conductivity, advection and constant-ambient loss model.
+`stratified_water_1d` contract with geometry, layer count, four port heights,
+conductivity, advection and ambient loss model. `geometry` defaults to
+`cylinder`, retaining volume/height behavior for existing YAMLs. The optional
+`truncated_pyramid` is a square inverted frustum specified by
+`top_side_length_m`, `bottom_side_length_m` and `height_m`, with top >= bottom.
+Volume is derived as `h*(a_top² + a_top*a_bottom + a_bottom²)/3`. An optional
+`volume_m3` acts as a consistency assertion (relative/absolute tolerance
+1e-10); contradictory dimensions are rejected, without implicit rescaling.
+The adapter passes a `TruncatedPyramidGeometry` to `StorageConfig.geometry`.
+Both geometries use equal-height layers; frustum layer volumes differ, so
+mean temperature is volume-weighted and calendar inventories use the recorded
+`stored_energy_j` rather than an unweighted mean of layer temperatures.
+
+`constant_ambient` retains one total `ua_w_per_k`, distributed over all wall,
+lid and floor areas with uniform U. Optional `surface_ambient` instead requires
+`u_lid_w_per_m2_k`, `u_side_w_per_m2_k` and `u_floor_w_per_m2_k`. Configuration
+derives total UA from the three surface areas; an optional supplied UA must
+agree within relative/absolute tolerance 1e-10. The adapter computes each
+layer's conductance from its sloping/cylindrical side area and the relevant
+cap area; the uppermost side retains the side U-value, separately from the lid.
+Those two loss models retain their common ambient boundary. The optional
+`transient_ground` instead requires `u_lid_w_per_m2_k` and a `ground` block
+with `conductivity_w_per_m_k`, `density_kg_per_m3`,
+`specific_heat_j_per_kg_k`, `thickness_m` and `layers`. Fixed total UA and
+side/floor U-values are rejected for this model. By default all sloping sides
+and the floor exchange heat with local surface-normal ground chains.
+`upper_side_boundary: air` is an explicit simplification: the entire top
+water layer's exposed area (lid plus top side strip) uses the lid U-value
+against air with no soil delay. The corresponding top ground row is inactive.
+Tempelhof selects this approximation; other configurations default to `ground`.
+
+Stratified scenario inputs choose `ambient_temperature_source: constant`
+(legacy default, requires `ambient_temperature_deg_c` in schema 0.2) or
+`weather` (requires weather binding, rejects a competing fixed temperature).
+The weather source uses the existing linear TRY temperature interpolation,
+held at the committed interval start for each attempted coupled step. It
+never changes the fixed `far_ground_temperature_deg_c`. Transient ground
+requires that far boundary in scenario inputs and exactly one of uniform
+`ground_temperature_deg_c` or a water-layer-by-ground-cell
+`ground_temperatures_deg_c` matrix in initial state. Soil material and
+discretization belong to plant design; soil temperatures belong to runtime.
+
+The optional TES adapter extends the pinned `TransientGroundLoss` RC model
+with explicit cap/side area mapping, half-cell boundary resistances and
+conservative exchange/diagnostics. The soil has N cell centres along a total
+wall-to-far-field distance L: internal R = (L/N)/lambda, boundary R = R/2,
+and C = rho*cp*(L/N), all per unit surface area. This retains exactly L
+of heat-conduction path; it does not add a full cell at each boundary.
+The same initial water/soil flux advances both water and soil once per TES
+substep. Validation bounds `max_dt_s` by R*C/3 (R*C/4 for one soil cell),
+preventing independent soil substepping from changing interface energy.
+The ordinary 75 s Tempelhof interval is retained. The ground approximation
+has constant cross-sectional area per chain, no lateral interaction,
+groundwater advection or extra side/floor lining resistance.
+
+Native accepted traces add signed `air_loss_energy_j` (lid plus optional
+top strip), `ground_transfer_energy_j`, `ground_stored_energy_j` (change
+from initial soil inventory), `ground_far_energy_j`, near-wall soil
+temperatures, used air temperature and the fixed far temperature. An inactive
+top ground row retains its initial temperature and contributes no energy.
+The additional mandatory balance is
+`ground_stored - ground_transfer + ground_far = 0`, with tolerance
+`1e-3 J + 1e-8 * max(abs(stored), abs(transfer), abs(far))`. Full ground fields
+and cumulative accounting live in `StorageState.loss_state`; private trial
+copies ensure rejection/iteration never modifies the committed soil.
+Both stratified runtimes export `restart_state.yaml`, containing physical
+water and soil temperatures (plus buffer temperature for routing). Copy its
+`initial_state` into a schema-0.2 scenario to reuse a warm physical state;
+weather/calendar time and energy counters restart at zero. This is not a
+solver checkpoint or a claim that the state has reached cyclic operation.
+
 Scenario `try_stratified.yaml` owns a top-first Kelvin profile with exactly one
 value per layer. Its initial 60 °C and total UA match the mixed baseline.
 Configuration validation does not import TES-1D; execution imports the optional

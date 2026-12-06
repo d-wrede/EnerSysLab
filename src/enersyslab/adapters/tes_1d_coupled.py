@@ -8,13 +8,17 @@ import numpy as np
 from pathsim.blocks import Block
 from thermal_energy_storage_model import (
     ConstantAmbientLoss,
+    CylinderGeometry,
+    LossModel,
     Port,
     StorageConfig,
     StorageInputs,
     ThermalStorage1D,
+    TruncatedPyramidGeometry,
 )
 
 from enersyslab.adapters.tes_1d import TransactionalStorage
+from enersyslab.adapters.tes_ground import PitGroundLoss
 
 ENERGIES = [
     "solar_energy_j",
@@ -35,6 +39,34 @@ ENERGIES = [
 ]
 
 
+class SurfaceAmbientLoss(LossModel):
+    """Separate lid, side and floor U-values against one ambient boundary.
+
+    TES-1D includes lid/floor in the boundary cells' wall areas. Correct only
+    those cap contributions, preserving the lateral area of both end cells.
+    Positive heat flow follows TES-1D's convention: into the water.
+    """
+
+    air_temperature_attr = "T_ambient"
+
+    def __init__(self, parameters, geometry, ambient_deg_c):
+        self.T_ambient = ambient_deg_c
+        self.u_side = parameters["u_side_w_per_m2_k"]
+        self.lid_ua_correction = (
+            parameters["u_lid_w_per_m2_k"] - self.u_side
+        ) * geometry.A_cross(geometry.height)
+        self.floor_ua_correction = (
+            parameters["u_floor_w_per_m2_k"] - self.u_side
+        ) * geometry.A_cross(0.0)
+
+    def Q_loss_nodes(self, T_nodes, A_wall_nodes, z_node_centers):
+        del z_node_centers
+        conductance = self.u_side * A_wall_nodes.copy()
+        conductance[0] += self.lid_ua_correction
+        conductance[-1] += self.floor_ua_correction
+        return conductance * (self.T_ambient - T_nodes)
+
+
 class TwoCircuitStorage(TransactionalStorage):
     """Publish layer observations separately from interval outlet means.
 
@@ -53,6 +85,10 @@ class TwoCircuitStorage(TransactionalStorage):
         boundary,
         *,
         enforce_charge_temperature=False,
+        ambient_temperature=None,
+        ground_initial_temperature_k=None,
+        ground_initial_temperatures_k=None,
+        far_ground_temperature_k=None,
     ):
         self.parameters = parameters
         self.water = water
@@ -60,6 +96,10 @@ class TwoCircuitStorage(TransactionalStorage):
         self.ambient = ambient
         self.boundary = boundary
         self.enforce_charge_temperature = enforce_charge_temperature
+        self.ambient_temperature = ambient_temperature
+        self.ground_initial_temperature_k = ground_initial_temperature_k
+        self.ground_initial_temperatures_k = ground_initial_temperatures_k
+        self.far_ground_temperature_k = far_ground_temperature_k
         self.channels = [
             "temperature_k",
             "top_temperature_k",
@@ -71,28 +111,87 @@ class TwoCircuitStorage(TransactionalStorage):
             *ENERGIES,
             *[f"layer_{i}_temperature_k" for i in range(parameters["layers"])],
         ]
+        if parameters["loss_model"] == "transient_ground":
+            self.channels += [
+                "air_loss_energy_j",
+                "ground_transfer_energy_j",
+                "ground_stored_energy_j",
+                "ground_far_energy_j",
+                *[
+                    f"ground_near_wall_{i}_temperature_k"
+                    for i in range(parameters["layers"])
+                ],
+                "lid_ambient_temperature_k",
+                "ground_far_temperature_k",
+            ]
         super().__init__()
+
+    def ambient_at(self, time):
+        return (
+            self.ambient
+            if self.ambient_temperature is None
+            else self.ambient_temperature(time)
+        )
+
+    def restart_state(self):
+        """Physical temperatures for a new scenario's initial_state."""
+        state = {"temperatures_deg_c": self.committed.temperatures.tolist()}
+        if self.parameters["loss_model"] == "transient_ground":
+            state["ground_temperatures_deg_c"] = self.committed.loss_state[
+                1:, :-1
+            ].tolist()
+        return state
 
     def reset(self):
         Block.reset(self)
         p = self.parameters
+        if p.get("geometry", "cylinder") == "truncated_pyramid":
+            geometry = TruncatedPyramidGeometry(
+                a_top=p["top_side_length_m"],
+                b_top=p["top_side_length_m"],
+                a_bottom=p["bottom_side_length_m"],
+                b_bottom=p["bottom_side_length_m"],
+                height=p["height_m"],
+            )
+        else:
+            geometry = CylinderGeometry.from_volume(
+                p["volume_m3"], p["height_m"]
+            )
+        self.node_volumes = geometry.V_nodes(p["layers"])
+        if p["loss_model"] == "surface_ambient":
+            loss = SurfaceAmbientLoss(p, geometry, self.ambient_at(0) - 273.15)
+        elif p["loss_model"] == "transient_ground":
+            initial = (
+                self.ground_initial_temperatures_k
+                if self.ground_initial_temperatures_k is not None
+                else self.ground_initial_temperature_k
+            )
+            loss = PitGroundLoss(
+                p,
+                geometry,
+                self.ambient_at(0.0) - 273.15,
+                np.asarray(initial) - 273.15,
+                self.far_ground_temperature_k - 273.15,
+            )
+        else:
+            loss = ConstantAmbientLoss(
+                p["ua_w_per_k"]
+                / float(sum(geometry.A_wall_nodes(p["layers"]))),
+                self.ambient_at(0) - 273.15,
+            )
         config = StorageConfig(
             volume=p["volume_m3"],
             height=p["height_m"],
+            geometry=geometry,
             n_nodes=p["layers"],
             rho=self.water.density_kg_per_m3,
             cp=self.water.specific_heat_j_per_kg_k,
             lambda_fluid=p["effective_conductivity_w_per_m_k"],
             lambda_eff_factor=1.0,
             advection_scheme=p["advection_scheme"],
-            loss_model=ConstantAmbientLoss(0.0, self.ambient - 273.15),
+            loss_model=loss,
         )
         self.model = ThermalStorage1D(config)
-        # Equal total UA to the mixed baseline, distributed by wetted area
-        # including lid and floor. Geometry and water properties stay explicit.
-        self.model.config.loss_model.U_loss = p["ua_w_per_k"] / float(
-            np.sum(self.model.A_wall)
-        )
         self.committed = self.model.initialize(np.array(self.initial) - 273.15)
         self.outlet_ports = [
             Port(z=p[f"{name}_height_m"], m_dot=-1.0)
@@ -158,7 +257,7 @@ class TwoCircuitStorage(TransactionalStorage):
             z_charge_out=p["charge_out_height_m"],
             z_discharge_in=p["discharge_in_height_m"],
             z_discharge_out=p["discharge_out_height_m"],
-            T_ambient=self.ambient - 273.15,
+            T_ambient=self.ambient_at(self.committed.time) - 273.15,
         )
         model = copy.deepcopy(self.model)
         result = model.step(self.committed.copy(), dt, inputs)
@@ -280,7 +379,7 @@ class TwoCircuitStorage(TransactionalStorage):
             means, energies = self.means, self.energies
         layers = state.temperatures + 273.15
         values = [
-            float(np.mean(layers)),
+            float(np.average(layers, weights=self.node_volumes)),
             layers[0],
             *self.port_temperatures(state),
             *means,
@@ -288,6 +387,16 @@ class TwoCircuitStorage(TransactionalStorage):
             *energies,
             *layers,
         ]
+        if self.parameters["loss_model"] == "transient_ground":
+            values += model.config.loss_model.observations(
+                state.loss_state, energies[ENERGIES.index("loss_energy_j")]
+            )
+            values += [
+                self.interval_inputs.T_ambient + 273.15
+                if self.candidate is not None
+                else self.ambient_at(self.committed.time),
+                self.far_ground_temperature_k,
+            ]
         for channel, value in enumerate(values):
             self.outputs[channel] = value
         return 0.0

@@ -1,6 +1,7 @@
 """Versioned SI configuration contracts; no simulation or hydraulic solver."""
 
 from dataclasses import dataclass
+from math import isclose, isfinite, pi, sqrt
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
@@ -40,6 +41,9 @@ INPUT_UNITS = {
     "temperature_deg_c": ("temperature_k", 1.0, 273.15),
     "temperatures_deg_c": ("temperatures_k", 1.0, 273.15),
     "ambient_temperature_deg_c": ("ambient_temperature_k", 1.0, 273.15),
+    "ground_temperature_deg_c": ("ground_temperature_k", 1.0, 273.15),
+    "ground_temperatures_deg_c": ("ground_temperatures_k", 1.0, 273.15),
+    "far_ground_temperature_deg_c": ("far_ground_temperature_k", 1.0, 273.15),
     "required_supply_temperature_deg_c": (
         "required_supply_temperature_k",
         1.0,
@@ -53,6 +57,11 @@ INPUT_UNITS = {
 
 
 def _convert_quantity(value, input_name, scale, offset):
+    if isinstance(value, list):
+        return [
+            _convert_quantity(item, input_name, scale, offset)
+            for item in value
+        ]
     if type(value) not in (int, float):
         raise ValueError(f"{input_name} requires a valid number")
     return value * scale + offset
@@ -134,19 +143,135 @@ class TankParameters(Contract):
     ua_w_per_k: NonNegative
 
 
+class GroundParameters(Contract):
+    conductivity_w_per_m_k: Positive
+    density_kg_per_m3: Positive
+    specific_heat_j_per_kg_k: Positive
+    thickness_m: Positive
+    layers: Annotated[int, Field(ge=1)]
+
+    @property
+    def max_dt_s(self) -> float:
+        """Explicit RC stability limit; water and ground exchange one flux."""
+        cell_width = self.thickness_m / self.layers
+        resistance = cell_width / self.conductivity_w_per_m_k
+        capacity = (
+            self.density_kg_per_m3 * self.specific_heat_j_per_kg_k * cell_width
+        )
+        return resistance * capacity / (4 if self.layers == 1 else 3)
+
+
 class StratifiedParameters(Contract):
-    geometry: Literal["cylinder"]
-    volume_m3: Positive
+    geometry: Literal["cylinder", "truncated_pyramid"] = "cylinder"
+    volume_m3: Positive | None = None
     height_m: Positive
+    top_side_length_m: Positive | None = None
+    bottom_side_length_m: Positive | None = None
     layers: Annotated[int, Field(ge=2)]
     charge_in_height_m: NonNegative
     charge_out_height_m: NonNegative
     discharge_in_height_m: NonNegative
     discharge_out_height_m: NonNegative
-    loss_model: Literal["constant_ambient"]
-    ua_w_per_k: NonNegative
+    loss_model: Literal[
+        "constant_ambient", "surface_ambient", "transient_ground"
+    ]
+    ua_w_per_k: NonNegative | None = None
+    u_lid_w_per_m2_k: NonNegative | None = None
+    u_side_w_per_m2_k: NonNegative | None = None
+    u_floor_w_per_m2_k: NonNegative | None = None
+    ground: GroundParameters | None = None
+    upper_side_boundary: Literal["ground", "air"] = "ground"
     effective_conductivity_w_per_m_k: NonNegative
     advection_scheme: Literal["upwind"]
+
+    @model_validator(mode="after")
+    def geometry_and_losses(self) -> Self:
+        top, bottom = self.top_side_length_m, self.bottom_side_length_m
+        if self.geometry == "cylinder":
+            if self.volume_m3 is None:
+                raise ValueError("Cylinder requires volume_m3")
+            if top is not None or bottom is not None:
+                raise ValueError("Side lengths require truncated_pyramid")
+        else:
+            if top is None or bottom is None:
+                raise ValueError(
+                    "Truncated pyramid requires both side lengths"
+                )
+            if top < bottom:
+                raise ValueError(
+                    "Top side length must be >= bottom side length"
+                )
+            volume = (
+                self.height_m
+                / 3
+                * (top * top + top * bottom + bottom * bottom)
+            )
+            if not isfinite(volume):
+                raise ValueError("Derived volume must be finite")
+            if self.volume_m3 is not None and not isclose(
+                self.volume_m3, volume, rel_tol=1e-10, abs_tol=1e-10
+            ):
+                raise ValueError(
+                    "volume_m3 conflicts with geometry dimensions"
+                )
+            self.volume_m3 = volume
+
+        coefficients = (
+            self.u_lid_w_per_m2_k,
+            self.u_side_w_per_m2_k,
+            self.u_floor_w_per_m2_k,
+        )
+        if self.loss_model != "transient_ground" and self.ground is not None:
+            raise ValueError("Ground parameters require transient_ground")
+        if (
+            self.loss_model != "transient_ground"
+            and self.upper_side_boundary != "ground"
+        ):
+            raise ValueError("Upper side boundary requires transient_ground")
+        if self.loss_model == "transient_ground":
+            if self.ground is None or self.u_lid_w_per_m2_k is None:
+                raise ValueError("transient_ground requires ground and lid U")
+            if any(
+                u is not None
+                for u in (
+                    self.ua_w_per_k,
+                    self.u_side_w_per_m2_k,
+                    self.u_floor_w_per_m2_k,
+                )
+            ):
+                raise ValueError("Transient ground has no fixed total/side UA")
+        elif self.loss_model == "constant_ambient":
+            if self.ua_w_per_k is None:
+                raise ValueError("constant_ambient requires ua_w_per_k")
+            if any(u is not None for u in coefficients):
+                raise ValueError("Surface U-values require surface_ambient")
+        else:
+            if any(u is None for u in coefficients):
+                raise ValueError("surface_ambient requires all three U-values")
+            ua = sum(
+                u * area
+                for u, area in zip(
+                    coefficients, self.surface_areas_m2, strict=True
+                )
+            )
+            if not isfinite(ua):
+                raise ValueError("Derived UA must be finite")
+            if self.ua_w_per_k is not None and not isclose(
+                self.ua_w_per_k, ua, rel_tol=1e-10, abs_tol=1e-10
+            ):
+                raise ValueError("ua_w_per_k conflicts with surface U-values")
+            self.ua_w_per_k = ua
+        return self
+
+    @property
+    def surface_areas_m2(self) -> tuple[float, float, float]:
+        """Lid, lateral walls and floor; square frustum or cylinder."""
+        if self.geometry == "cylinder":
+            cap = self.volume_m3 / self.height_m
+            return cap, 2 * sqrt(pi * cap) * self.height_m, cap
+        top, bottom = self.top_side_length_m, self.bottom_side_length_m
+        slant = sqrt(self.height_m**2 + ((top - bottom) / 2) ** 2)
+        return top**2, 2 * (top + bottom) * slant, bottom**2
 
     @model_validator(mode="after")
     def heights(self) -> Self:
@@ -374,10 +499,29 @@ class TankState(Contract):
 
 class StratifiedState(Contract):
     temperatures_k: list[Positive] = Field(min_length=2)
+    ground_temperature_k: Positive | None = None
+    ground_temperatures_k: list[list[Positive]] | None = None
 
 
 class TankInputs(Contract):
     ambient_temperature_k: Positive
+
+
+class StratifiedInputs(Contract):
+    ambient_temperature_source: Literal["constant", "weather"] = "constant"
+    ambient_temperature_k: Positive | None = None
+    far_ground_temperature_k: Positive | None = None
+
+    @model_validator(mode="after")
+    def ambient_binding(self) -> Self:
+        if self.ambient_temperature_source == "constant":
+            if self.ambient_temperature_k is None:
+                raise ValueError("Constant ambient requires a temperature")
+        elif self.ambient_temperature_k is not None:
+            raise ValueError(
+                "Weather ambient cannot specify a fixed temperature"
+            )
+        return self
 
 
 class SourceInputs(Contract):
@@ -445,7 +589,7 @@ register_model(
         StratifiedParameters,
         (("charge_in", "charge_out"), ("discharge_in", "discharge_out")),
         StratifiedState,
-        TankInputs,
+        StratifiedInputs,
     ),
 )
 register_model(
@@ -661,6 +805,63 @@ class Scenario(VersionedContract):
                     != component.parameters["layers"]
                 ):
                     raise ValueError("Initial profile must match layer count")
+                if component.model == "stratified_water_1d":
+                    transient = (
+                        component.parameters["loss_model"]
+                        == "transient_ground"
+                    )
+                    if section == "initial_state":
+                        supplied = sum(
+                            value is not None
+                            for value in (
+                                validated.ground_temperature_k,
+                                validated.ground_temperatures_k,
+                            )
+                        )
+                        if supplied != int(transient):
+                            raise ValueError(
+                                "Exactly one ground initial temperature or "
+                                "profile is required for transient_ground only"
+                            )
+                        if validated.ground_temperatures_k is not None:
+                            profile = validated.ground_temperatures_k
+                            if len(profile) != component.parameters[
+                                "layers"
+                            ] or (
+                                any(
+                                    len(row)
+                                    != component.parameters["ground"]["layers"]
+                                    for row in profile
+                                )
+                            ):
+                                raise ValueError(
+                                    "Ground profile shape mismatch"
+                                )
+                    else:
+                        supplied = (
+                            validated.far_ground_temperature_k is not None
+                        )
+                        if supplied != transient:
+                            raise ValueError(
+                                "Far ground temperature is required only "
+                                "for transient_ground"
+                            )
+                        if (
+                            validated.ambient_temperature_source == "weather"
+                            and self.weather is None
+                        ):
+                            raise ValueError(
+                                "Weather ambient requires weather"
+                            )
+                    if transient and section == "inputs":
+                        ground = GroundParameters.model_validate(
+                            component.parameters["ground"]
+                        )
+                        if self.solver.max_dt_s > ground.max_dt_s:
+                            raise ValueError(
+                                "max_dt_s exceeds the ground RC "
+                                "stability limit"
+                            )
                 if (
                     component.model == "ideal_heat_source"
                     and section == "inputs"

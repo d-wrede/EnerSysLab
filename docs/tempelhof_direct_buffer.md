@@ -10,7 +10,12 @@ is **70.7%**, from fifth-year operation; these runs cover the first TRY year.
 
 The PTES design, initial five-layer profile, 500 kW water-side pellet rating,
 weather, south/30° irradiation, hourly reconstructed load and supply/return
-boundaries are identical to Task 1. Gross collector area is retained: existing
+boundaries are identical to Task 1. Both variants now use the same transient
+soil model and **U = 0.15 W/(m² K) against TRY air for lid plus top side strip**;
+see the [loss assumptions](tempelhof_solar_70.md#plant-and-losses). The fixed
+PTES UA has been removed. Soil starts at 10 °C and its far boundary stays at
+10 °C; air uses the weather binding.
+Gross collector area is retained: existing
 220 m² and new 2,800 m², separately modeled at 0.90 aperture/gross, hence
 **198 and 2,520 m² aperture**. Both fields retain eta0=0.78 and
 linear loss coefficient 3.5 W/(m² K). Nominal 15 kg/s collector flow is split
@@ -20,7 +25,7 @@ field orientation or collector coefficients are not inferred.
 The existing **15 m³** buffer uses the existing `MixedWaterTank` model, with
 water density 1,000 kg/m³ and cp 4,180 J/(kg K). Assumed UA is **15 W/K**,
 surroundings **20 °C**, initial temperature **50 °C**. These are uncalibrated
-assumptions, separate from the PTES's fixed 10 °C surroundings. Buffer and PTES
+assumptions, separate from the PTES's air and transient soil boundaries. Buffer and PTES
 storage branches each permit up to 8 kg/s discharge. The buffer's additional
 initial heat inventory is reported separately from collected heat.
 
@@ -141,6 +146,11 @@ hourly radiation events and genuine PathSim backtracking to verify that rejected
 trials preserve both stores and cumulative heat. Fixtures use synthetic data.
 
 ## Executed annual comparison (2026-12-06)
+
+**Historical comparison with PTES UA = 700.782861 W/K in both variants.**
+Both used cylinders of height 7.45 m. The annual results below predate the
+change to frustum geometry and transient ground losses. Both annual runs must be repeated
+before reporting results for the current configurations.
 
 The Task-1 saved annual run was reused after verifying identical weather,
 solar and demand hashes, PTES design/initial profile and duration. The second

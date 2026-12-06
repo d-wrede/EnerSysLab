@@ -25,13 +25,14 @@ def calendar_report(times, channels, data, capacity_j_per_k, *, house=False):
         profile = [
             float(np.interp(time, times, values[c])) for c in temperatures
         ]
+        inventory = (
+            float(np.interp(time, times, values["stored_energy_j"]))
+            if "stored_energy_j" in values
+            else capacity_j_per_k * (sum(profile) / len(profile) - 273.15)
+        )
         return {
             "temperatures_deg_c": [t - 273.15 for t in profile],
-            "stored_energy_relative_0_deg_c_mwh": (
-                capacity_j_per_k
-                * (sum(profile) / len(profile) - 273.15)
-                / MWH_J
-            ),
+            "stored_energy_relative_0_deg_c_mwh": (inventory / MWH_J),
         }
 
     def period(start, end):

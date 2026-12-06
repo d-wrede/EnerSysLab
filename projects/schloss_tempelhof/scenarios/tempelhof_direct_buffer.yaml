@@ -9,6 +9,7 @@ weather:
 demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
 initial_state:
   ptes:
+    ground_temperature_deg_c: 10.0
     temperatures_deg_c:
     - 54.0
     - 51.5
@@ -19,7 +20,8 @@ initial_state:
     temperature_deg_c: 50.0
 inputs:
   ptes:
-    ambient_temperature_deg_c: 10.0
+    ambient_temperature_source: weather
+    far_ground_temperature_deg_c: 10.0
   buffer:
     ambient_temperature_deg_c: 20.0
 solver:

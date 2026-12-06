@@ -4,6 +4,8 @@ import csv
 import json
 from pathlib import Path
 
+import yaml
+
 RESULT_VERSION = "1.0"
 
 
@@ -64,4 +66,36 @@ def write_trace(path, times, steps, channels, data):
 def write_manifest(directory, manifest):
     (Path(directory) / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def ground_energy_balance(values):
+    """Signed water-to-soil heat = soil inventory increase + far-field loss."""
+    if "ground_stored_energy_j" not in values:
+        return None
+    stored, transfer, far = (
+        values[name]
+        for name in (
+            "ground_stored_energy_j",
+            "ground_transfer_energy_j",
+            "ground_far_energy_j",
+        )
+    )
+    residual = float(stored - transfer + far)
+    tolerance = 1e-3 + 1e-8 * max(abs(stored), abs(transfer), abs(far))
+    return dict(
+        residual_j=residual,
+        tolerance_j=float(tolerance),
+        within_tolerance=bool(abs(residual) <= tolerance),
+    )
+
+
+def write_restart_state(directory, states):
+    """Reuse physical state while restarting clocks, forcing and counters."""
+    (Path(directory) / "restart_state.yaml").write_text(
+        yaml.safe_dump(
+            {"schema_version": "0.2", "initial_state": states},
+            sort_keys=False,
+        ),
+        encoding="utf-8",
     )

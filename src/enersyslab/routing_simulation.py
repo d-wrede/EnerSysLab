@@ -12,7 +12,13 @@ from pathsim.solvers import RKBS32
 from enersyslab.config import Controls, read_yaml
 from enersyslab.demand import load_demand
 from enersyslab.models import heating_demand
-from enersyslab.results import channel_metadata, result_metadata, write_trace
+from enersyslab.results import (
+    channel_metadata,
+    ground_energy_balance,
+    result_metadata,
+    write_restart_state,
+    write_trace,
+)
 from enersyslab.simulation import AcceptedScope
 from enersyslab.solar import load_solar, sha256
 from enersyslab.weather import WeatherProvider
@@ -93,6 +99,20 @@ class RoutingRuntime:
             )
             for k, v in checks.items()
         }
+        ground = ground_energy_balance({c: value(c) for c in channels})
+        if ground is not None:
+            balances["ground"] = ground
+        write_restart_state(
+            directory,
+            {
+                "ptes": self.storage.restart_state(),
+                "buffer": {
+                    "temperature_deg_c": float(
+                        self.storage.buffer_temperature - 273.15
+                    )
+                },
+            },
+        )
         # Per-interval invariant gates expose cancellation in annual totals.
         rates = {
             name: np.diff(data[channels.index(f"routing_{name}_energy_j")])

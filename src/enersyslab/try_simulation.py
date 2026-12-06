@@ -20,7 +20,12 @@ from enersyslab.controllers import (
 )
 from enersyslab.demand import load_demand
 from enersyslab.models import MixedWaterTank
-from enersyslab.results import result_metadata, write_trace
+from enersyslab.results import (
+    ground_energy_balance,
+    result_metadata,
+    write_restart_state,
+    write_trace,
+)
 from enersyslab.simulation import AcceptedScope, _flows
 from enersyslab.solar import load_solar, sha256
 from enersyslab.thermal import circuit_paths, circuit_powers
@@ -187,6 +192,18 @@ class TryRuntime:
                 within_tolerance=bool(
                     balance["within_tolerance"] and interface_ok and system_ok
                 ),
+            )
+        if self.storage is not None:
+            ground = ground_energy_balance(final)
+            if ground is not None:
+                balance.update(
+                    ground_residual_j=ground["residual_j"],
+                    ground_tolerance_j=ground["tolerance_j"],
+                    ground_within_tolerance=ground["within_tolerance"],
+                )
+                balance["within_tolerance"] &= ground["within_tolerance"]
+            write_restart_state(
+                directory, {self.tank_id: self.storage.restart_state()}
             )
         plant = Plant.model_validate(self.manifest["plant"])
         temperature_channels = [
@@ -430,9 +447,29 @@ def build_try_simulation(plant, scenario):
             component.parameters,
             plant.media[component.medium],
             scenario.initial_state[tank_id]["temperatures_k"],
-            scenario.inputs[tank_id]["ambient_temperature_k"],
+            scenario.inputs[tank_id].get("ambient_temperature_k")
+            or weather.hours[0].temperature_k,
             boundary,
             enforce_charge_temperature=pump.controlled,
+            ambient_temperature=(
+                lambda time: (
+                    weather.at(
+                        min(time, weather.duration_s - 1e-6)
+                    ).temperature_k
+                )
+            )
+            if scenario.inputs[tank_id].get("ambient_temperature_source")
+            == "weather"
+            else None,
+            ground_initial_temperature_k=scenario.initial_state[tank_id].get(
+                "ground_temperature_k"
+            ),
+            ground_initial_temperatures_k=scenario.initial_state[tank_id].get(
+                "ground_temperatures_k"
+            ),
+            far_ground_temperature_k=scenario.inputs[tank_id].get(
+                "far_ground_temperature_k"
+            ),
         )
         ode = storage
         count = len(storage.channels)

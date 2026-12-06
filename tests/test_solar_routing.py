@@ -107,7 +107,10 @@ def fixture_scenario(tmp_path, *, cold=False):
     )
     if cold:
         scenario["initial_state"] = {
-            "ptes": {"temperatures_deg_c": [20.0] * 5},
+            "ptes": {
+                "temperatures_deg_c": [20.0] * 5,
+                "ground_temperature_deg_c": 10.0,
+            },
             "buffer": {"temperature_deg_c": 20.0},
         }
     write_demand(
