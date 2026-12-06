@@ -115,7 +115,7 @@ def test_plant_contracts(fault, message):
         ("initial_state", "tank", {}, "initial_state.tank.*"),
         ("initial_state", "tank", {"temperature_c": 50}, "temperature_k"),
         ("inputs", "load", {}, "heat_demand_w"),
-        ("inputs", "heater", {"heat_power_w": 6001}, "exceeds nominal"),
+        ("inputs", "heater", {"heat_power_kw": 6.001}, "exceeds nominal"),
     ],
 )
 def test_scenario_references_and_contracts(

@@ -15,7 +15,9 @@ uv run python -m enersyslab validate examples/thermal_loop/scenarios/synthetic.y
 `plant.yaml` defines water properties, physical parameters and topology.
 `scenarios/synthetic.yaml` defines the initial tank temperature, duration and
 constant synthetic inputs. Its plant reference is relative to the scenario file.
-Both files require `schema_version: '0.1'`; other versions are rejected.
+Both files use `schema_version: '0.2'`: absolute temperatures are in
+`*_deg_c` and thermal powers in `*_kw`. Legacy `0.1` files with K/W fields
+remain readable. Parsing normalizes both versions to the same SI configuration.
 
 The charging circuit is
 `tank.charge_out → charge_pump → heater → tank.charge_in`.

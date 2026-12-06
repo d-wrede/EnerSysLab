@@ -1,4 +1,4 @@
-schema_version: '0.1'
+schema_version: '0.2'
 plant: ../plant.yaml
 controls: ../controls.yaml
 duration_s: 31536000.0
@@ -8,10 +8,10 @@ weather:
 # Initial state, surrounding soil temperature and solver settings are assumptions.
 initial_state:
   ptes:
-    temperature_k: 333.15
+    temperature_deg_c: 60.0
 inputs:
   ptes:
-    ambient_temperature_k: 283.15
+    ambient_temperature_deg_c: 10.0
 solver:
   initial_dt_s: 300.0
   max_dt_s: 1800.0

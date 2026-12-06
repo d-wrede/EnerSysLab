@@ -336,6 +336,7 @@ def build_try_simulation(plant, scenario):
             files.append(path)
     manifest = {
         "plant": plant.model_dump(by_alias=True),
+        "controls": controls.model_dump(),
         "scenario": scenario.model_dump(),
         "sha256": {str(p): sha256(p) for p in files},
         "git_revision": subprocess.run(

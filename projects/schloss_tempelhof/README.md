@@ -199,3 +199,13 @@ temperature and cannot produce a layer plot.
 See the [coupling contract and comparison record](../../docs/ptes_1d_tempelhof.md)
 for explicit geometry/port assumptions, interval feedback, separate TES and
 circuit energy accounting, engineering tolerances and annual results.
+
+### YAML input units
+
+Plant, controls and scenarios use `schema_version: '0.2'`. Absolute temperatures
+use `*_deg_c`, including initial storage profiles (`temperatures_deg_c`), and
+thermal powers use `*_kw`. Temperature differences (`proportional_band_k`),
+water properties, volume, mass flow and solver step sizes keep their units.
+Legacy `0.1` YAML files with K/W fields remain supported. Parsing converts once
+to the canonical `0.1` SI configuration; manifests retain this normalized
+plant/controls/scenario and hashes of the original input files.

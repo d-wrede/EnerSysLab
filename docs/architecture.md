@@ -103,7 +103,7 @@ The plant YAML contains **physical design and topology**. Scenarios contain **ex
 Example **conceptual schema**, not yet guaranteed executable:
 
 ```yaml
-schema_version: '0.1'
+schema_version: '0.2'
 components:
   ptes:
     kind: thermal_storage
@@ -132,21 +132,39 @@ connections:
 
 **YAML alone does not establish hydraulic correctness.** A runnable plant must define return paths, any required flow drivers, media and appropriate junctions. The initial prototype may use idealized fixed-flow circuits and explicit assumptions, but missing return connections should be flagged.
 
-### Implemented configuration subset (schema 0.1)
+### Implemented configuration subset (schemas 0.1 and 0.2)
 
 `examples/thermal_loop/plant.yaml` and `scenarios/synthetic.yaml` are validated
 with `uv run enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml`.
 The scenario's `plant` reference is resolved relative to its own file. Both
-documents require the string `schema_version: '0.1'`. The plant owns media,
+documents use the string `schema_version: '0.2'`; legacy `0.1` documents
+remain supported independently for plant, controls and scenario. The plant owns media,
 components and directed `from`/`to` port connections; the scenario owns
 `duration_s`, component-scoped `initial_state` and constant `inputs`.
 
 `enersyslab.config` registers configuration contracts for `mixed_water_tank`,
 `prescribed_mass_flow`, `ideal_heat_source` and `prescribed_heat_demand`.
 Each contract specifies its kind, parameter schema, inlet/outlet paths, required
-initial state and inputs. Units are explicit SI suffixes on numeric fields;
+initial state and inputs. Units are explicit suffixes on numeric fields;
 unsupported fields and versions, nonfinite values, invalid ranges, unknown
 models and incompatible component kinds are errors.
+
+Schema `0.2` expresses absolute temperatures as `*_deg_c` (including
+`heating_limit_deg_c`, controller limits, ambient and initial temperatures,
+and stratified `temperatures_deg_c` profiles) and thermal powers as `*_kw`
+(`nominal_heat_power_kw`, `base_demand_kw`, `heat_power_kw`, `heat_demand_kw`).
+Use exactly one field per quantity; legacy K/W names in these sections are
+rejected for `0.2`, including mixed or duplicate unit representations.
+Temperature differences such as `proportional_band_k`, mass flow, volume,
+specific heat, conductances and solver step sizes retain their existing units.
+
+`VersionedContract` normalizes these inputs centrally before physical validation:
+`T_K = T_deg_c + 273.15`, `P_W = 1000 * P_kW`. The validated configuration uses
+the existing canonical `0.1` SI contract, so serialization and repeated runtime
+validation never convert twice. Domain models and simulation outputs keep K/W.
+The weather-run manifest stores normalized plant, controls and scenario plus
+paths and SHA-256 hashes of the original YAML files, preserving input provenance
+and original versions separately from the normalized representation.
 
 All required water ports must have exactly one compatible outlet-to-inlet
 connection. Every closed path must have a prescribed flow driver; multiple

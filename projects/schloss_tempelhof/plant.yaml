@@ -1,5 +1,5 @@
 # All design values are illustrative assumptions, not surveyed site data.
-schema_version: '0.1'
+schema_version: '0.2'
 media:
   water:
     density_kg_per_m3: 1000.0
@@ -37,7 +37,7 @@ components:
     model: biomass_boiler_simple
     medium: water
     parameters:
-      nominal_heat_power_w: 500000.0
+      nominal_heat_power_kw: 500.0
       efficiency: 0.85
   consumers:
     kind: thermal_load
@@ -45,13 +45,13 @@ components:
     medium: water
     parameters:
       heat_loss_w_per_k: 20000.0
-      indoor_temperature_k: 293.15
-      heating_limit_k: 288.15
-      base_demand_w: 30000.0
-      return_temperature_k: 308.15
-      design_outdoor_temperature_k: 261.15
-      design_supply_temperature_k: 343.15
-      minimum_supply_temperature_k: 318.15
+      indoor_temperature_deg_c: 20.0
+      heating_limit_deg_c: 15.0
+      base_demand_kw: 30.0
+      return_temperature_deg_c: 35.0
+      design_outdoor_temperature_deg_c: -12.0
+      design_supply_temperature_deg_c: 70.0
+      minimum_supply_temperature_deg_c: 45.0
 connections:
   - {from: ptes.charge_out, to: solar_pump.inlet}
   - {from: solar_pump.outlet, to: collectors.inlet}

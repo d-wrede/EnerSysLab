@@ -16,6 +16,112 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+# Temperature differences and compound SI units retain their units.
+INPUT_UNITS = {
+    "indoor_temperature_deg_c": ("indoor_temperature_k", 1.0, 273.15),
+    "heating_limit_deg_c": ("heating_limit_k", 1.0, 273.15),
+    "return_temperature_deg_c": ("return_temperature_k", 1.0, 273.15),
+    "design_outdoor_temperature_deg_c": (
+        "design_outdoor_temperature_k",
+        1.0,
+        273.15,
+    ),
+    "design_supply_temperature_deg_c": (
+        "design_supply_temperature_k",
+        1.0,
+        273.15,
+    ),
+    "minimum_supply_temperature_deg_c": (
+        "minimum_supply_temperature_k",
+        1.0,
+        273.15,
+    ),
+    "maximum_temperature_deg_c": ("maximum_temperature_k", 1.0, 273.15),
+    "temperature_deg_c": ("temperature_k", 1.0, 273.15),
+    "temperatures_deg_c": ("temperatures_k", 1.0, 273.15),
+    "ambient_temperature_deg_c": ("ambient_temperature_k", 1.0, 273.15),
+    "required_supply_temperature_deg_c": (
+        "required_supply_temperature_k",
+        1.0,
+        273.15,
+    ),
+    "nominal_heat_power_kw": ("nominal_heat_power_w", 1000.0, 0.0),
+    "base_demand_kw": ("base_demand_w", 1000.0, 0.0),
+    "heat_power_kw": ("heat_power_w", 1000.0, 0.0),
+    "heat_demand_kw": ("heat_demand_w", 1000.0, 0.0),
+}
+
+
+def _convert_quantity(value, input_name, scale, offset):
+    if type(value) not in (int, float):
+        raise ValueError(f"{input_name} requires a valid number")
+    return value * scale + offset
+
+
+def _normalize_quantities(values):
+    if not isinstance(values, dict):
+        return values
+    normalized = dict(values)
+    for input_name, (canonical, scale, offset) in INPUT_UNITS.items():
+        if canonical in values:
+            raise ValueError(
+                f"Schema 0.2 requires {input_name} instead of {canonical}; "
+                "specify each quantity exactly once"
+            )
+        if input_name not in values:
+            continue
+
+        value = normalized.pop(input_name)
+        normalized[canonical] = (
+            [
+                _convert_quantity(item, input_name, scale, offset)
+                for item in value
+            ]
+            if isinstance(value, list)
+            else _convert_quantity(value, input_name, scale, offset)
+        )
+    return normalized
+
+
+class VersionedContract(Contract):
+    """Accept 0.1 SI or 0.2 display units; serialize canonical 0.1 SI.
+
+    Normalized dumps can be revalidated without applying conversions twice.
+    Input-file versions and contents remain available through source hashes.
+    """
+
+    schema_version: Literal["0.1"]
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_input_units(cls, data):
+        if not isinstance(data, dict) or data.get("schema_version") != "0.2":
+            return data
+        data = dict(data)
+        data["schema_version"] = "0.1"
+        components = data.get("components")
+        if isinstance(components, dict):
+            data["components"] = {
+                name: {
+                    **component,
+                    "parameters": _normalize_quantities(
+                        component.get("parameters", {})
+                    ),
+                }
+                if isinstance(component, dict)
+                else component
+                for name, component in components.items()
+            }
+        for section in ("controllers", "initial_state", "inputs"):
+            values = data.get(section)
+            if isinstance(values, dict):
+                data[section] = {
+                    name: _normalize_quantities(value)
+                    for name, value in values.items()
+                }
+        return data
+
+
 class Water(Contract):
     density_kg_per_m3: Positive
     specific_heat_j_per_kg_k: Positive
@@ -105,8 +211,7 @@ class LocalController(Contract):
     proportional_band_k: Positive = 2.0
 
 
-class Controls(Contract):
-    schema_version: Literal["0.1"]
+class Controls(VersionedContract):
     controllers: dict[Identifier, LocalController] = Field(min_length=1)
 
     def validate_for(self, plant) -> None:
@@ -278,8 +383,7 @@ class Connection(Contract):
     target: str = Field(alias="to", pattern=r"^[a-z][a-z0-9_]*\.[a-z_]+$")
 
 
-class Plant(Contract):
-    schema_version: Literal["0.1"]
+class Plant(VersionedContract):
     media: dict[Identifier, Water] = Field(min_length=1)
     components: dict[Identifier, Component] = Field(min_length=1)
     connections: list[Connection]
@@ -370,10 +474,9 @@ class SolverOptions(Contract):
     relative_tolerance: Positive = 1e-8
 
 
-class Scenario(Contract):
+class Scenario(VersionedContract):
     _source_files: list[Path] = PrivateAttr(default_factory=list)
 
-    schema_version: Literal["0.1"]
     plant: str = Field(min_length=1)
     duration_s: Positive
     controls: str | None = None

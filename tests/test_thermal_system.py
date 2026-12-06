@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import yaml
 
-from enersyslab.config import Controls, load_configuration, read_yaml
+from enersyslab.config import Controls, Plant, load_configuration, read_yaml
 from enersyslab.controllers import boiler_command, solar_command
 from enersyslab.models import collector_power, delivered_heat, heating_demand
 from enersyslab.simulation import build_simulation
@@ -17,16 +17,19 @@ from enersyslab.weather import WeatherHour
 PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
 
 
-def synthetic_case(tmp_path):
-    plant = read_yaml(PROJECT / "plant.yaml")
+def synthetic_case(tmp_path, source=PROJECT):
+    plant = read_yaml(source / "plant.yaml")
     plant["components"]["ptes"]["parameters"].update(
         volume_m3=1.0, ua_w_per_k=2000.0
     )
-    plant["components"]["boiler"]["parameters"]["nominal_heat_power_w"] = (
-        50000.0
+    power_key, power = (
+        ("nominal_heat_power_kw", 50.0)
+        if plant["schema_version"] == "0.2"
+        else ("nominal_heat_power_w", 50000.0)
     )
+    plant["components"]["boiler"]["parameters"][power_key] = power
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(plant))
-    controls = read_yaml(PROJECT / "controls.yaml")
+    controls = read_yaml(source / "controls.yaml")
     (tmp_path / "controls.yaml").write_text(yaml.safe_dump(controls))
     with (tmp_path / "weather.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
@@ -53,7 +56,7 @@ def synthetic_case(tmp_path):
             albedo=0.2,
         ),
     )
-    scenario = read_yaml(PROJECT / "scenarios/try_typical.yaml")
+    scenario = read_yaml(source / "scenarios/try_typical.yaml")
     scenario.update(
         plant="plant.yaml",
         controls="controls.yaml",
@@ -72,7 +75,9 @@ def synthetic_case(tmp_path):
 
 
 def test_models_and_local_commands():
-    plant = read_yaml(PROJECT / "plant.yaml")["components"]
+    plant = Plant.model_validate(
+        read_yaml(PROJECT / "plant.yaml")
+    ).model_dump()["components"]
     p = plant["consumers"]["parameters"]
     demand, supply = heating_demand(p, p["design_outdoor_temperature_k"])
     assert demand == 670000
@@ -136,7 +141,9 @@ def test_hourly_events_energy_rollback_and_repeatability(tmp_path):
     assert times[-1] == pytest.approx(10800)
     assert np.min(np.abs(times - 3600)) < 1e-8
     assert np.min(np.abs(times - 7200)) < 1e-8
-    assert data[-1, -1] == pytest.approx(900 * 3600, abs=1e-5)
+    assert data[runtime.channels.index("incident_energy_j_per_m2"), -1] == (
+        pytest.approx(900 * 3600, abs=1e-5)
+    )
     assert data[3, -1] == pytest.approx(430000 * 10800, rel=1e-10)
     assert data[5, -1] > 0
     result = runtime.export(tmp_path / "result")["ptes"]
@@ -187,11 +194,11 @@ def test_stratified_configuration_without_optional_import(tmp_path):
     raw = read_yaml(PROJECT / "plant_stratified.yaml")
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(raw))
     scenario = read_yaml(path)
-    scenario["initial_state"]["ptes"] = {"temperatures_k": [333.15] * 20}
+    scenario["initial_state"]["ptes"] = {"temperatures_deg_c": [60.0] * 20}
     path.write_text(yaml.safe_dump(scenario))
     plant, _ = load_configuration(path)
     assert plant.components["ptes"].model == "stratified_water_1d"
-    scenario["initial_state"]["ptes"]["temperatures_k"].pop()
+    scenario["initial_state"]["ptes"]["temperatures_deg_c"].pop()
     path.write_text(yaml.safe_dump(scenario))
     with pytest.raises(ValueError, match="profile must match"):
         load_configuration(path)

@@ -1,12 +1,12 @@
 # Assumed local, instantaneous controllers; no calibrated device settings.
-schema_version: '0.1'
+schema_version: '0.2'
 controllers:
   solar:
     model: solar_proportional
     actuator: collectors
-    maximum_temperature_k: 363.15
+    maximum_temperature_deg_c: 90.0
     proportional_band_k: 2.0
   biomass:
     model: boiler_supply
     actuator: boiler
-    maximum_temperature_k: 353.15
+    maximum_temperature_deg_c: 80.0

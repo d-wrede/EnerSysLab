@@ -147,7 +147,7 @@ def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(raw))
     config = read_yaml(path)
     config["initial_state"]["ptes"] = {
-        "temperatures_k": [343.15, 333.15, 323.15, 313.15]
+        "temperatures_deg_c": [70.0, 60.0, 50.0, 40.0]
     }
     path.write_text(yaml.safe_dump(config))
     runtime = build_simulation(*load_configuration(path))
