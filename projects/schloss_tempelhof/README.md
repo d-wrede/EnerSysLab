@@ -169,3 +169,21 @@ backup/unmet heat, controller ownership, topology restrictions, hourly step
 alignment, rejected trials, exact POA integral, storage/load balances and exact
 repeatability of accepted states after reset. They require no private TRY data.
 For actual execution results see [the run record](../../docs/schloss_tempelhof_run.md).
+
+## Optional stratified PTES comparison
+
+`plant_stratified.yaml` and `scenarios/try_stratified.yaml` select
+`stratified_water_1d` with the optional `tes-1d` extra. The fixed-flow mixed baseline
+`scenarios/try_mixed_comparison.yaml` and this variant both start at 60 °C and
+share `controls_ptes_comparison.yaml`. Execute through the same CLI:
+
+```bash
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/try_stratified.yaml \
+  --duration-s 259200 --output results/ptes-stratified
+uv run --locked --extra tes-1d python scripts/compare_ptes.py
+```
+
+See the [coupling contract and comparison record](../../docs/ptes_1d_tempelhof.md)
+for explicit geometry/port assumptions, interval feedback, separate TES and
+circuit energy accounting, engineering tolerances and annual results.

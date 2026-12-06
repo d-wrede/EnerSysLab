@@ -180,3 +180,26 @@ def test_invalid_circuit_and_stale_solar_are_rejected(tmp_path):
     weather_path.write_text(weather_path.read_text().replace("800.0", "801.0"))
     with pytest.raises(ValueError, match="different weather"):
         load_configuration(path)
+
+
+def test_stratified_configuration_without_optional_import(tmp_path):
+    path = synthetic_case(tmp_path)
+    raw = read_yaml(PROJECT / "plant_stratified.yaml")
+    (tmp_path / "plant.yaml").write_text(yaml.safe_dump(raw))
+    scenario = read_yaml(path)
+    scenario["initial_state"]["ptes"] = {"temperatures_k": [333.15] * 20}
+    path.write_text(yaml.safe_dump(scenario))
+    plant, _ = load_configuration(path)
+    assert plant.components["ptes"].model == "stratified_water_1d"
+    scenario["initial_state"]["ptes"]["temperatures_k"].pop()
+    path.write_text(yaml.safe_dump(scenario))
+    with pytest.raises(ValueError, match="profile must match"):
+        load_configuration(path)
+    from enersyslab.config import Plant
+
+    raw["components"]["ptes"]["parameters"]["charge_in_height_m"] = 11.0
+    with pytest.raises(ValueError, match="height exceeds"):
+        Plant.model_validate(raw)
+    raw["components"]["ptes"]["parameters"]["charge_in_height_m"] = 0.0
+    with pytest.raises(ValueError, match="top/bottom"):
+        Plant.model_validate(raw)

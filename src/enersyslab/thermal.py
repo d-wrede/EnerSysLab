@@ -14,6 +14,7 @@ def circuit_paths(plant):
     roles = {}
     supported = {
         "mixed_water_tank",
+        "stratified_water_1d",
         "simple_collector",
         "biomass_boiler_simple",
         "synthetic_heating_demand",
@@ -23,12 +24,21 @@ def circuit_paths(plant):
         if component.model not in supported:
             raise ValueError("Unsupported model in weather-driven circuit")
         roles.setdefault(component.model, []).append(name)
-    for model in supported - {"prescribed_mass_flow"}:
+    tanks = roles.get("mixed_water_tank", []) + roles.get(
+        "stratified_water_1d", []
+    )
+    if len(tanks) != 1:
+        raise ValueError("Weather runtime requires exactly one storage")
+    for model in supported - {
+        "prescribed_mass_flow",
+        "mixed_water_tank",
+        "stratified_water_1d",
+    }:
         if len(roles.get(model, [])) != 1:
             raise ValueError(f"Weather runtime requires exactly one {model}")
     if len({c.medium for c in plant.components.values()}) != 1:
         raise ValueError("Weather runtime requires one common water medium")
-    tank = roles["mixed_water_tank"][0]
+    tank = tanks[0]
     successors = {c.source: c.target for c in plant.connections}
     paths, seen = [], set()
     for outlet, inlet in (
@@ -50,7 +60,17 @@ def circuit_paths(plant):
     return tank, paths, roles
 
 
-def circuit_powers(plant, paths, controls, flows, temperature, ambient, poa):
+def circuit_powers(
+    plant,
+    paths,
+    controls,
+    flows,
+    temperature,
+    ambient,
+    poa,
+    *,
+    outlet_temperatures=None,
+):
     """Return thermal powers and balanced tank inlet streams in SI units.
 
     Sequential temperature changes follow declared water connections. Storage
@@ -64,8 +84,9 @@ def circuit_powers(plant, paths, controls, flows, temperature, ambient, poa):
     demand, required = heating_demand(load.parameters, ambient)
     solar = boiler = delivered = 0.0
     streams = []
-    for path in paths:
-        inlet = temperature
+    if outlet_temperatures is None:
+        outlet_temperatures = (temperature, temperature)
+    for path, inlet in zip(paths, outlet_temperatures, strict=True):
         for name in path:
             component = plant.components[name]
             p = component.parameters

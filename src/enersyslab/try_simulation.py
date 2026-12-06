@@ -41,6 +41,11 @@ class TryRuntime:
     efficiency: float
     interval: list
     manifest: dict
+    storage: object | None = None
+
+    @property
+    def channels(self):
+        return CHANNELS if self.storage is None else self.storage.channels
 
     def run(self):
         self.interval[0] = 0
@@ -56,20 +61,30 @@ class TryRuntime:
             "w", newline=""
         ) as stream:
             writer = csv.writer(stream)
-            writer.writerow(["time_s", "dt_s", *CHANNELS])
+            writer.writerow(["time_s", "dt_s", *self.channels])
             writer.writerows(
                 zip(times, self.scope.step_sizes, *data, strict=True)
             )
-        delta = self.tank.capacity_j_per_k * (data[0, -1] - data[0, 0])
-        solar, boiler, demand, delivered, unmet, loss, incident = data[1:, -1]
-        residual = delta - solar - boiler + delivered + loss
+        final = dict(zip(self.channels, map(float, data[:, -1]), strict=True))
+        solar, boiler, demand, delivered, unmet, loss, incident = (
+            final[c] for c in CHANNELS[1:]
+        )
+        if self.storage is None:
+            delta = self.tank.capacity_j_per_k * (data[0, -1] - data[0, 0])
+            residual = delta - solar - boiler + delivered + loss
+        else:
+            delta = data[6, -1] - data[6, 0]
+            residual = (
+                delta
+                - final["charge_flow_energy_j"]
+                - final["discharge_flow_energy_j"]
+                + loss
+            )
         demand_residual = demand - delivered - unmet
         tolerance = 1e-3 + 1e-8 * max(
             abs(delta), solar, boiler, delivered, abs(loss)
         )
-        balance = dict(
-            zip(CHANNELS[1:], map(float, data[1:, -1]), strict=True)
-        )
+        balance = {c: final[c] for c in self.channels if "energy_j" in c}
         balance.update(
             stored_energy_change_j=float(delta),
             boiler_fuel_energy_j=float(boiler / self.efficiency),
@@ -80,6 +95,24 @@ class TryRuntime:
                 max(abs(residual), abs(demand_residual)) <= tolerance
             ),
         )
+        if self.storage is not None:
+            # Engineering coupling gate, separate from numerical conservation.
+            interface_tolerance = (
+                3.6e6 + 0.005 * final["circuit_throughput_energy_j"]
+            )
+            absolute_error = sum(
+                final[f"{name}_interface_absolute_energy_j"]
+                for name in ("charge", "discharge")
+            )
+            balance.update(
+                system_residual_j=float(
+                    delta - solar - boiler + delivered + loss
+                ),
+                interface_tolerance_j=float(interface_tolerance),
+                interface_within_tolerance=bool(
+                    absolute_error <= interface_tolerance
+                ),
+            )
         balances = {self.tank_id: balance}
         (directory / "energy_balance.json").write_text(
             json.dumps(balances, indent=2) + "\n"
@@ -104,8 +137,14 @@ def build_try_simulation(plant, scenario):
     if scenario.duration_s > weather.duration_s:
         raise ValueError("Scenario exceeds weather coverage")
     component = plant.components[tank_id]
-    tank = MixedWaterTank(
-        **component.parameters, **plant.media[component.medium].model_dump()
+    stratified = component.model == "stratified_water_1d"
+    tank = (
+        None
+        if stratified
+        else MixedWaterTank(
+            **component.parameters,
+            **plant.media[component.medium].model_dump(),
+        )
     )
     flows = _flows(plant)
     interval = [0]
@@ -119,7 +158,13 @@ def build_try_simulation(plant, scenario):
             else weather.at(time).temperature_k
         )
         powers, streams = circuit_powers(
-            plant, paths, owners, flows, state[0], ambient, solar[interval[0]]
+            plant,
+            paths,
+            owners,
+            flows,
+            state[0],
+            ambient,
+            solar[interval[0]],
         )
         s, b, demand, delivered, unmet = powers
         flow, loss = tank.powers(
@@ -143,14 +188,55 @@ def build_try_simulation(plant, scenario):
     def switch(time):
         interval[0] = min(round(time / 3600), len(solar) - 1)
 
-    state = np.zeros(8)
-    state[0] = scenario.initial_state[tank_id]["temperature_k"]
-    ode = ODE(rhs, state)
+    storage = None
+    if stratified:
+        try:
+            from enersyslab.adapters.tes_1d_coupled import TwoCircuitStorage
+        except ModuleNotFoundError as exc:
+            if exc.name != "thermal_energy_storage_model":
+                raise
+            raise ValueError(
+                "stratified_water_1d requires uv run --extra tes-1d"
+            ) from exc
+
+        def boundary(time, top, outlets):
+            ambient = (
+                weather.hours[-1].temperature_k
+                if time >= weather.duration_s
+                else weather.at(time).temperature_k
+            )
+            powers, streams = circuit_powers(
+                plant,
+                paths,
+                owners,
+                flows,
+                top,
+                ambient,
+                solar[interval[0]],
+                outlet_temperatures=outlets,
+            )
+            return powers, streams, solar[interval[0]]
+
+        storage = TwoCircuitStorage(
+            component.parameters,
+            plant.media[component.medium],
+            scenario.initial_state[tank_id]["temperatures_k"],
+            scenario.inputs[tank_id]["ambient_temperature_k"],
+            boundary,
+        )
+        ode = storage
+        count = len(storage.channels)
+    else:
+        state = np.zeros(8)
+        state[0] = scenario.initial_state[tank_id]["temperature_k"]
+        ode = ODE(rhs, state)
+        count = 8
+
     scope = AcceptedScope()
     options = scenario.solver
     simulation = Simulation(
         [ode, scope],
-        [Connection(ode[i], scope[i]) for i in range(8)],
+        [Connection(ode[i], scope[i]) for i in range(count)],
         events=[
             Schedule(
                 t_start=3600,
@@ -176,6 +262,8 @@ def build_try_simulation(plant, scenario):
     ]
     files += scenario._source_files
     files += sorted((root / "src/enersyslab").glob("*.py"))
+    if stratified:
+        files += sorted((root / "src/enersyslab/adapters").glob("*.py"))
     for path in (
         Path(scenario.weather.weather_csv).with_name("metadata.json"),
         Path(scenario.weather.solar_csv).with_suffix(".metadata.json"),
@@ -195,7 +283,9 @@ def build_try_simulation(plant, scenario):
         ).stdout.strip(),
         "assumptions": [
             "uncalibrated example parameters",
-            "mixed storage",
+            "stratified storage; held interval inputs"
+            if stratified
+            else "mixed storage",
             "prescribed flow; ideal pipes",
             "instantaneous local control",
             "no boiler transients; no collector thermal capacity",
@@ -210,4 +300,5 @@ def build_try_simulation(plant, scenario):
         boiler.parameters["efficiency"],
         interval,
         manifest,
+        storage,
     )

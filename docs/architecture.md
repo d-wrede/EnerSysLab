@@ -358,7 +358,7 @@ and demand numbers are explicit uncalibrated assumptions. The scenario reference
 configuration declares model, actuator ownership and SI settings, separately
 from physical design and initial state. Every collector/boiler actuator requires
 exactly one compatible controller. Unsupported weather-runtime combinations fail
-validation: exactly one mixed tank, collector, biomass boiler and synthetic load,
+validation: exactly one mixed or stratified tank, collector, biomass boiler and synthetic load,
 one common water medium, and both complete tank circuits are currently supported.
 
 Registered models add `simple_collector`, `biomass_boiler_simple` and
@@ -403,6 +403,39 @@ the radiation index, ODE states and event schedule. Synthetic integration tests
 independently count accepted/rejected attempts, verify hourly irradiation,
 conservation and identical reset replay. The full local TRY run and its metrics
 are documented in [the run record](schloss_tempelhof_run.md).
+
+### Implemented optional stratified weather runtime
+
+`projects/schloss_tempelhof/plant_stratified.yaml` selects the registered
+`stratified_water_1d` contract with explicit cylinder volume/height, layer count,
+four port heights, conductivity, advection and constant-ambient loss model.
+Scenario `try_stratified.yaml` owns a top-first Kelvin profile with exactly one
+value per layer. Its initial 60 °C and total UA match the mixed baseline.
+Configuration validation does not import TES-1D; execution imports the optional
+adapter lazily and reports the missing `tes-1d` extra explicitly.
+
+PathSim's dynamic buffer/step/revert/sample lifecycle calls the external solver
+once per attempted interval on private model/state copies. Both prescribed-flow
+circuits and their controller observations are held from the committed start.
+Solar uses the lower withdrawal-port layer for collector performance and the top
+layer for curtailment; the consumer/boiler circuit starts at its upper
+withdrawal-port layer. Subsequent intervals use the new committed port-layer
+observations. The two TES interval-mean outlet temperatures are separate output
+signals and never substituted for those instantaneous layer observations.
+PathSim schedules hourly irradiance boundaries and owns interval acceptance;
+TES-1D owns only internal stability substeps. No external LTE estimate is claimed.
+
+Accepted traces include every layer, instantaneous ports/top/volume mean,
+interval-mean outlets, stored energy, TES port flow/loss integrals, held circuit
+energy integrals, and signed plus accumulated absolute interface discrepancies
+for each circuit. Storage conservation uses TES interval means, separately from
+`delta_E-E_solar-E_boiler+E_delivered+E_loss`. The latter equals storage residual
+plus both signed interface discrepancies. Numerical conservation and engineering
+interface/refinement tolerances are distinct. See
+[the explicit timing, equations, tolerances and run evidence](ptes_1d_tempelhof.md).
+`python scripts/compare_ptes.py` writes reproducible YAML/CLI runs and evaluates
+300/150/75 s refinement; annual comparisons use the same path. This adds neither
+hydraulic pressure solving nor validation of the illustrative cylinder/ports.
 
 ## 9. Native integration-step trace and result handling
 
@@ -545,8 +578,10 @@ Inputs are held from each interval start; the new interval outlet is published
 at its end, giving subsequent feedback one coupling interval of delay. There is
 no rollback lifecycle blocker, but PathSim's LTE does not estimate the external
 solver's error. Production feedback coupling requires temporal refinement and
-event/discontinuity tests. The probe is not registered as a plant model and does
-not affect the mixed tank or Tempelhof runtime; `tes-1d` remains an explicit extra.
+event/discontinuity tests. The probe remains separately executable. Its transactional trial lifecycle now
+underpins the registered `stratified_water_1d` weather-runtime adapter; `tes-1d`
+remains an explicit extra and the mixed path never imports it. See the
+[Tempelhof coupling contract and acceptance record](ptes_1d_tempelhof.md).
 
 - Integrate `thermal-energy-storage-1d` as an adapter preserving its external `StorageState` semantics.
 - Test equivalence of configuration/ports, conservative heat exchange and rollback after rejected solver steps.
@@ -572,7 +607,7 @@ not affect the mixed tank or Tempelhof runtime; `tes-1d` remains an explicit ext
 | --- | --- |
 | Project name | `EnerSysLab` working name; second-round naming and domain/trademark clearance pending. |
 | PathSim release/API | 0.32.1 pinned; default Scope, accepted steps and adaptive rollback tested. Checkpointing remains future work. |
-| State management | Optional TES-1D probe verifies trial/commit/reject interval coupling; full feedback accuracy and checkpointing remain open. |
+| State management | Optional TES-1D two-circuit adapter verifies transactional feedback, event rejection and deterministic reset; interval refinement is a separate acceptance gate. Checkpointing remains open. |
 | Thermohydraulic ports | Define proper sign and mixing semantics without claiming a full pressure solver in v0. |
 | Different model fidelities | Keep same *functional* interface only where physically valid; provide capability warnings and declared constraints. |
 | Units | Agree on SI internally and explicit source/YAML units. |
@@ -605,4 +640,4 @@ not affect the mixed tank or Tempelhof runtime; `tes-1d` remains an explicit ext
 - Modelica Buildings (future validation or FMU integration): https://simulationresearch.lbl.gov/modelica/
 - pvlib (solar geometry and irradiance handling): https://pvlib-python.readthedocs.io/
 
-**This document distinguishes implemented runtime/probe evidence from proposed architecture; the isolated TES-1D probe does not establish a production PTES integration.**
+**Implemented coupling and numerical comparison do not establish physical validation against PTES site measurements.**

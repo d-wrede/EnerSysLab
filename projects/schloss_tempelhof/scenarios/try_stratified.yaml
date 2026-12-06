@@ -1,0 +1,38 @@
+schema_version: '0.1'
+plant: ../plant_stratified.yaml
+duration_s: 31536000.0
+controls: ../controls_ptes_comparison.yaml
+weather:
+  weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar.csv
+solver:
+  initial_dt_s: 75.0
+  max_dt_s: 75.0
+  absolute_tolerance: 1.0e-06
+  relative_tolerance: 1.0e-07
+initial_state:
+  ptes:
+    temperatures_k:
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+    - 333.15
+inputs:
+  ptes:
+    ambient_temperature_k: 283.15

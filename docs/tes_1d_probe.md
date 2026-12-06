@@ -14,8 +14,10 @@ trace and energy residual. `accepted_values` columns are four layer temperatures
 0 °C], cumulative net stream energy [J], and cumulative outward loss [J].
 The initial row uses the initial bottom temperature as its outlet observation.
 `accepted_times_s` and `accepted_dt_s` accompany these rows without resampling.
-The default test suite skips this module when the extra is absent. Neither
-the plant registry nor the existing simulation entry points import this adapter.
+The default test suite skips this module when the extra is absent. The optional
+[Tempelhof two-circuit runtime](ptes_1d_tempelhof.md) now reuses this transactional
+trial lifecycle. Only its selected runtime imports the adapter; mixed-model
+execution and all configuration validation remain independent of the extra.
 
 ## Audited versions and state
 

@@ -131,9 +131,15 @@ class TransactionalStorage(Block):
                 "temperatures_k": (
                     self.candidate.state.temperatures + 273.15
                 ).tolist(),
-                "mass_flow_kg_per_s": self.interval_inputs.ports[0].m_dot,
+                "mass_flow_kg_per_s": (
+                    self.interval_inputs.ports[0].m_dot
+                    if self.interval_inputs.ports
+                    else 0.0
+                ),
                 "inlet_temperature_k": (
                     self.interval_inputs.ports[0].T_in + 273.15
+                    if self.interval_inputs.ports
+                    else 273.15
                 ),
             }
         return True, 0.0, None

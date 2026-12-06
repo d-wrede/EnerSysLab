@@ -26,6 +26,38 @@ class TankParameters(Contract):
     ua_w_per_k: NonNegative
 
 
+class StratifiedParameters(Contract):
+    geometry: Literal["cylinder"]
+    volume_m3: Positive
+    height_m: Positive
+    layers: Annotated[int, Field(ge=2)]
+    charge_in_height_m: NonNegative
+    charge_out_height_m: NonNegative
+    discharge_in_height_m: NonNegative
+    discharge_out_height_m: NonNegative
+    loss_model: Literal["constant_ambient"]
+    ua_w_per_k: NonNegative
+    effective_conductivity_w_per_m_k: NonNegative
+    advection_scheme: Literal["upwind"]
+
+    @model_validator(mode="after")
+    def heights(self) -> Self:
+        for name in (
+            "charge_in",
+            "charge_out",
+            "discharge_in",
+            "discharge_out",
+        ):
+            if getattr(self, f"{name}_height_m") > self.height_m:
+                raise ValueError("Storage port height exceeds storage height")
+        if not (
+            self.charge_in_height_m > self.charge_out_height_m
+            and self.discharge_out_height_m > self.discharge_in_height_m
+        ):
+            raise ValueError("Charge/discharge ports must connect top/bottom")
+        return self
+
+
 class FlowParameters(Contract):
     mass_flow_kg_per_s: Positive
 
@@ -110,6 +142,10 @@ class TankState(Contract):
     temperature_k: Positive
 
 
+class StratifiedState(Contract):
+    temperatures_k: list[Positive] = Field(min_length=2)
+
+
 class TankInputs(Contract):
     ambient_temperature_k: Positive
 
@@ -171,6 +207,16 @@ register_model(
 register_model(
     "prescribed_mass_flow",
     ModelDefinition("pump", FlowParameters, (("inlet", "outlet"),)),
+)
+register_model(
+    "stratified_water_1d",
+    ModelDefinition(
+        "thermal_storage",
+        StratifiedParameters,
+        (("charge_in", "charge_out"), ("discharge_in", "discharge_out")),
+        StratifiedState,
+        TankInputs,
+    ),
 )
 register_model(
     "ideal_heat_source",
@@ -376,6 +422,13 @@ class Scenario(Contract):
                     validated = schema.model_validate(values.get(name, {}))
                 except ValueError as exc:
                     raise ValueError(f"{section}.{name}: {exc}") from exc
+                if (
+                    component.model == "stratified_water_1d"
+                    and section == "initial_state"
+                    and len(validated.temperatures_k)
+                    != component.parameters["layers"]
+                ):
+                    raise ValueError("Initial profile must match layer count")
                 if (
                     component.model == "ideal_heat_source"
                     and section == "inputs"
