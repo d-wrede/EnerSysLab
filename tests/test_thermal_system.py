@@ -17,8 +17,12 @@ from enersyslab.weather import WeatherHour
 PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
 
 
-def synthetic_case(tmp_path, source=PROJECT):
+def synthetic_case(tmp_path, source=PROJECT, *, house=False):
     plant = read_yaml(source / "plant.yaml")
+    if not house:
+        plant["components"]["load_pump"]["parameters"].pop(
+            "mixing_bypass", None
+        )
     plant["components"]["ptes"]["parameters"].update(
         volume_m3=1.0, ua_w_per_k=2000.0
     )
@@ -30,6 +34,8 @@ def synthetic_case(tmp_path, source=PROJECT):
     plant["components"]["boiler"]["parameters"][power_key] = power
     (tmp_path / "plant.yaml").write_text(yaml.safe_dump(plant))
     controls = read_yaml(source / "controls.yaml")
+    if not house:
+        controls["controllers"].pop("house", None)
     (tmp_path / "controls.yaml").write_text(yaml.safe_dump(controls))
     with (tmp_path / "weather.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)

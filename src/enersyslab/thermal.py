@@ -1,7 +1,12 @@
-"""Pure zero-capacity circuit reduction around one mixed storage tank."""
+"""Pure zero-capacity circuit reduction around mixed or stratified storage."""
 
-from enersyslab.controllers import boiler_command, solar_command
+from enersyslab.controllers import (
+    boiler_command,
+    house_supply_command,
+    solar_command,
+)
 from enersyslab.models import (
+    boiler_heat_power,
     collector_power,
     delivered_heat,
     heated_outlet,
@@ -92,6 +97,24 @@ def circuit_powers(
     if outlet_temperatures is None:
         outlet_temperatures = (temperature, temperature)
     for path, inlet in zip(paths, outlet_temperatures, strict=True):
+        house = controls.get(path[0])
+        if (
+            path is paths[1]
+            and house is not None
+            and house.model == "house_supply"
+        ):
+            boiler, delivered, stream = house_circuit(
+                plant,
+                path,
+                controls,
+                house,
+                demand,
+                required,
+                inlet,
+                observations,
+            )
+            streams.append(stream)
+            continue
         active = solar_pump_on if path is paths[0] else True
         if path is paths[0] and charge_in_temperature_k is not None:
             name = next(
@@ -144,18 +167,24 @@ def circuit_powers(
                 power = solar
             elif component.model == "biomass_boiler_simple":
                 control = controls[name]
-                boiler = min(
-                    p["nominal_heat_power_w"],
-                    boiler_command(
-                        inlet,
-                        required,
-                        control.maximum_temperature_k,
-                        flow,
-                        cp,
-                    ),
+                enabled = control.enabled and demand > 0 and flow > 0
+                requested = boiler_command(
+                    inlet,
+                    required,
+                    control.maximum_temperature_k,
+                    flow,
+                    cp,
+                    enabled=enabled,
                 )
+                boiler = boiler_heat_power(p, requested, flow)
                 power = boiler
-                observed["heat_power_command"] = boiler
+                observed.update(
+                    supply_setpoint_temperature_k=min(
+                        required, control.maximum_temperature_k
+                    ),
+                    boiler_enable_command=float(enabled),
+                    heat_power_command=requested,
+                )
             elif component.model == "synthetic_heating_demand":
                 delivered = delivered_heat(
                     demand,
@@ -190,3 +219,110 @@ def circuit_powers(
         delivered,
         max(0.0, demand - delivered),
     ), tuple(streams)
+
+
+def house_circuit(
+    plant, path, controls, control, demand, required, hot, observations
+):
+    """Ideal recirculating house assembly with storage injection and bypass.
+
+    Solve its zero-capacity return algebraically, including flow/rating limits.
+    Only the injection flow crosses storage ports; the rest recirculates.
+    """
+    pump, heater, consumer = path
+    cp = plant.media[plant.components[pump].medium].specific_heat_j_per_kg_k
+    reference = plant.components[consumer].parameters["return_temperature_k"]
+    flow, fraction = house_supply_command(
+        demand,
+        required,
+        reference,
+        hot,
+        cp,
+        control.minimum_mass_flow_kg_per_s,
+        control.maximum_mass_flow_kg_per_s,
+    )
+    boiler = delivered = 0.0
+    supply = returned = mixed = reference
+    boiler_control = controls[heater]
+    parameters = plant.components[heater].parameters
+    enabled = boiler_control.enabled and demand > 0 and flow > 0
+    maximum = boiler_control.maximum_temperature_k
+    if flow:
+        capacity = parameters["nominal_heat_power_w"] if enabled else 0.0
+        mixed = min(hot, required) if fraction else reference
+        boiler = boiler_heat_power(
+            parameters,
+            boiler_command(
+                mixed, required, maximum, flow, cp, enabled=enabled
+            ),
+            flow,
+        )
+        supply = mixed + boiler / (flow * cp)
+        delivered = delivered_heat(
+            demand, supply, required, reference, flow, cp
+        )
+        returned = supply - delivered / (flow * cp)
+        if hot <= returned:
+            # With no usable storage heat, boiler power equals load extraction.
+            # Linear emitter derating gives an exact closed-loop solution.
+            conductance = min(demand / (required - reference), flow * cp)
+            supply = max(
+                reference,
+                min(required, maximum, reference + capacity / conductance),
+            )
+            delivered = min(capacity, conductance * (supply - reference))
+            boiler = delivered
+            returned = supply - delivered / (flow * cp)
+            fraction = 0.0
+        else:
+            _, fraction = house_supply_command(
+                demand,
+                required,
+                returned,
+                hot,
+                cp,
+                control.minimum_mass_flow_kg_per_s,
+                control.maximum_mass_flow_kg_per_s,
+            )
+        mixed = fraction * hot + (1 - fraction) * returned
+    storage_flow = flow * fraction
+    if observations is not None:
+        common = dict(
+            mass_flow_kg_per_s=flow,
+            storage_mass_flow_kg_per_s=storage_flow,
+            bypass_mass_flow_kg_per_s=flow - storage_flow,
+            mixing_valve_command=fraction,
+            storage_bypass_command=float(fraction == 0),
+            return_temperature_k=returned,
+        )
+        observations[pump] = dict(
+            common,
+            inlet_temperature_k=returned,
+            outlet_temperature_k=mixed,
+            storage_supply_temperature_k=hot,
+            mass_flow_command=flow,
+            heat_power_w=0.0,
+        )
+        observations[heater] = dict(
+            common,
+            inlet_temperature_k=mixed,
+            outlet_temperature_k=supply,
+            supply_setpoint_temperature_k=min(required, maximum),
+            boiler_enable_command=float(enabled),
+            heat_power_command=boiler_command(
+                mixed, required, maximum, flow, cp, enabled=enabled
+            ),
+            heat_power_w=boiler,
+        )
+        observations[consumer] = dict(
+            common,
+            inlet_temperature_k=supply,
+            outlet_temperature_k=returned,
+            supply_setpoint_temperature_k=required,
+            supply_actual_temperature_k=supply,
+            demand_power_w=demand,
+            delivered_power_w=delivered,
+            unmet_power_w=max(0.0, demand - delivered),
+            heat_power_w=-delivered,
+        )
+    return boiler, delivered, (storage_flow, returned)

@@ -71,6 +71,19 @@ def heated_outlet(temperature_k, heat_power_w, mass_flow_kg_per_s, cp):
     return temperature_k + heat_power_w / (mass_flow_kg_per_s * cp)
 
 
+def boiler_heat_power(parameters, requested_power_w, mass_flow_kg_per_s):
+    """Actual water-side W of an ideal modulating boiler, without lag.
+
+    Zero minimum load and zero thermal capacity are the simple model's
+    assumptions. A future cycling/dynamic model can retain the request/actual
+    interface while owning its minimum-load behavior and thermal state.
+    Efficiency affects fuel use, not the nominal water-side thermal rating.
+    """
+    if mass_flow_kg_per_s <= 0:
+        return 0.0
+    return min(parameters["nominal_heat_power_w"], max(0.0, requested_power_w))
+
+
 def collector_power(parameters, irradiance_w_per_m2, inlet_k, ambient_k):
     """Linear collector efficiency at inlet; no thermal capacity."""
     return parameters["aperture_area_m2"] * max(

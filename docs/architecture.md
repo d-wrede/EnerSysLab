@@ -170,8 +170,8 @@ All required water ports must have exactly one compatible outlet-to-inlet
 connection. Every closed path must have a prescribed flow driver; multiple
 drivers on one path must prescribe equal mass flow. Missing supply/return
 connections, unknown endpoints, duplicate connections, incompatible media and
-invalid scenario references are errors. No implicit branches or junctions are
-supported. These checks cover configuration consistency. The prescribed-flow runtime below
+invalid scenario references are errors. No general implicit branches or junctions are supported. The weather runtime's
+explicit `mixing_bypass` pump assembly below is a reduced hydraulic subcircuit. These checks cover configuration consistency. The prescribed-flow runtime below
 implements physics, integration and conservation checks for these four models;
 the weather-driven extension below adds local controllers; hydraulic solving remains future work.
 
@@ -387,6 +387,29 @@ modulates to the heating-curve supply requirement with a thermal rating limit.
 The synthetic emitter derates delivery below required supply and caps extraction
 by available flow enthalpy above reference return, reporting unmet heat explicitly.
 
+`boiler_supply` is an independent local controller with
+`maximum_temperature_k` (or `maximum_temperature_deg_c` in schema 0.2) and
+`enabled: true` by default. Its pure transition receives inlet temperature,
+required supply temperature, actual house flow, cp and enable. The request is
+`max(0, m_dot*cp*(min(T_required, T_max)-T_in))`; disabled or zero flow requests
+zero heat. The physical `biomass_boiler_simple` separately clamps this request
+to `[0, nominal_heat_power_w]`. The rating is useful water-side thermal power;
+efficiency must not multiply it again. Native boiler observations expose capped
+`supply_setpoint_temperature_k`, `boiler_enable_command`, requested
+`heat_power_command` [W] and actual `heat_power_w` [W], alongside actual inlet,
+outlet and flow. An enabled boiler may request zero when storage is hot enough.
+At 670 kW demand with cold storage and a 500 kW boiler, delivered heat is
+500 kW and unmet heat is 170 kW; required supply is not falsely enforced.
+
+The simple boiler assumes continuous modulation down to zero and instantaneous
+response. Minimum-load cycling and thermal inertia remain optional future model
+capabilities behind the separate request/actual interface, not active configuration
+knobs. A dynamic model must put its thermal state under the numerical runtime's
+accepted/rejected-step lifecycle; a positive minimum output must include cycling
+or an explicit heat sink rather than silently overheat the house or PTES.
+Deliberate boiler charging of PTES will require an explicit supervisor mode and
+charging path; changing the house supply setpoint alone does not enable it.
+
 `solar_pump_hysteresis` optionally owns the sole prescribed charge-circuit pump.
 Its separate configuration declares `sample_period_s`, `on_power_kw` and
 `off_power_kw` (0 <= off < on); the control transition receives watts internally.
@@ -403,6 +426,54 @@ right-continuous pump command and effective flow; a separate switch CSV records
 exact scheduled transition times and potential useful power. Omitting this
 controller retains the fixed-pump comparison mode. See the
 [timing, assumptions and reproducible 1D pump comparison](solar_pump_hysteresis.md).
+
+`prescribed_mass_flow.parameters.mixing_bypass: true` declares an ideal
+house assembly at the discharge pump: storage injection joins recirculated
+consumer return upstream of the boiler; the consumer return splits into equal
+storage-return/injection mass flow and recirculation. External YAML connections
+retain the storage → pump assembly → boiler → load → storage path. This compound
+assembly is supported only in that order. Its nominal `mass_flow_kg_per_s` is the
+pump design ceiling. The optional `house_supply` local controller owns the pump
+and the assembly's internal mixing/bypass valves as one actuator, and declares
+`minimum_mass_flow_kg_per_s` and `maximum_mass_flow_kg_per_s` (0 ≤ min ≤ max ≤
+nominal). With no house controller the valves remain fully open to storage and
+the legacy fixed-flow comparison is retained. Tempelhof's main controls enable
+the assembly; `controls_ptes_comparison.yaml` retains the earlier comparison.
+
+The pure, memoryless house controller sizes circulation as
+`m = clamp(demand / (cp * (heating_curve_supply - design_return)), min, max)`;
+zero demand stops it even with a nonzero minimum flow. The same controller uses
+the actual return observation for the storage mixing fraction
+`f = clamp((required_supply - actual_return)/(storage_outlet - actual_return), 0, 1)`;
+storage at or below actual return commands full bypass. The hydraulic reduction
+solves actual return and emitter delivery algebraically, including minimum-flow
+recirculation, maximum-flow shortage, boiler rating and boiler supply limit.
+The boiler controller remains independent. Boiler-only recirculation satisfies
+`Q_boiler = Q_delivered`; unavailable storage has zero discharge flow, preventing
+unintended charging. Hot storage is mixed down to the heating curve before the
+boiler. Intermediate storage temperatures can contribute alongside the boiler.
+
+At every evaluation, `m_house = m_storage + m_recirculation`,
+`m_house*T_mixed = m_storage*T_storage + m_recirculation*T_return`, and
+`Q_delivered = Q_boiler + m_storage*cp*(T_storage-T_return)`.
+Only `(m_storage, T_return)` is passed to the tank/1D adapter. The consumer exports
+requested, delivered and unmet W separately; their existing energy channels
+remain independently integrated by PathSim. Component observations also export
+actual/setpoint supply, return, storage and recirculation mass flows, and valve
+commands. The pump assembly's inlet is recirculation return and its outlet is the
+mixed boiler inlet; `heat_power_w=0` denotes no generated pump heat, while its
+additional storage stream supplies the mixing enthalpy. Temperature observations
+at zero flow are reference values, not transported heat. No pressure losses,
+pump electricity, valve dynamics, pipe capacity or real-site calibration are
+represented. The design return is the emitter's lower reference, not a second
+imposed temperature boundary; minimum flow can raise actual return above it.
+
+Synthetic acceptance tests check 30 kW at 45/35 °C: house flow is 0.718 kg/s
+(instead of 8 kg/s), and at 90 °C storage injection is 0.130 kg/s. Balance tests
+cover hot/intermediate/cold storage, zero demand, pump limits, boiler limits and
+unmet load (power residual tolerance 1e-7 W). Mixed and optional 1D YAML runs
+verify integrated energy closure and deterministic restart with the new controls;
+accepted-step and held-interval observation semantics remain unchanged.
 
 `enersyslab prepare-solar` performs approximate NOAA midpoint solar geometry and
 isotropic sky/ground transposition **offline**. B remains direct horizontal,

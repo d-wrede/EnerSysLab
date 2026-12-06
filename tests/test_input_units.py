@@ -39,7 +39,15 @@ def test_tempelhof_canonical_equivalence(name, schema):
     unchanged = deepcopy(raw)
     new = schema.model_validate(raw)
     assert raw == unchanged
-    assert new.model_dump(by_alias=True) == old.model_dump(by_alias=True)
+    # Application defaults evolved after the units migration.
+    comparison = new.model_copy(deep=True)
+    if name in ("plant.yaml", "plant_stratified.yaml"):
+        comparison.components["load_pump"].parameters["mixing_bypass"] = False
+    if name == "controls.yaml":
+        comparison.controllers.pop("house")
+    assert comparison.model_dump(by_alias=True) == old.model_dump(
+        by_alias=True
+    )
     # Runtime builders and CLI overrides revalidate serialized configurations.
     assert schema.model_validate(new.model_dump(by_alias=True)) == new
     assert new.schema_version == "0.1"
@@ -159,9 +167,11 @@ def test_legacy_and_migrated_runs_and_manifest(tmp_path, stratified):
     for source in (LEGACY, PROJECT):
         path = synthetic_case(tmp_path, source=source)
         if stratified:
-            (tmp_path / "plant.yaml").write_text(
-                yaml.safe_dump(read_yaml(source / "plant_stratified.yaml"))
+            raw = read_yaml(source / "plant_stratified.yaml")
+            raw["components"]["load_pump"]["parameters"].pop(
+                "mixing_bypass", None
             )
+            (tmp_path / "plant.yaml").write_text(yaml.safe_dump(raw))
             scenario = read_yaml(source / "scenarios/try_stratified.yaml")
             scenario.update(
                 plant="plant.yaml",

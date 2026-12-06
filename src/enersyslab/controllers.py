@@ -28,8 +28,40 @@ def solar_command(temperature_k, maximum_temperature_k, proportional_band_k):
     )
 
 
-def boiler_command(inlet_k, required_k, maximum_k, flow_kg_per_s, cp):
-    """Requested thermal W to reach the capped local supply setpoint."""
+def boiler_command(
+    inlet_k, required_k, maximum_k, flow_kg_per_s, cp, *, enabled=True
+):
+    """Requested thermal W from supply setpoint, inlet and measured flow.
+
+    Enable belongs to the supervisor; the physical heater applies its rating.
+    This memoryless controller is independent of the house pump/mixing control.
+    """
+    if not enabled or flow_kg_per_s <= 0:
+        return 0.0
     return max(
         0.0, (min(required_k, maximum_k) - inlet_k) * flow_kg_per_s * cp
     )
+
+
+def house_supply_command(
+    demand_w, required_k, return_k, storage_k, cp, minimum_flow, maximum_flow
+):
+    """Memoryless pump and ideal mixing-valve commands in SI units.
+
+    Return is observed, or uses the design reference for pump sizing.
+    The valve admits storage water only when it can heat the return.
+    """
+    flow = (
+        min(
+            maximum_flow,
+            max(minimum_flow, demand_w / (cp * (required_k - return_k))),
+        )
+        if demand_w > 0 and required_k > return_k
+        else 0.0
+    )
+    fraction = (
+        min(1.0, max(0.0, (required_k - return_k) / (storage_k - return_k)))
+        if storage_k > return_k and flow
+        else 0.0
+    )
+    return flow, fraction

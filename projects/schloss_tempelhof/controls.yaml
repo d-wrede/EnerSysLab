@@ -17,4 +17,10 @@ controllers:
   biomass:
     model: boiler_supply
     actuator: boiler
+    enabled: true
     maximum_temperature_deg_c: 80.0
+  house:
+    model: house_supply
+    actuator: load_pump
+    minimum_mass_flow_kg_per_s: 0.1
+    maximum_mass_flow_kg_per_s: 8.0

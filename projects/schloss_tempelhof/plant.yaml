@@ -32,6 +32,7 @@ components:
     medium: water
     parameters:
       mass_flow_kg_per_s: 8.0
+      mixing_bypass: true
   boiler:
     kind: heat_generator
     model: biomass_boiler_simple

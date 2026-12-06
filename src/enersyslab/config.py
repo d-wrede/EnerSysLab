@@ -166,6 +166,7 @@ class StratifiedParameters(Contract):
 
 class FlowParameters(Contract):
     mass_flow_kg_per_s: Positive
+    mixing_bypass: bool = False
 
 
 class SourceParameters(Contract):
@@ -205,10 +206,17 @@ class DemandParameters(Contract):
 
 
 class LocalController(Contract):
-    model: Literal["solar_proportional", "boiler_supply"]
+    model: Literal["solar_proportional"]
     actuator: Identifier
     maximum_temperature_k: Positive
     proportional_band_k: Positive = 2.0
+
+
+class BoilerSupplyController(Contract):
+    model: Literal["boiler_supply"]
+    actuator: Identifier
+    maximum_temperature_k: Positive
+    enabled: bool = True
 
 
 class SolarPumpController(Contract):
@@ -234,11 +242,28 @@ class SolarPumpController(Contract):
         return self
 
 
+class HouseSupplyController(Contract):
+    model: Literal["house_supply"]
+    actuator: Identifier
+    minimum_mass_flow_kg_per_s: NonNegative
+    maximum_mass_flow_kg_per_s: Positive
+
+    @model_validator(mode="after")
+    def limits(self) -> Self:
+        if self.minimum_mass_flow_kg_per_s > self.maximum_mass_flow_kg_per_s:
+            raise ValueError("House minimum flow exceeds maximum")
+        return self
+
+
 class Controls(VersionedContract):
     controllers: dict[
         Identifier,
         Annotated[
-            LocalController | SolarPumpController, Field(discriminator="model")
+            LocalController
+            | BoilerSupplyController
+            | SolarPumpController
+            | HouseSupplyController,
+            Field(discriminator="model"),
         ],
     ] = Field(min_length=1)
 
@@ -253,6 +278,7 @@ class Controls(VersionedContract):
                 "solar_proportional": "simple_collector",
                 "boiler_supply": "biomass_boiler_simple",
                 "solar_pump_hysteresis": "prescribed_mass_flow",
+                "house_supply": "prescribed_mass_flow",
             }[control.model]
             if component is None or component.model != expected:
                 raise ValueError("Controller actuator/model mismatch")
@@ -279,7 +305,40 @@ class Controls(VersionedContract):
                 raise ValueError(
                     "Solar pump controller must own the sole charge driver"
                 )
-        if owners - pump_owners != required:
+        house = [
+            c for c in self.controllers.values() if c.model == "house_supply"
+        ]
+        if house:
+            from enersyslab.thermal import circuit_paths
+
+            _, paths, _ = circuit_paths(plant)
+            if (
+                len(house) != 1
+                or [plant.components[n].model for n in paths[1]]
+                != [
+                    "prescribed_mass_flow",
+                    "biomass_boiler_simple",
+                    "synthetic_heating_demand",
+                ]
+                or house[0].actuator != paths[1][0]
+            ):
+                raise ValueError(
+                    "House supply requires pump, boiler, load in order"
+                )
+            if not plant.components[house[0].actuator].parameters[
+                "mixing_bypass"
+            ]:
+                raise ValueError(
+                    "House supply requires a physical mixing/bypass assembly"
+                )
+            nominal = plant.components[house[0].actuator].parameters[
+                "mass_flow_kg_per_s"
+            ]
+            if house[0].maximum_mass_flow_kg_per_s > nominal:
+                raise ValueError(
+                    "House maximum flow exceeds pump nominal flow"
+                )
+        if owners - pump_owners - {c.actuator for c in house} != required:
             raise ValueError(
                 "Every solar/boiler actuator needs one controller"
             )
