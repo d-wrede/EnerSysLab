@@ -251,9 +251,28 @@ and lock hashes. All four annual runs used identical controls hash
 and lock hash `fa4ea2d8042e33da435324696e1f8b0a0b17560d1ae21c9123c2938dc7d1e83d`.
 Their agreement was checked after concurrent workspace edits began.
 
-The optional suite passed **57 tests**, Ruff lint and format checks passed,
-and the synthetic thermal-loop YAML validated and simulated successfully.
-The numbers above describe the fixed-flow schema-0.1 comparison with the recorded
-hashes, not a sampled pump-hysteresis experiment. Both comparison scenarios
-explicitly select `controls_ptes_comparison.yaml` to preserve this experiment
-independently of subsequent changes to the main project scenario.
+The initial optional suite passed **57 tests**, Ruff lint and format checks
+passed, and the synthetic thermal-loop YAML validated and simulated successfully.
+The annual numbers above describe the fixed-flow comparison with the recorded
+hashes, not a sampled pump-hysteresis experiment. After concurrent schema,
+controller and reporting changes, all six three-day runs were repeated through
+the integrated CLI: every energy-balance dictionary is exactly identical to its
+original run. The parallel working tree used schema 0.2 display units, normalized
+to the same canonical SI configuration.
+
+The comparison explicitly selects `controls_ptes_comparison.yaml` for both
+`try_mixed_comparison.yaml` and `try_stratified.yaml`. This preserves the
+fixed-flow experiment alongside the parallel migration of the main project
+scenario to schema 0.2 and sampled solar-pump hysteresis. The integrated working
+tree also accepted schema 0.1 SI inputs. The comparison used the same pump
+strategy for both storage models.
+
+Verification of the integrated working tree on 2026-12-06: **99 passed** with `tes-1d`;
+**85 passed, 10 skipped** in an independently copied environment with the extra
+removed. Ruff lint and format checks pass. The synthetic thermal-loop YAML
+validates and simulates with its balance passing. Without the extra, stratified
+YAML validation still succeeds and stratified execution fails with the explicit
+extra-installation hint; the mixed comparison executes successfully. Canonical
+plant, initial state, inputs, solver, weather and normalized comparison controls
+were checked equal to those used in the annual runs. The local native CSV hashes
+and all per-run manifests remain available with the annual comparison artifact.
