@@ -1,5 +1,6 @@
 """Two circuits using the probe's transactional PathSim lifecycle."""
 
+import copy
 import hashlib
 import pickle
 
@@ -37,8 +38,9 @@ class TwoCircuitStorage(TransactionalStorage):
     """Publish layer observations separately from interval outlet means.
 
     ``boundary(time, top, outlets)`` returns (powers, streams, POA). It is
-    evaluated once in buffer, from committed layers, and held through a trial.
-    No circuit or external state is committed by stage evaluation.
+    evaluated at the committed time/top, with iterated interval-mean outlets.
+    Each external solve starts from private copies of committed state. Only
+    successful PathSim sampling commits the converged coupled candidate.
     """
 
     def __init__(self, parameters, water, initial, ambient, boundary):
@@ -115,13 +117,15 @@ class TwoCircuitStorage(TransactionalStorage):
     def buffer(self, dt):
         Block.buffer(self, dt)
         self.candidate = self.trial_model = None
-        outlets = self.port_temperatures(self.committed)
+        self.interval_inputs = self.interval_data = None
+
+    def evaluate_interval(self, outlets, dt):
+        """Evaluate one coupled residual without changing committed state."""
         powers, streams, poa = self.boundary(
             self.committed.time, self.committed.T_top + 273.15, outlets
         )
-        self.interval_data = powers, streams, poa, outlets
         p = self.parameters
-        self.interval_inputs = StorageInputs.two_port(
+        inputs = StorageInputs.two_port(
             m_dot_charge=streams[0][0],
             T_charge_in=streams[0][1] - 273.15,
             m_dot_discharge=streams[1][0],
@@ -133,6 +137,64 @@ class TwoCircuitStorage(TransactionalStorage):
             z_discharge_out=p["discharge_out_height_m"],
             T_ambient=self.ambient - 273.15,
         )
+        model = copy.deepcopy(self.model)
+        result = model.step(self.committed.copy(), dt, inputs)
+        by_label = {
+            port.label: value + 273.15
+            for port, value in zip(
+                inputs.ports, result.port_temperatures, strict=True
+            )
+        }
+        means = np.array(
+            [
+                by_label.get(name, initial)
+                for name, initial in zip(
+                    ("charge_out", "discharge_out"),
+                    self.port_temperatures(self.committed),
+                    strict=True,
+                )
+            ]
+        )
+        return means - outlets, (model, result, inputs, powers, streams, poa)
+
+    def step(self, t, dt):
+        if self.candidate is not None:
+            return True, 0.0, None
+        self.calls += 1
+        outlets = np.array(self.port_temperatures(self.committed))
+        # Two-variable damped Newton solve. Plain fixed-point iteration can be
+        # arbitrarily slow for shared headers with almost equal circuit flows.
+        for _ in range(40):
+            residual, trial = self.evaluate_interval(outlets, dt)
+            error = np.linalg.norm(residual, ord=np.inf)
+            if np.isfinite(error) and error <= 1e-10:
+                model, result, inputs, powers, streams, poa = trial
+                self.trial_model, self.candidate = model, result
+                self.interval_inputs = inputs
+                self.interval_data = powers, streams, poa, tuple(outlets)
+                return True, 0.0, None
+            if not np.isfinite(error):
+                break
+            jacobian = np.empty((2, 2))
+            for i in range(2):
+                shifted = outlets.copy()
+                shifted[i] += 1e-4
+                difference, _ = self.evaluate_interval(shifted, dt)
+                jacobian[:, i] = (difference - residual) / 1e-4
+            try:
+                correction = np.linalg.solve(jacobian, -residual)
+            except np.linalg.LinAlgError:
+                break
+            for damping in (1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125):
+                proposed = outlets + damping * correction
+                difference, _ = self.evaluate_interval(proposed, dt)
+                if np.linalg.norm(difference, ord=np.inf) < error:
+                    outlets = proposed
+                    break
+            else:
+                break
+        self.revert()
+        raise ValueError("TES-1D circuit coupling did not converge")
 
     def trial_values(self):
         out = self.candidate
@@ -146,16 +208,17 @@ class TwoCircuitStorage(TransactionalStorage):
                 self.interval_inputs.ports, out.port_temperatures, strict=True
             )
         }
-        flow, mismatch = [], []
+        flow = []
         for i, name in enumerate(("charge_out", "discharge_out")):
             mean = by_label.get(name, outlets[i])
             means.append(mean)
             mass, inlet = streams[i]
             cp = self.water.specific_heat_j_per_kg_k
             flow.append(mass * cp * (inlet - mean))
-            # Positive: storage gains more than the connected circuit supplies.
-            mismatch.append(mass * cp * (outlets[i] - mean))
         solar, boiler, demand, delivered, unmet = powers
+        # Compare actual independently calculated port/circuit powers. This
+        # also detects a broken boundary contract, beyond temperature closure.
+        mismatch = [flow[0] - solar, flow[1] - boiler + delivered]
         rates = np.array(
             [
                 solar,

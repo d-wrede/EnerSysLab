@@ -222,7 +222,18 @@ def test_running_pump_stops_as_temperature_taper_removes_useful_heat(
     assert runtime.pump.switches[1][3] <= 5000
     _, data = runtime.scope.read()
     top = "top_temperature_k" if stratified else "temperature_k"
-    assert np.max(data[runtime.channels.index(top)]) <= 363.15 + 1e-6
+    temperatures = data[runtime.channels.index(top)]
+    if stratified:
+        # The taper is held from the interval start, so a coarse external
+        # step can overshoot. Once observed, the limit prevents more heat;
+        # it is not an implicit endpoint thermostat for the stratified path.
+        solar = data[runtime.channels.index("solar_energy_j")]
+        above_limit = temperatures[:-1] >= 363.15
+        assert np.any(above_limit)
+        np.testing.assert_allclose(np.diff(solar)[above_limit], 0, atol=1e-6)
+    else:
+        assert np.max(temperatures) <= 363.15 + 1e-6
+    assert runtime.export(tmp_path / "taper")["ptes"]["within_tolerance"]
     assert not runtime.pump.on
 
 

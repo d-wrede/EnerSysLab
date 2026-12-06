@@ -449,14 +449,17 @@ value per layer. Its initial 60 °C and total UA match the mixed baseline.
 Configuration validation does not import TES-1D; execution imports the optional
 adapter lazily and reports the missing `tes-1d` extra explicitly.
 
-PathSim's dynamic buffer/step/revert/sample lifecycle calls the external solver
-once per attempted interval on private model/state copies. Both prescribed-flow
-circuits and their controller observations are held from the committed start.
-Solar uses the lower withdrawal-port layer for collector performance and the top
-layer for curtailment; the consumer/boiler circuit starts at its upper
-withdrawal-port layer. Subsequent intervals use the new committed port-layer
-observations. The two TES interval-mean outlet temperatures are separate output
-signals and never substituted for those instantaneous layer observations.
+PathSim's dynamic buffer/step/revert/sample lifecycle solves each attempted
+interval transactionally. A damped two-variable Newton iteration matches the
+circuit withdrawal temperatures to TES-1D's interval-mean outlet temperatures,
+including internal substeps and shared-cell header mixing. Each residual
+calculation advances private copies of the same committed model/state over the
+whole attempted dt. Weather, sampled pump commands and the top-layer observation
+for solar curtailment stay at the committed interval start; memoryless collector,
+boiler and consumer calculations use the iterated outlet means. Instantaneous
+port-layer observations remain separate signals and serve as the initial guess.
+Only successful sampling commits the converged candidate and energy integrals;
+rejection discards all pending data. Failure to converge is a simulation error.
 PathSim schedules hourly irradiance boundaries and owns interval acceptance;
 TES-1D owns only internal stability substeps. No external LTE estimate is claimed.
 
@@ -465,8 +468,10 @@ interval-mean outlets, stored energy, TES port flow/loss integrals, held circuit
 energy integrals, and signed plus accumulated absolute interface discrepancies
 for each circuit. Storage conservation uses TES interval means, separately from
 `delta_E-E_solar-E_boiler+E_delivered+E_loss`. The latter equals storage residual
-plus both signed interface discrepancies. Numerical conservation and engineering
-interface/refinement tolerances are distinct. See
+plus both signed interface discrepancies. Storage, demand, total-system and
+accumulated absolute interface residuals must all pass the numerical tolerance `1e-3 J + 1e-8 * energy_scale`.
+`within_tolerance` combines these mandatory gates and a failure makes the CLI
+return status 1. Temporal refinement remains a separate accuracy check. See
 [the explicit timing, equations, tolerances and run evidence](ptes_1d_tempelhof.md).
 `python scripts/compare_ptes.py` writes reproducible YAML/CLI runs and evaluates
 300/150/75 s refinement; annual comparisons use the same path. This adds neither

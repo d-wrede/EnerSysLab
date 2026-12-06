@@ -100,7 +100,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(balances, indent=2))
             return (
                 0
-                if all(item["within_tolerance"] for item in balances.values())
+                if all(
+                    item["within_tolerance"]
+                    and item.get("interface_within_tolerance", True)
+                    and item.get("system_within_tolerance", True)
+                    for item in balances.values()
+                )
                 else 1
             )
     except (OSError, ValueError, yaml.YAMLError) as exc:

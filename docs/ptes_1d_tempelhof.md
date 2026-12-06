@@ -70,33 +70,32 @@ Kelvin value per layer. Initial profile is scenario state, not plant design.
 ## Coupling and observations
 
 PathSim 0.32.1 owns attempted dt, events, rejection and acceptance. The adapter
-inherits the transactional trial advance from the
+uses the transactional lifecycle from the
 [original probe](tes_1d_probe.md), using the pinned TES-1D 2.1.0 MIT source from
-`uv.lock`. Before each trial it evaluates both circuits once at the committed
-start time, using:
+`uv.lock`. Within each attempted interval, a damped Newton solve matches both
+circuit withdrawal temperatures to TES-1D's calculated interval-mean outlet
+temperatures. Its two residuals are `T_out_mean - T_circuit_in` [K]. Finite
+differences use 1e-4 K increments; convergence requires a maximum residual of
+1e-10 K, with at most 40 iterations and backtracking down to 1/32 of the Newton
+correction. Nonconvergence produces an error status rather than accepting an
+inconsistent candidate.
 
-- **Solar collector inlet:** instantaneous layer temperature at `charge_out`
-  (lower withdrawal port).
-- **Boiler/consumer circuit inlet:** instantaneous layer temperature at
-  `discharge_out` (upper withdrawal port). Boiler and consumers then act in the
-  configured series order.
-- **Solar curtailment:** instantaneous **top layer** temperature, independent
-  of the lower collector inlet and of all outlet interval means.
+Each residual evaluation recalculates the memoryless circuit powers and return
+temperatures and advances a fresh copy of the committed external model/state
+through the entire attempted dt. Shared upper and lower connection cells retain
+the external model's header-mixing semantics. No port is relocated and no stored
+energy or circuit heat is corrected after the solve.
 
-Mass flows, resulting inlet temperatures, weather-dependent powers, demand and
-ambient temperature for the circuits are held throughout the attempted interval.
-The constant storage surroundings are held as well. TES-1D advances the entire
-attempted dt with its own stability substeps. Every trial copies the committed
-model and state; only PathSim's successful `sample` commits them and all energy
-integrals. Rejection discards the candidate, including solver caches. Reset
-recreates layers, model internals, energy integrals, held radiation and events.
-
-At the next interval start, circuits again see the **new instantaneous port
-layer temperatures**, not the previous interval means. There is one accepted
-coupling interval of feedback delay within each held-input advance. Endpoint
-publication for the recorder does not create RK stage feedback. The dummy
-PathSim engine marks the block dynamic; it provides no TES error estimate.
-PathSim LTE alone therefore cannot establish coupling accuracy.
+Weather and discrete pump commands are held from the committed interval start.
+Solar curtailment observes the committed top layer; collector performance and
+the boiler/consumer circuit use the iterated outlet means. This held taper
+can overshoot its temperature threshold during a coarse interval; it is not
+an endpoint thermostat. Conservation does not establish controller accuracy. The final evaluated
+circuits supply the accepted component observations and energy integrals. Only
+PathSim's successful `sample` commits the candidate. Rejection discards pending
+model/state/input data, and reset restores the original state deterministically.
+TES-1D still owns internal stability substeps. The dummy PathSim engine provides
+no TES error estimate, so temporal refinement remains necessary for accuracy.
 
 CSV separates `top_temperature_k`, `charge_port_temperature_k`,
 `discharge_port_temperature_k`, and `charge_outlet_mean_temperature_k` /
@@ -126,9 +125,8 @@ R_storage = E_stored(final) - E_stored(initial) - sum(E_port,i) + E_loss
 
 E_circuit,charge = E_solar
 E_circuit,discharge = E_boiler - E_delivered
-D_i += dt * m_i * cp * (T_out_start,i - T_out_mean,i)
-    = E_port,i - E_circuit,i
-A_i += abs(dt * m_i * cp * (T_out_start,i - T_out_mean,i))
+D_i += E_port_interval,i - E_circuit_interval,i
+A_i += abs(E_port_interval,i - E_circuit_interval,i)
 R_system = delta_E - E_solar - E_boiler + E_delivered + E_loss
          = R_storage + D_charge + D_discharge
 ```
@@ -141,12 +139,13 @@ at 0 °C. Demand separately checks `E_requested-E_delivered-E_unmet`.
 
 The numerical conservation gate remains `1e-3 J + 1e-8 * scale`, where scale is
 the largest absolute storage change, solar, boiler, delivered or loss energy.
-`within_tolerance` reports storage and demand conservation. The separate
-engineering interface gate (`interface_within_tolerance`) is:
-
-```text
-A_charge + A_discharge <= 1 kWh + 0.5% * integral(|Q_solar|+|Q_boiler|+|Q_delivered|) dt
-```
+`within_tolerance` requires storage, demand, total-system and interface
+conservation. `system_within_tolerance` checks `abs(R_system)` and
+`interface_within_tolerance` checks `A_charge + A_discharge`, both against the
+same numerical tolerance. Accumulated absolute errors prevent cancellation
+between circuits or intervals. The former 1 kWh + 0.5% engineering allowance no
+longer determines coupling success. The CLI returns status 1 if any mandatory
+gate fails, even when the internal storage balance closes.
 
 Refinement acceptance relative to the finest interval requires **all** maximum
 port/mean temperature differences <= **0.25 K**, and each solar, boiler, unmet,
@@ -154,18 +153,21 @@ delivered, loss and stored-change energy difference <= **0.01 MWh + 0.5%** of
 the finest run's absolute energy. These are explicit exploratory engineering
 tolerances for this comparison, not measurement uncertainty or universal model
 accuracy. They intentionally distinguish small unmet-heat totals from large
-annual throughput. Each numerical and engineering gate must be inspected;
-`simulate`'s ordinary conservation status alone is not a refinement certificate.
+annual throughput. The mandatory conservation gates and these separate refinement criteria must
+both pass before interpreting a comparison as temporally resolved.
 
 ## Synthetic acceptance evidence
 
 `tests/test_tes_1d_coupled.py` covers charge-only, discharge-only and simultaneous
-operation from `[70, 60, 50, 40] °C`, including internal stability substeps and
-coincident-port header mixing. A fresh external model independently replays the
-accepted intervals: layers agree within 1e-10 K and energies within 1e-6 J.
-Every prefix closes the storage balance within 1e-6 J. Circuit discrepancies
-are independently checked against TES port energy minus circuit energy.
-The simultaneous case explicitly requires a nonzero discrepancy.
+operation from `[70, 60, 50, 40] °C`, including internal stability substeps,
+shared upper/lower cells, equal opposing flows, and circuit returns that depend
+on solved outlet temperatures. At 2 / 1 / 0.5 s, a fresh external model replays
+every accepted interval: layers agree within 1e-10 K and storage, circuit and
+total-system energies close within 1e-6 J. Tests verify that the solved header
+outlets differ from instantaneous layer observations. Deliberately corrupted
+circuit powers fail export and CLI success, including opposite errors which
+cancel in the signed system balance. An unsolvable lossless equal-flow loop
+fails without changing committed state.
 
 The full YAML/weather/feedback path starts with a 5000 s attempt and produces
 real PathSim event rejections at hourly discontinuities. Fingerprints of the
@@ -176,7 +178,12 @@ hourly synthetic radiation sequence 0 / 800 / 100 W/m² integrates to exactly
 the switch. Both standalone and full coupled reset runs are array-identical.
 The original probe continues to test genuine adaptive LTE rejections separately.
 
-## Tempelhof comparison results
+## Historical Tempelhof comparison results (before conservative coupling)
+
+The numbers below record the previous coupling implementation and are not
+acceptance evidence for the current solver. In particular, the later shared-cell
+review exposed errors that the earlier success status did not reject. Annual
+runs have not been repeated for the conservative coupling change.
 
 All comparisons below start with the same uniform 60 °C profile.
 
@@ -299,7 +306,7 @@ hydraulic pressure calculation. Earlier run manifests retain their original
 
 ### Findings requiring model/control work
 
-1. **The connected system does not conserve energy.** `TwoCircuitStorage.buffer`
+1. **Historical coupling defect; resolved by the conservative interval solve above.** `TwoCircuitStorage.buffer`
    calls the circuits with the committed withdrawal-layer temperatures. TES-1D
    instead returns outlet temperatures that include same-cell inlet/outlet
    mixing. `trial_values` records the resulting discrepancy but does not feed
@@ -346,7 +353,7 @@ hydraulic pressure calculation. Earlier run manifests retain their original
    `required_supply_temperature_k` is used for boiler control and emitter
    derating, not as a mixing-valve setpoint. Model a consumer-side mixing path
    or explicitly adopt direct high-temperature network operation.
-6. **Current CLI success is not a system-balance certificate.** `simulate`
+6. **Historical CLI success defect; resolved by the mandatory gates above.** `simulate`
    returns success based on `within_tolerance` alone; it ignores
    `interface_within_tolerance`. The short YAML run at
    `results/ptes-plausibility-review/synthetic-sunny/run` reproduces this
@@ -383,7 +390,7 @@ hydraulic pressure calculation. Earlier run manifests retain their original
   delay are absent. They cannot be estimated from the prescribed mass flows.
 
 The model is therefore not ready for a physically meaningful annual energy
-assessment. The immediate implementation priorities are conservative coupling,
-demand-based supply flow with temperature mixing, and temperature-compatible
-solar charging. These findings are an audit of the current equations and
+assessment. Conservative coupling is now implemented and verified synthetically. Remaining
+implementation priorities include demand-based supply flow with temperature
+mixing and temperature-compatible solar charging. These findings are an audit of the current equations and
 configuration, not calibrated design recommendations for the real installation.

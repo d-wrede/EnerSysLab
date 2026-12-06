@@ -22,8 +22,14 @@ from tests.test_thermal_system import synthetic_case  # noqa: E402
 PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
 
 
-@pytest.mark.parametrize("charge,discharge", [(0.5, 0), (0, 0.3), (0.5, 0.3)])
-def test_held_streams_match_independent_external_replay(charge, discharge):
+@pytest.mark.parametrize("feedback", [False, True])
+@pytest.mark.parametrize("dt", [2.0, 1.0, 0.5])
+@pytest.mark.parametrize(
+    "charge,discharge", [(0.5, 0), (0, 0.3), (0.5, 0.3), (0.5, 0.5)]
+)
+def test_coupled_streams_match_independent_external_replay(
+    charge, discharge, dt, feedback
+):
     p = read_yaml(PROJECT / "plant_stratified.yaml")["components"]["ptes"][
         "parameters"
     ]
@@ -40,13 +46,32 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
     water = Water(density_kg_per_m3=1000.0, specific_heat_j_per_kg_k=4180.0)
     observed = []
 
+    def circuit(outlets):
+        if feedback:
+            # Zero-capacity source and a consumer whose extraction depends
+            # on available supply temperature, both fed by current means.
+            solar = 500.0 if charge else 0.0
+            delivered = discharge * 4180 * max(outlets[1] - 303.15, 0) * 0.2
+            hot = (
+                outlets[0] + solar / (charge * 4180) if charge else outlets[0]
+            )
+            cold = (
+                outlets[1] - delivered / (discharge * 4180)
+                if discharge
+                else outlets[1]
+            )
+        else:
+            hot, cold = 353.15, 303.15
+            solar = charge * 4180 * (hot - outlets[0])
+            delivered = discharge * 4180 * (outlets[1] - cold)
+        return solar, delivered, hot, cold
+
     def boundary(time, top, outlets):
-        observed.append((time, top, outlets))
-        s = charge * 4180 * (353.15 - outlets[0])
-        delivered = discharge * 4180 * (outlets[1] - 303.15)
+        observed.append((time, top, tuple(outlets)))
+        solar, delivered, hot, cold = circuit(outlets)
         return (
-            (s, 0, delivered, delivered, 0),
-            ((charge, 353.15), (discharge, 303.15)),
+            (solar, 0, delivered, delivered, 0),
+            ((charge, hot), (discharge, cold)),
             100.0,
         )
 
@@ -64,8 +89,8 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
             for i in range(len(storage.channels))
         ],
         Solver=RKBS32,
-        dt=2.0,
-        dt_max=2.0,
+        dt=dt,
+        dt_max=dt,
         log=False,
     )
     simulation.run(4.0)
@@ -76,11 +101,13 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
         prior = state.copy()
         from thermal_energy_storage_model import StorageInputs
 
+        used = [row for row in observed if row[0] == times[column - 1]][-1]
+        _, _, hot, cold = circuit(used[2])
         inputs = StorageInputs.two_port(
             m_dot_charge=charge,
-            T_charge_in=80.0,
+            T_charge_in=hot - 273.15,
             m_dot_discharge=discharge,
-            T_discharge_in=30.0,
+            T_discharge_in=cold - 273.15,
             height=0.2,
             T_ambient=20.0,
         )
@@ -89,12 +116,9 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
         np.testing.assert_allclose(
             data[-4:, column], state.temperatures + 273.15, rtol=0, atol=1e-10
         )
-        assert observed[column - 1][0] == times[column - 1]
-        assert observed[column - 1][1] == prior.T_top + 273.15
-        assert observed[column - 1][2] == (
-            prior.T_bottom + 273.15,
-            prior.T_top + 273.15,
-        )
+        # Final circuit evaluation uses solved interval means; top control
+        # still observes the committed initial layer.
+        assert used[1] == prior.T_top + 273.15
         means = {
             port.label: t
             for port, t in zip(
@@ -102,10 +126,15 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
             )
         }
         if charge:
-            charge_energy += dt * charge * 4180 * (80 - means["charge_out"])
+            charge_energy += (
+                dt * charge * 4180 * (hot - 273.15 - means["charge_out"])
+            )
         if discharge:
             discharge_energy += (
-                dt * discharge * 4180 * (30 - means["discharge_out"])
+                dt
+                * discharge
+                * 4180
+                * (cold - 273.15 - means["discharge_out"])
             )
         losses += dt * result.Q_loss
         stored = reference.get_stored_energy(state)
@@ -128,14 +157,37 @@ def test_held_streams_match_independent_external_replay(charge, discharge):
         assert data[index["discharge_interface_energy_j"], column] == (
             pytest.approx(discharge_energy - circuit_discharge, abs=1e-6)
         )
+        for name in ("charge", "discharge"):
+            assert (
+                abs(data[index[f"{name}_interface_energy_j"], column]) < 1e-6
+            )
+            assert (
+                data[index[f"{name}_interface_absolute_energy_j"], column]
+                < 1e-6
+            )
+        system = (
+            stored
+            - initial_energy
+            - circuit_charge
+            - circuit_discharge
+            + losses
+        )
+        assert system == pytest.approx(0, abs=1e-6)
+        for i, name in enumerate(("charge_out", "discharge_out")):
+            if name in means:
+                assert used[2][i] == pytest.approx(
+                    means[name] + 273.15, abs=1e-10
+                )
     if charge and discharge:
-        assert abs(data[index["discharge_interface_energy_j"], -1]) > 100
+        # Shared-header outflow genuinely differs from the layer observation.
+        first = [row for row in observed if row[0] == 0][-1]
+        assert abs(first[2][1] - 343.15) > 0.1
     simulation.run(4.0, reset=True)
     np.testing.assert_array_equal(scope.read()[0], times)
     np.testing.assert_array_equal(scope.read()[1], data)
 
 
-def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
+def weather_runtime(tmp_path):
     path = synthetic_case(tmp_path)
     raw = read_yaml(PROJECT / "plant_stratified.yaml")
     raw["components"]["ptes"]["parameters"].update(
@@ -151,6 +203,11 @@ def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
     }
     path.write_text(yaml.safe_dump(config))
     runtime = build_simulation(*load_configuration(path))
+    return runtime
+
+
+def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
+    runtime = weather_runtime(tmp_path)
     storage = runtime.storage
     attempts = []
     original = runtime.simulation._timestep
@@ -187,6 +244,8 @@ def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
     assert data[poa, i + 1] == pytest.approx((times[i + 1] - 3600) * 800)
     balance = runtime.export(tmp_path / "result")["ptes"]
     assert balance["within_tolerance"]
+    assert balance["interface_within_tolerance"]
+    assert balance["system_within_tolerance"]
     assert balance["system_residual_j"] == pytest.approx(
         balance["residual_j"]
         + balance["charge_interface_energy_j"]
@@ -196,3 +255,105 @@ def test_weather_coupling_rejects_restores_events_and_reset(tmp_path):
     runtime.run()
     np.testing.assert_array_equal(runtime.scope.read()[0], times)
     np.testing.assert_array_equal(runtime.scope.read()[1], data)
+
+
+@pytest.mark.parametrize("cancel_system_error", [False, True])
+def test_inconsistent_circuit_fails_export_and_cli(
+    tmp_path, monkeypatch, cancel_system_error
+):
+    from enersyslab.cli import main
+
+    runtime = weather_runtime(tmp_path)
+    boundary = runtime.storage.boundary
+
+    def broken_boundary(*args):
+        powers, streams, poa = boundary(*args)
+        solar, boiler, demand, delivered, unmet = powers
+        # Corrupt only the claimed circuit heat, leaving physical streams
+        # untouched. Opposite biases hide from the signed system balance.
+        return (
+            (
+                solar + 1000,
+                boiler - 1000 * cancel_system_error,
+                demand,
+                delivered,
+                unmet,
+            ),
+            streams,
+            poa,
+        )
+
+    runtime.storage.boundary = broken_boundary
+    balance = runtime.run().export(tmp_path / "broken")["ptes"]
+    assert abs(balance["residual_j"]) <= balance["tolerance_j"]
+    assert not balance["interface_within_tolerance"]
+    assert balance["system_within_tolerance"] == cancel_system_error
+    assert not balance["within_tolerance"]
+    monkeypatch.setattr(
+        "enersyslab.simulation.build_simulation", lambda *_: runtime
+    )
+    assert (
+        main(
+            [
+                "simulate",
+                str(tmp_path / "scenario.yaml"),
+                "--output",
+                str(tmp_path / "cli-broken"),
+            ]
+        )
+        == 1
+    )
+
+
+def test_nonconvergent_coupling_preserves_committed_state(tmp_path):
+    runtime = weather_runtime(tmp_path)
+    storage = runtime.storage
+    before = storage.snapshot()
+
+    def impossible_boundary(time, top, outlets):
+        # Equal opposing flows bypass the storage at the common cells. A
+        # positive temperature rise around this lossless algebraic loop
+        # cannot have a finite consistent outlet temperature.
+        return (
+            (418, 0, 0, 0, 0),
+            ((0.1, outlets[0] + 1), (0.1, outlets[1])),
+            0,
+        )
+
+    storage.boundary = impossible_boundary
+    storage.buffer(1)
+    with pytest.raises(ValueError, match="coupling did not converge"):
+        storage.step(0, 1)
+    assert storage.snapshot() == before
+
+
+@pytest.mark.parametrize("max_dt", [300.0, 150.0])
+def test_sunny_yaml_couples_actual_circuits_conservatively(tmp_path, max_dt):
+    weather_runtime(tmp_path)
+    plant = read_yaml(tmp_path / "plant.yaml")
+    plant["components"]["solar_pump"]["parameters"]["mass_flow_kg_per_s"] = 0.2
+    plant["components"]["collectors"]["parameters"]["aperture_area_m2"] = 100.0
+    (tmp_path / "plant.yaml").write_text(yaml.safe_dump(plant))
+    scenario = read_yaml(tmp_path / "scenario.yaml")
+    scenario["solver"].update(initial_dt_s=max_dt, max_dt_s=max_dt)
+    (tmp_path / "scenario.yaml").write_text(yaml.safe_dump(scenario))
+    runtime = build_simulation(*load_configuration(tmp_path / "scenario.yaml"))
+    balance = runtime.run().export(tmp_path / "sunny")["ptes"]
+    assert balance["solar_energy_j"] > 0
+    assert balance["delivered_energy_j"] > 0
+    assert balance["within_tolerance"]
+    assert balance["interface_within_tolerance"]
+    assert balance["system_within_tolerance"]
+    # Recorded circuit withdrawal temperatures are the actual solved means,
+    # not endpoint layers or the next interval's observations.
+    _, data = runtime.scope.read()
+    for i, observations in enumerate(runtime.scope.observations[1:], 1):
+        for component, channel in (
+            ("solar_pump", "charge_outlet_mean_temperature_k"),
+            ("load_pump", "discharge_outlet_mean_temperature_k"),
+        ):
+            assert observations[component][
+                "inlet_temperature_k"
+            ] == pytest.approx(
+                data[runtime.channels.index(channel), i], abs=1e-10
+            )

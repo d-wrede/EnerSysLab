@@ -156,21 +156,22 @@ class TryRuntime:
             ),
         )
         if self.storage is not None:
-            # Engineering coupling gate, separate from numerical conservation.
-            interface_tolerance = (
-                3.6e6 + 0.005 * final["circuit_throughput_energy_j"]
-            )
+            # Coupling must conserve energy to numerical precision as well.
+            interface_tolerance = tolerance
             absolute_error = sum(
                 final[f"{name}_interface_absolute_energy_j"]
                 for name in ("charge", "discharge")
             )
+            system_residual = delta - solar - boiler + delivered + loss
+            interface_ok = bool(absolute_error <= interface_tolerance)
+            system_ok = bool(abs(system_residual) <= tolerance)
             balance.update(
-                system_residual_j=float(
-                    delta - solar - boiler + delivered + loss
-                ),
+                system_residual_j=float(system_residual),
+                system_within_tolerance=system_ok,
                 interface_tolerance_j=float(interface_tolerance),
-                interface_within_tolerance=bool(
-                    absolute_error <= interface_tolerance
+                interface_within_tolerance=interface_ok,
+                within_tolerance=bool(
+                    balance["within_tolerance"] and interface_ok and system_ok
                 ),
             )
         balances = {self.tank_id: balance}
