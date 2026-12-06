@@ -184,6 +184,18 @@ uv run --locked --extra tes-1d enersyslab simulate \
 uv run --locked --extra tes-1d python scripts/compare_ptes.py
 ```
 
+Plot a saved stratified run, including every exported PTES layer:
+
+```bash
+uv run --locked enersyslab plot results/ptes-stratified --show
+```
+
+`plots/ptes_layers.png` shows each layer temperature in °C over native time.
+The legend gives cell-centre heights when saved in the manifest, otherwise the
+exported layer indices. Older TES-1D results are supported without rerunning
+the simulation. Mixed-tank runs such as `try_typical` have only one storage
+temperature and cannot produce a layer plot.
+
 See the [coupling contract and comparison record](../../docs/ptes_1d_tempelhof.md)
 for explicit geometry/port assumptions, interval feedback, separate TES and
 circuit energy accounting, engineering tolerances and annual results.

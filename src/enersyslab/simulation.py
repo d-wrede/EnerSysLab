@@ -18,6 +18,7 @@ from enersyslab.config import (
     load_configuration,
 )
 from enersyslab.models import MixedWaterTank, heated_outlet
+from enersyslab.results import result_metadata, write_manifest, write_trace
 
 
 class AcceptedScope(Scope):
@@ -42,6 +43,9 @@ class Runtime:
     scopes: dict[str, AcceptedScope]
     models: dict[str, MixedWaterTank]
     scenario: Scenario
+    component_scopes: dict
+    manifest: dict
+    constants: dict
 
     def run(self):
         self.simulation.run(self.scenario.duration_s, reset=True)
@@ -82,6 +86,23 @@ class Runtime:
         (directory / "energy_balance.json").write_text(
             json.dumps(balances, indent=2) + "\n", encoding="utf-8"
         )
+        for name, scope in self.component_scopes.items():
+            times, data = scope.read()
+            constants = self.constants[name]
+            channels = ["inlet_temperature_k", "outlet_temperature_k"]
+            channels += list(constants)
+            values = [
+                *data,
+                *[np.full(len(times), value) for value in constants.values()],
+            ]
+            write_trace(
+                directory / f"{name}.csv",
+                times,
+                scope.step_sizes,
+                channels,
+                values,
+            )
+        write_manifest(directory, self.manifest)
         return balances
 
 
@@ -184,6 +205,36 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
             Connection(ports[connection.source], ports[connection.target])
         )
     options = scenario.solver
+    component_scopes, constants = {}, {}
+    channels = {
+        name: ["temperature_k", "flow_energy_j", "loss_energy_j"]
+        for name in scopes
+    }
+    upstream = {c.target: c.source for c in plant.connections}
+    for name, component in plant.components.items():
+        if name in scopes:
+            continue
+        scope = AcceptedScope()
+        component_scopes[name] = scope
+        blocks.append(scope)
+        connections.extend(
+            [
+                Connection(ports[upstream[f"{name}.inlet"]], scope[0]),
+                Connection(ports[f"{name}.outlet"], scope[1]),
+            ]
+        )
+        constants[name] = {"mass_flow_kg_per_s": flows[f"{name}.inlet"]}
+        if component.model == "prescribed_mass_flow":
+            constants[name]["mass_flow_command"] = flows[f"{name}.inlet"]
+        else:
+            inputs = scenario.inputs[name]
+            constants[name]["heat_power_w"] = (
+                inputs["heat_power_w"]
+                if component.model == "ideal_heat_source"
+                else -inputs["heat_demand_w"]
+            )
+        channels[name] = ["inlet_temperature_k", "outlet_temperature_k"]
+        channels[name] += list(constants[name])
     simulation = Simulation(
         blocks,
         connections,
@@ -194,7 +245,19 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
         tolerance_lte_abs=options.absolute_tolerance,
         tolerance_lte_rel=options.relative_tolerance,
     )
-    return Runtime(simulation, scopes, models, scenario)
+    manifest = result_metadata(plant.components, channels)
+    manifest.update(
+        plant=plant.model_dump(by_alias=True), scenario=scenario.model_dump()
+    )
+    return Runtime(
+        simulation,
+        scopes,
+        models,
+        scenario,
+        component_scopes,
+        manifest,
+        constants,
+    )
 
 
 def simulate(scenario_path: Path) -> Runtime:

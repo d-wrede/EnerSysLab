@@ -70,6 +70,7 @@ def circuit_powers(
     poa,
     *,
     outlet_temperatures=None,
+    observations=None,
 ):
     """Return thermal powers and balanced tank inlet streams in SI units.
 
@@ -93,15 +94,16 @@ def circuit_powers(
             cp = plant.media[component.medium].specific_heat_j_per_kg_k
             flow = flows[f"{name}.inlet"]
             power = 0.0
+            observed = {"inlet_temperature_k": inlet}
             if component.model == "simple_collector":
                 control = controls[name]
-                solar = collector_power(
-                    p, poa, inlet, ambient
-                ) * solar_command(
+                command = solar_command(
                     temperature,
                     control.maximum_temperature_k,
                     control.proportional_band_k,
                 )
+                solar = collector_power(p, poa, inlet, ambient) * command
+                observed["solar_command"] = command
                 power = solar
             elif component.model == "biomass_boiler_simple":
                 control = controls[name]
@@ -116,6 +118,7 @@ def circuit_powers(
                     ),
                 )
                 power = boiler
+                observed["heat_power_command"] = boiler
             elif component.model == "synthetic_heating_demand":
                 delivered = delivered_heat(
                     demand,
@@ -126,7 +129,21 @@ def circuit_powers(
                     cp,
                 )
                 power = -delivered
+                observed.update(
+                    supply_setpoint_temperature_k=required,
+                    supply_actual_temperature_k=inlet,
+                    demand_power_w=demand,
+                )
+            elif component.model == "prescribed_mass_flow":
+                observed["mass_flow_command"] = flow
             inlet = heated_outlet(inlet, power, flow, cp)
+            observed.update(
+                outlet_temperature_k=inlet,
+                heat_power_w=power,
+                mass_flow_kg_per_s=flow,
+            )
+            if observations is not None:
+                observations[name] = observed
         streams.append((flow, inlet))
     return (
         solar,

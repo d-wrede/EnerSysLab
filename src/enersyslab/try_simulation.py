@@ -14,6 +14,7 @@ from pathsim.solvers import RKBS32
 
 from enersyslab.config import Controls, read_yaml
 from enersyslab.models import MixedWaterTank
+from enersyslab.results import result_metadata, write_trace
 from enersyslab.simulation import AcceptedScope, _flows
 from enersyslab.solar import load_solar, sha256
 from enersyslab.thermal import circuit_paths, circuit_powers
@@ -29,6 +30,23 @@ CHANNELS = [
     "loss_energy_j",
     "incident_energy_j_per_m2",
 ]
+
+
+class ComponentScope(AcceptedScope):
+    """Record component observations only at accepted sample points."""
+
+    def __init__(self, observe):
+        super().__init__()
+        self.observe = observe
+        self.observations = []
+
+    def reset(self):
+        super().reset()
+        self.observations = []
+
+    def sample(self, t, dt):
+        super().sample(t, dt)
+        self.observations.append(self.observe(t, self.inputs[0]))
 
 
 @dataclass
@@ -57,6 +75,19 @@ class TryRuntime:
     def export(self, directory):
         directory.mkdir(parents=True, exist_ok=True)
         times, data = self.scope.read()
+        for name in self.scope.observations[0]:
+            channels = list(self.scope.observations[0][name])
+            values = [
+                [row[name][c] for row in self.scope.observations]
+                for c in channels
+            ]
+            write_trace(
+                directory / f"{name}.csv",
+                times,
+                self.scope.step_sizes,
+                channels,
+                values,
+            )
         with (directory / f"{self.tank_id}.csv").open(
             "w", newline=""
         ) as stream:
@@ -189,6 +220,7 @@ def build_try_simulation(plant, scenario):
         interval[0] = min(round(time / 3600), len(solar) - 1)
 
     storage = None
+    held_observations = {}
     if stratified:
         try:
             from enersyslab.adapters.tes_1d_coupled import TwoCircuitStorage
@@ -200,6 +232,7 @@ def build_try_simulation(plant, scenario):
             ) from exc
 
         def boundary(time, top, outlets):
+            held_observations.clear()
             ambient = (
                 weather.hours[-1].temperature_k
                 if time >= weather.duration_s
@@ -214,6 +247,7 @@ def build_try_simulation(plant, scenario):
                 ambient,
                 solar[interval[0]],
                 outlet_temperatures=outlets,
+                observations=held_observations,
             )
             return powers, streams, solar[interval[0]]
 
@@ -232,7 +266,37 @@ def build_try_simulation(plant, scenario):
         ode = ODE(rhs, state)
         count = 8
 
-    scope = AcceptedScope()
+    def observe(time, temperature):
+        if stratified and time > 0:
+            # These are the actual circuit inputs held for the accepted
+            # interval, never recomputed from endpoint storage states.
+            return {k: dict(v) for k, v in held_observations.items()}
+        observations = {}
+        ambient = (
+            weather.hours[-1].temperature_k
+            if time >= weather.duration_s
+            else weather.at(time).temperature_k
+        )
+        outlets = (
+            storage.port_temperatures(storage.committed)
+            if stratified
+            else None
+        )
+        top = storage.committed.T_top + 273.15 if stratified else temperature
+        circuit_powers(
+            plant,
+            paths,
+            owners,
+            flows,
+            top,
+            ambient,
+            solar[min(int(time // 3600), len(solar) - 1)],
+            outlet_temperatures=outlets,
+            observations=observations,
+        )
+        return observations
+
+    scope = ComponentScope(observe)
     options = scenario.solver
     simulation = Simulation(
         [ode, scope],
@@ -291,6 +355,37 @@ def build_try_simulation(plant, scenario):
             "no boiler transients; no collector thermal capacity",
         ],
     }
+    component_channels = {
+        name: list(values)
+        for name, values in observe(
+            0, scenario.initial_state[tank_id].get("temperature_k", 0)
+        ).items()
+    }
+    component_channels[tank_id] = storage.channels if stratified else CHANNELS
+    manifest.update(
+        result_metadata(plant.components, component_channels, weather=True)
+    )
+    if stratified:
+        for channel in (
+            "charge_outlet_mean_temperature_k",
+            "discharge_outlet_mean_temperature_k",
+        ):
+            manifest["results"][tank_id]["channels"][channel].update(
+                kind="interval_mean", timing="interval_end"
+            )
+        for name in component_channels.keys() - {tank_id}:
+            for spec in manifest["results"][name]["channels"].values():
+                spec["timing"] = "interval_end"
+                if spec["kind"] != "discrete":
+                    spec["kind"] = "interval_mean"
+        p = component.parameters
+        n = p["layers"]
+        manifest["results"][tank_id]["layers"] = {
+            "channels": [f"layer_{i}_temperature_k" for i in range(n)],
+            "heights_m": [(n - i - 0.5) * p["height_m"] / n for i in range(n)],
+            "order": "top to bottom",
+            "reference": "cell centres above storage bottom",
+        }
     return TryRuntime(
         simulation,
         scope,

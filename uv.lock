@@ -103,6 +103,8 @@ name = "enersyslab"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
     { name = "pathsim" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -121,6 +123,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "matplotlib", specifier = ">=3.10,<4" },
+    { name = "numpy", specifier = ">=2,<3" },
     { name = "pathsim", specifier = "==0.32.1" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pyyaml", specifier = ">=6,<7" },

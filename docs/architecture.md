@@ -641,3 +641,47 @@ remains an explicit extra and the mixed path never imports it. See the
 - pvlib (solar geometry and irradiance handling): https://pvlib-python.readthedocs.io/
 
 **Implemented coupling and numerical comparison do not establish physical validation against PTES site measurements.**
+
+
+### Implemented portable plotting and result version 1.0
+
+`enersyslab plot <run-directory>` reads only saved CSV traces,
+`energy_balance.json` and `manifest.json`. It imports neither the runtime nor
+external storage adapters, does not resolve source paths in provenance, and
+never starts a simulation. All component IDs and model selections share this
+reporting path. The default writes PNG to `plots/` using Agg and closes figures;
+`--show` also displays them. `--start-s`/`--end-s` set view limits on the original
+time coordinates without resampling or rebasing cumulative energies.
+
+New exports declare `result_version: "1.0"`, `time_reference` and `results`.
+Each `results[component_id]` declares its relative CSV filename, model, and
+`channels` mapping (SI `unit`, `kind`: continuous/discrete/cumulative or
+interval_mean, and optional `timing`). The initial native row is time=dt=0;
+subsequent dt values describe accepted intervals ending at the row timestamp.
+Weather time zero is January 1 00:00 MEZ of an abstract 365-day year, without DST;
+constant-input runs use scenario start. Layer metadata lists channel names and
+cell-centre `heights_m` above bottom in CSV order (TES-1D is top to bottom).
+The reader supports unversioned older runs by SI suffix conventions and rejects
+unknown explicit result versions. Missing optional channels omit curves only.
+Layer temperature curves are also plotted for older traces containing
+`layer_<index>_temperature_k` columns without layer metadata. These curves are
+ordered numerically and labelled by exported index; heights are never guessed.
+
+All models in the constant-input runtime now export component inlet/outlet
+traces and applied constant flow/power inputs, alongside each tank's state and
+energy trace. The weather circuit reduction optionally returns the same actual
+intermediate temperatures, powers, supply setpoints and commands used in its
+physics calculation. Accepted-only component observations are exported on the
+same native time axis. Mixed-tank observations use accepted endpoint states and
+right-hand weather/control values. TES-1D circuit observations retain the actual
+held inputs of the completed accepted interval; their metadata declares
+interval-end timing. Recording never commits rejected trial observations.
+No unavailable signal is inferred when plotting an old run.
+
+Continuous states use lines with native-point markers, discrete commands use
+stairs with the declared timing, and energy-derived power uses exact native
+interval edges and `diff(E)/diff(time)` (not endpoint power or uniform bins).
+Presentation converts K to °C, J to MWh, W to kW and seconds to hours on the time
+axis; native CSV stays SI. Each plotting invocation writes `plot_manifest.json`
+with result version, time reference, energy balance, view limits and output
+filenames. Plotting is independent of model-specific runtime dependencies.

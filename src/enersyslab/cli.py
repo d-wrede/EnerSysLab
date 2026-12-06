@@ -20,6 +20,12 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("simulate", help="Run the PathSim water graph")
     run.add_argument("scenario", type=Path)
     run.add_argument("--output", type=Path, default=Path("results"))
+    plot = commands.add_parser("plot", help="Plot a completed saved run")
+    plot.add_argument("run_directory", type=Path)
+    plot.add_argument("--output", type=Path)
+    plot.add_argument("--start-s", type=float)
+    plot.add_argument("--end-s", type=float)
+    plot.add_argument("--show", action="store_true")
     weather = commands.add_parser(
         "import-try",
         help="Prepare local DWD TRY as weather.csv + metadata.json",
@@ -44,6 +50,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        if args.command == "plot":
+            from enersyslab.plotting import plot_run
+
+            paths = plot_run(
+                args.run_directory,
+                output=args.output,
+                start_s=args.start_s,
+                end_s=args.end_s,
+                show=args.show,
+            )
+            print(f"Wrote {len(paths)} plots to {paths[0].parent}")
+            return 0
         if args.command == "prepare-solar":
             from enersyslab.solar import Geometry, prepare_solar
 
@@ -86,7 +104,10 @@ def main(argv: list[str] | None = None) -> int:
                 else 1
             )
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        kind = "TRY input" if args.command == "import-try" else "Configuration"
+        kind = {
+            "import-try": "TRY input",
+            "plot": "Saved results",
+        }.get(args.command, "Configuration")
         print(f"{kind} invalid: {exc}", file=sys.stderr)
         return 1
     print(

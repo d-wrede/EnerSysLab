@@ -80,3 +80,31 @@ solar thermal collection, biomass backup, synthetic heating demand and local
 controllers. It documents offline radiation transposition, assumptions and
 reproduction commands. See the [annual run record](docs/schloss_tempelhof_run.md)
 for energy metrics and native-trace verification.
+
+Plot a completed run without its source YAML, weather files or TES-1D:
+
+```bash
+uv run --locked enersyslab plot results/my-run
+uv run --locked enersyslab plot results/my-run --start-s 3600 --end-s 7200
+uv run --locked enersyslab plot results/my-run --show
+```
+
+PNG files and `plot_manifest.json` are written to `<run-directory>/plots` by
+default; `--output <directory>` selects another destination. The default uses
+Matplotlib's headless Agg backend and closes all figures. `--show` additionally
+opens the figures using the configured interactive Matplotlib backend.
+Times remain native accepted steps, displayed in hours since the run origin.
+Temperatures use °C, cumulative energies MWh, powers kW and step sizes seconds.
+Power derived from energy differences is drawn over its actual integration
+interval, including intervals intersecting a selected detail range. The view
+range does not rebase energy or resample data.
+
+Every exported component gets its own plots, regardless of component ID or
+model selection. New runs export component inlet/outlet temperatures, actual
+supply setpoint/temperature, applied heat commands and pump flow commands where
+available. Missing optional channels in older runs simply omit those curves.
+TES-1D runs include a layer temperature plot labelled with cell-centre heights
+above the bottom. The saved manifest declares result version, time reference,
+component models, channel units/timing and layer ordering/heights. Unversioned
+older runs remain readable using their SI column suffixes; absent signals are
+not reconstructed from source inputs.
