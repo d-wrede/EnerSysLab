@@ -225,8 +225,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local source weather downloads; provenance is tracked in docs/weather/.
-/data/weather/schloss_tempelhof/dwd_try/
+# Local input datasets, including downloaded and prepared annual profiles.
+# Track provenance in docs/; keep small synthetic samples in examples/ or tests/fixtures/.
+/data/
 
 # Generated local simulation traces and balances.
 /results/
