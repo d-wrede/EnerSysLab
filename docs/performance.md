@@ -256,5 +256,137 @@ makes no portable process-wide peak-memory claim.
 A [follow-up optimization analysis](performance_optimization.md) measures isolated
 bulk-publication and multi-channel connection prototypes. Together they reduced
 unprofiled execution by approximately 39–43% in the measured one-/seven-day
-medians, with identical native CSVs. The production runtime remains unchanged;
-the report lists the additional regressions required before adopting them.
+medians, with identical native CSVs. The original report describes the prototype; the production implementation
+and its acceptance evidence are documented below.
+
+## Production recording transfers
+
+The weather builders now transfer all storage recorder channels through one
+ordered multi-channel PathSim connection. Single-store pump telemetry keeps
+its three existing connections. `TwoCircuitStorage` publishes the base output
+prefix with `Register.update_from_array`; `RoutedStorage` publishes the energy
+and observation suffixes with two public slice assignments, in their original
+order. In PathSim 0.32.1 both APIs retain capacity and untouched values; slicing
+calls `resize`, which allocates only when growing. No private register access,
+caching, physical calculation, integration stage or sampling change is involved.
+The constant-input runtime is unchanged.
+
+### Production comparison — 2026-12-07
+
+[Timing and provenance evidence](performance_transfer_production_measurements.json)
+contains three interleaved scalar-baseline/production pairs for each of two
+configurations and each duration. Production runs use the implemented runtime
+directly. The baseline restores the old scalar publication loops and individual
+recorder connections on fresh instances; guarded source replacements retain
+all physical calculations and state selection verbatim. It does not reapply
+an optimization to production. Construction, reference setup, execution/reset
+and export have separate clocks. Construction timings refer to the shared
+production builder; baseline graph reconstruction is reported separately as
+`reference_setup_s`, not charged to execution or presented as original scalar
+construction performance. Correctness comparisons and hashing are untimed.
+No test suite or other benchmark from this task ran during these measurements.
+
+| Configuration | Days | Baseline execution, median [range] s | Production execution, median [range] s | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Single-store reference | 1 | 0.972 [0.965–0.973] | 0.621 [0.614–0.643] | 36.1% |
+| Single-store reference | 7 | 6.911 [6.773–7.027] | 4.440 [4.360–4.543] | 35.8% |
+| Current buffer/PTES with common collector and pipes | 1 | 1.133 [1.133–1.154] | 0.695 [0.681–0.703] | 38.7% |
+| Current buffer/PTES with common collector and pipes | 7 | 7.941 [7.846–8.246] | 4.811 [4.782–4.844] | 39.4% |
+
+| Configuration | Days | Construction median, baseline/production s | Export median, baseline/production s |
+| --- | ---: | ---: | ---: |
+| Single-store | 1 | 0.086 / 0.088 | 0.181 / 0.183 |
+| Single-store | 7 | 0.105 / 0.115 | 1.310 / 1.309 |
+| Buffer/PTES | 1 | 0.089 / 0.088 | 0.187 / 0.187 |
+| Buffer/PTES | 7 | 0.088 / 0.089 | 1.287 / 1.285 |
+
+The single-store gain is substantial but below the earlier experimental
+39–43%; that percentage is not reproduced in this session. Absolute host times
+also differ from the earlier session. The execution ranges do not overlap;
+construction and export have no demonstrated benefit. These are winter windows,
+with 1,152/8,064 accepted 75-second intervals and no rejected attempts or admitted
+solar heat. They do not predict annual/solar-active speedups. Every native time,
+dt, state/channel array, observation and exported CSV was exactly identical
+within each configuration and duration; all energy/physical export gates passed.
+Single-store recording has 150 scope channels (148 storage plus telemetry)
+and 151 → 4 connections. The routed assembly has 184 channels and 184 → 1
+connections, including its buffer, routing and pipe outputs.
+
+The frozen source snapshot was based on `b3a61a5`, dirty, and includes the
+concurrently developed common collector/pipe configuration. Source, lockfile,
+configuration and forcing hashes, initial-state reference and channel names
+are retained in local effective configurations/manifests and the timing report.
+The single-store snapshot retains the earlier ten-water-layer/ten-soil-cell
+reference; the routed snapshot uses the current `tempelhof_solar_70` assembly,
+with its separate buffer and common collector loop. Inputs and initial states
+were held fixed within each comparison. Hardware/software: Intel i7-11800H,
+Linux WSL2 x86_64, Python 3.13.18, PathSim 0.32.1, TES-1D 2.1.0 and NumPy 2.5.5.
+Only timings, hashes and channel metadata are committed; local site inputs,
+effective physical configurations, native traces and profiles stay under
+`/tmp/enersyslab-transfer-production`. The measured script snapshot also stays
+there; subsequent script additions only enrich provenance metadata.
+
+To repeat with available local inputs (each output directory must be new):
+
+```bash
+uv run --locked --extra tes-1d python scripts/benchmark_transfers.py \
+  /tmp/enersyslab-transfer-production/single/scenario.yaml \
+  --output /tmp/transfer-single-repeat --repeats 3
+uv run --locked --extra tes-1d python scripts/benchmark_transfers.py \
+  /tmp/enersyslab-transfer-production/routed/scenario.yaml \
+  --output /tmp/transfer-routed-repeat --repeats 3
+```
+
+The script also accepts a profiled run directory to recover its effective
+configuration, or any weather scenario YAML, including the current operational
+routed YAML. It fails if sources/inputs change during measurement or any trace,
+CSV or balance check fails. For portable reproduction retain the effective
+YAML snapshots and their forcing files together; local absolute paths require
+relocation. The operational YAML may continue changing independently.
+
+### Equivalence and remaining costs
+
+`tests/test_recording_transfers.py` compares explicit legacy and production
+transfers for mixed storage, stratified storage, transient soil, two-field
+routing and the common collector with pipes. Synthetic solar-active forcing
+exercises actual charging, pump switches and hourly boundaries. Tests compare
+native arrays, dt, observations, every solver attempt/result, register values,
+external evaluation counters, committed model/state fingerprints and buffer
+energies exactly. Real event/adaptive rejection leaves committed state intact
+and records no rejected physical row. Both implementations repeat identically
+after reset, with complete initial/terminal samples and byte-identical CSVs.
+A separate sentinel test checks that base publication preserves the routed
+suffix and capacity, and that reset republishes the initial buffer state.
+No timing assertion or numerical tolerance was introduced or relaxed.
+
+After the unprofiled comparisons, separate seven-day lightweight profiles
+through both frozen YAML entry points also produced byte-identical CSVs.
+Exclusive storage publication remains the largest measured runtime operation:
+1.700 s single-store and 1.948 s routed, followed by external advancement
+(0.830 / 0.843 s) and private trial copying (0.805 / 0.811 s).
+Exclusive graph `_update` overhead is 0.308 / 0.213 s; routed boundary work
+costs 0.555 s. Single-store export is 1.258 s inclusive; routed CSV serialization
+alone is 1.288 s. Profiling perturbs timings, so these locate remaining costs
+and are not the speedup measurements. Invocation counts remain 8,064 trial
+advances/copies and 42,507 / 40,490 publications for the week. No further
+publication caching or model-copy optimization is included.
+
+Validation completed with `uv run --locked ruff check .`,
+`uv run --locked ruff format --check .`, and `uv run --locked pytest`
+(645 passed). Explicit `--extra tes-1d` execution of the transfer, transactional,
+coupled, ground, routing and pipe regressions passed all 88 tests. A separate
+isolated snapshot with the original scalar publication bodies and connection
+loops restored passed all 639 preexisting tests; the restored publication
+bodies also match the captured pre-change source ASTs. This baseline includes
+the separately maintained pipe/common-field fixture and configuration fixes,
+not model changes introduced by the transfer optimization.
+
+The synthetic thermal-loop YAML validation passed. YAML CLI execution also
+passed for three-hour synthetic mixed and soil-coupled weather fixtures,
+both frozen seven-day configurations with `--profile`, and
+`projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml --duration 1d`
+with `--extra tes-1d`. Every run passed its physical/energy gates. The synthetic
+fixture YAMLs and CLI outputs are local under
+`/tmp/enersyslab-transfer-production/cli-synthetic`, `mixed-cli` and `ground-cli`;
+other CLI/profile folders share that parent. Existing plotting-budget warnings
+are unrelated to these transfers.

@@ -198,15 +198,18 @@ class RoutedStorage(TwoCircuitStorage):
             else (self.buffer_temperature, self.routing_energies)
         )
         offset = self.channels.index("buffer_temperature_k")
-        for i, value in enumerate([values[0], *values[1]]):
-            self.outputs[offset + i] = value
+        self.outputs[offset : offset + 1 + len(self.rate_names)] = [
+            values[0],
+            *values[1],
+        ]
         observations = (
             [self.pending_routing[1][name] for name in self.observation_names]
             if self.candidate is not None and t >= self.candidate.state.time
             else self.observations
         )
-        for i, value in enumerate(observations):
-            self.outputs[offset + 1 + len(self.rate_names) + i] = value
+        self.outputs[
+            offset + 1 + len(self.rate_names) : len(self.channels)
+        ] = observations
         return result
 
     def sample(self, t, dt):

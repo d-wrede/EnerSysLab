@@ -341,8 +341,10 @@ def build_routing_simulation(plant, scenario):
     simulation = Simulation(
         [storage, scope],
         [
-            Connection(storage[i], scope[i])
-            for i in range(len(storage.channels))
+            Connection(
+                storage[list(range(len(storage.channels)))],
+                scope[list(range(len(storage.channels)))],
+            )
         ],
         events=[
             Schedule(

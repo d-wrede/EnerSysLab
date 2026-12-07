@@ -143,3 +143,9 @@ uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.ya
 Diagnostics are saved in the selected run directory under `diagnostics/`.
 See [performance diagnostics](docs/performance.md) for duration overrides,
 optional profilers, runtime estimates, measured overhead and optimization findings.
+
+Weather runtimes bundle storage recording channels through PathSim's public
+multi-channel connections. TES output publication uses bulk register updates,
+including the buffer/routing suffix. Native results and solver behavior remain
+unchanged; see the [production transfer comparison](docs/performance.md#production-recording-transfers)
+for exact-equivalence checks and separate single-store/direct-buffer measurements.

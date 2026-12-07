@@ -1,6 +1,8 @@
 # Implement bundled recording transfers and bulk output publication
 
-Status: Planned; establish a passing baseline before implementation
+Status: Implemented, 2026-12-07. See the [production transfer report](performance.md#production-recording-transfers)
+and [timing evidence](performance_transfer_production_measurements.json).
+The original implementation plan below is retained for review.
 
 Implement both transfer optimizations together in one reviewable change. Reduce
 Python overhead while preserving physical calculations, solver decisions,
@@ -143,3 +145,19 @@ Also exercise the changed weather runtimes through their YAML entry points,
 using the required `tes-1d` extra for stratified/routed examples. Explicitly run
 the optional-adapter regressions with that extra if the default environment
 skips them. Include the relevant entry points, durations and results in handoff.
+
+## Implementation handoff
+
+Review description: reduce repeated Python recorder transfers and scalar output
+writes with PathSim's ordered multi-channel connection and public register bulk
+APIs. Preserve the routed output suffix and existing publication order. Exact
+legacy/production regressions cover mixed/stratified/soil/routing/pipe graphs,
+solar control, real rejection, committed-state fingerprints, reset and CSV bytes.
+No domain, controller, physical model or result contract changed in this task.
+
+Three interleaved pairs per duration/configuration measured 36.1% / 35.8% less
+single-store execution time and 38.7% / 39.4% less routed execution time for
+one/seven days. Both frozen YAML entry points also passed seven-day profiled
+runs with identical CSVs. The current operational routed YAML passed a one-day
+CLI run. Private configurations and traces remain outside version control.
+See `performance.md` for reproduction, provenance, ranges and remaining costs.

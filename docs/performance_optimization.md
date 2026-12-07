@@ -1,5 +1,11 @@
 # Optimization priorities after profiling
 
+The transfer optimizations have since been implemented. See the
+[production measurements and equivalence evidence](performance.md#production-recording-transfers).
+The experiment and recommendations below describe the historical prototype;
+`scripts/benchmark_transfers.py` now compares explicit legacy transfers against
+production for both single-store and routed weather runtimes.
+
 ## Evidence and scope
 
 The first profiling run is documented in [performance.md](performance.md).

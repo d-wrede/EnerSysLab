@@ -410,8 +410,8 @@ class TwoCircuitStorage(TransactionalStorage):
                 else self.ambient_at(self.committed.time),
                 self.far_ground_temperature_k,
             ]
-        for channel, value in enumerate(values):
-            self.outputs[channel] = value
+        # PathSim updates only this prefix, preserving subclass channels.
+        self.outputs.update_from_array(values)
         return 0.0
 
     def sample(self, t, dt):

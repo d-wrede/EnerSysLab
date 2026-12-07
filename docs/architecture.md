@@ -1188,3 +1188,20 @@ mass flow in kg/s and cumulative loss in J and MWh. Pipe enthalpy checks use
 records admitted collector heat before pipe losses, independently of delivered
 network/store heat. The stationary pipe pair currently has a YAML runtime
 adapter in the two-field assembly; the pure model can be reused independently.
+
+### Recording transfers
+
+Both weather builders use one public PathSim multi-channel `Connection` for
+the storage-to-recorder edge, with explicit ordered source/target indices.
+The single-store graph retains its three pump telemetry edges; the routed graph
+includes the entire buffer, routing and pipe suffix in its one recording edge.
+The constant-input graph is unchanged. Directed dependencies, scheduling,
+stage updates and accepted-step sampling retain their existing semantics.
+
+`TwoCircuitStorage.update` publishes its base prefix using
+`Register.update_from_array`. PathSim 0.32.1 preserves capacity and untouched
+suffix values. `RoutedStorage.update` then publishes its two existing suffix
+groups using public slice assignment; `Register.resize` grows only when needed.
+Base values, routing energies and observations retain their publication order
+and candidate/committed selection. No observation cache or private register
+access is introduced. Domain and result contracts are unchanged.

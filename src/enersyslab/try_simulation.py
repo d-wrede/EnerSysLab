@@ -542,8 +542,8 @@ def build_try_simulation(plant, scenario):
     options = scenario.solver
     simulation = Simulation(
         [ode, telemetry, scope],
-        [Connection(ode[i], scope[i]) for i in range(count)]
-        + [
+        [
+            Connection(ode[list(range(count))], scope[list(range(count))]),
             Connection(ode[0], telemetry[0]),
             Connection(telemetry[0], scope[count]),
             Connection(telemetry[1], scope[count + 1]),
