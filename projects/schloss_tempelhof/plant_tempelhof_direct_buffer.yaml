@@ -15,7 +15,7 @@ components:
       top_side_length_m: 52.0
       bottom_side_length_m: 21.0
       height_m: 7.434505546377154
-      layers: 5
+      layers: 10
       charge_in_height_m: 7.434505546377154
       charge_out_height_m: 0.0
       discharge_in_height_m: 0.0

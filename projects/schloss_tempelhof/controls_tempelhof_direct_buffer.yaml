@@ -5,6 +5,14 @@ routing:
   charge_difference_k: 5.0
   discharge_margin_k: 2.0
   maximum_temperature_deg_c: 90.0
+  startup_difference_k: 2.0
+  field_flows:
+    existing:
+      minimum_mass_flow_kg_per_s: 0.15
+      maximum_mass_flow_kg_per_s: 1.0927152317880795
+    new:
+      minimum_mass_flow_kg_per_s: 1.9
+      maximum_mass_flow_kg_per_s: 13.907284768211921
 controllers:
   existing:
     model: solar_proportional

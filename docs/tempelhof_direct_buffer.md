@@ -8,6 +8,65 @@ is **70.7%**, from fifth-year operation; these runs cover the first TRY year.
 
 ## Plant and control assumptions
 
+### Current variable-flow configuration (2026-12-07)
+
+`tempelhof_direct_buffer` now uses **ten PTES layers**. Its scenario embeds
+the complete water and 10 × 10 soil profiles from
+`results/tempelhof_solar_70/year-5/restart_state.yaml`, without interpolation
+or resetting the soil. The 15 m³ buffer retains its separate 50 °C initial
+condition. The older five-layer initialization and fixed-flow results below
+describe the historical comparison, not this new starting point.
+
+Each field has configurable `routing.field_flows` bounds: existing
+**0.15–1.092715 kg/s**, new **1.9–13.907285 kg/s**. These provisional minima
+are control assumptions, not measured pump limits. Maximum bounds may not exceed
+the plant's pump capacities. Omitting a field's bounds retains legacy fixed
+flow. For the linear collector model, the highest feasible flow is
+`min(maximum_flow, Q / (cp * (required_temperature - return_temperature)))`.
+If that is below minimum flow, the path is unavailable. The 90 °C cap still
+applies. This model has no collector inertia, pump electricity or hydraulic
+pressure solution; reducing flow does not change its inlet-based efficiency.
+
+Direct delivery takes priority while demand remains, with at least **2 K**
+above network supply. Remaining field area can charge only its assigned store:
+existing field → buffer, new field → PTES. Charging requires **5 K** above
+the receiving temperature, including the PTES upper injection layer. A running
+path uses these base margins; a stopped path requires an additional **2 K**
+startup reserve. Both paths share the field pump's selected flow per area;
+direct operation fixes the flow when both paths run. Unused field fractions
+are curtailed/bypassed in the ideal parallel exchanger reduction. Thus the
+reported full-field flow command stays within its bounds whenever enabled.
+Mode state commits only with an accepted PathSim interval, and resets on a
+fresh simulation. The outlet observations are model-based potential values,
+not physical sensor readings from a stopped field.
+
+`solar_control.csv` records the full-field flow command, each active mode's
+full-field equivalent flow and potential outlet temperature. Values at an
+accepted endpoint describe the preceding interval; initial commands are zero.
+`thermal_dispatch.csv` continues to provide interval-mean heat powers.
+
+Reproduce the short synthetic acceptance run through the YAML CLI:
+
+```bash
+uv run --locked --extra tes-1d python scripts/check_tempelhof_solar_control.py
+```
+
+The five-hour run retains the current PTES water/soil state and uses explicit
+synthetic 20 °C air, 60/45 °C network boundaries, 100 kW demand in hours 1, 2
+and 5, and irradiance `[800, 250, 250, 140, 0] W/m²`. It writes its executable
+scenario and `check.json` under
+`results/tempelhof_direct_buffer/control-check/`.
+At 250 W/m² with demand, existing-field flow falls to **0.300 kg/s** and
+new-field flow to **3.411–3.812 kg/s**. Together they still deliver
+**100 kWh directly in that hour**. Without demand at 250 W/m², the buffer
+receives **17.287 kWh** and PTES **249.455 kWh**. At 140 W/m² both charging
+paths and pumps remain off. The complete system residual is **0.0012 J**
+against a **63.28 J** tolerance; all water, soil, network and interface gates
+pass. This is a control and conservation check, not an annual comparison or
+an assessment of temporal/spatial accuracy.
+
+### Historical fixed-flow setup
+
 The PTES design, initial five-layer profile, 500 kW water-side pellet rating,
 weather, south/30° irradiation, hourly reconstructed load and supply/return
 boundaries are identical to Task 1. Both variants now use the same transient

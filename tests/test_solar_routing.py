@@ -55,6 +55,8 @@ def test_direct_priority_and_combined_cap():
 
 def test_charge_below_network_temperature():
     plant, controls = configuration()
+    # Legacy fixed-flow mode remains available when no bounds are configured.
+    controls.routing.field_flows = {}
     rates, _, _ = route_heat(
         plant,
         controls.routing,
@@ -108,7 +110,7 @@ def fixture_scenario(tmp_path, *, cold=False):
     if cold:
         scenario["initial_state"] = {
             "ptes": {
-                "temperatures_deg_c": [20.0] * 5,
+                "temperatures_deg_c": [20.0] * 10,
                 "ground_temperature_deg_c": 10.0,
             },
             "buffer": {"temperature_deg_c": 20.0},
@@ -164,7 +166,7 @@ def test_yaml_pellet_fallback_balances_reset_and_rollback(
     assert energy("pellet")[first_hour] == pytest.approx(100000 * 3600)
     assert energy("buffer_discharge")[first_hour] == 0
     assert energy("ptes_discharge")[first_hour] == 0
-    assert energy("existing_charge")[-1] > 0
+    assert energy("existing_direct")[-1] > 0
     assert energy("new_charge")[-1] > 0
     rejected = [a for a in runtime.simulation.attempts if not a["accepted"]]
     assert rejected
@@ -234,8 +236,8 @@ def test_two_saved_variants_compare_with_identical_synthetic_forcing(tmp_path):
     plant["components"]["ptes"] = read_yaml(
         PROJECT / "plant_tempelhof_solar_70.yaml"
     )["components"]["ptes"]
-    # Compare both variants on the synthetic fixture's identical grid.
-    plant["components"]["ptes"]["parameters"]["layers"] = 5
+    # Compare both variants on the same synthetic ten-layer grid.
+    plant["components"]["ptes"]["parameters"]["layers"] = 10
     plant_path = tmp_path / "baseline_plant.yaml"
     plant_path.write_text(yaml.safe_dump(plant))
     source.update(
