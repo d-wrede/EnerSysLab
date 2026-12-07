@@ -854,8 +854,15 @@ remains an explicit extra and the mixed path never imports it. See the
 `energy_balance.json` and `manifest.json`. It imports neither the runtime nor
 external storage adapters, does not resolve source paths in provenance, and
 never starts a simulation. All component IDs and model selections share this
-reporting path. The default writes PNG to `plots/` using Agg and closes figures;
-`--show` also displays them. `--start-s`/`--end-s` select the native time
+reporting path. The default writes one interactive offline HTML per component
+into `plots/`, sharing a local `plotly.min.js` asset. `--show` opens these files
+in the browser. `--format png` uses Matplotlib/Agg and closes saved figures;
+with `--show` it displays them. A renderer-independent prepared-curve contract
+contains selected native times or interval edges, values, display units, labels,
+style and native hover provenance. Both renderers consume this same preparation;
+Plotly imports neither Matplotlib nor the simulation runtime. Shared time axes
+synchronize zoom and unified hover; each tooltip identifies the actual native
+sample time and original completed interval, even after independent reduction. `--start-s`/`--end-s` select the native time
 window before plot reduction, retaining neighbouring samples to cover crossing
 lines/intervals, without rebasing time or cumulative energies.
 
@@ -902,8 +909,8 @@ No simulation export or balance is modified.
 Presentation converts K to °C, J to MWh, W to kW and seconds to hours on the time
 axis; native CSV stays SI. Each plotting invocation writes `plot_manifest.json`
 with result version, time reference, energy balance, view limits, point budget,
-per-curve selection method and source/window/displayed counts, and output
-filenames. Plotting is independent of model-specific runtime dependencies.
+per-curve selection method and source/window/displayed counts, output format,
+renderer/version, local assets and output filenames. Plotting is independent of model-specific runtime dependencies.
 
 
 ### Temperature-compatible solar charging

@@ -102,7 +102,8 @@ class NoRuntime:
             raise AssertionError('Plot imported runtime: ' + fullname)
 sys.meta_path.insert(0, NoRuntime())
 from enersyslab.cli import main
-args = ['plot', sys.argv[1], '--start-s', '12', '--end-s', '42']
+args = ['plot', sys.argv[1], '--format', 'png',
+        '--start-s', '12', '--end-s', '42']
 raise SystemExit(main(args))
 """
     result = subprocess.run(
@@ -115,20 +116,20 @@ raise SystemExit(main(args))
     pngs = sorted((copied / "plots").glob("*.png"))
     assert len(pngs) == 5
     before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in pngs]
-    plot_run(copied, start_s=12, end_s=42)
+    plot_run(copied, start_s=12, end_s=42, format="png")
     assert before == [hashlib.sha256(p.read_bytes()).hexdigest() for p in pngs]
     assert not plt.get_fignums()
 
 
 def test_optional_channels_range_validation_and_show(tmp_path, monkeypatch):
     run = saved_run(tmp_path / "minimal", optional=False)
-    assert len(plot_run(run)) == 2
+    assert len(plot_run(run, format="png")) == 2
     for start, end in [(40, 10), (-1, 40), (0, 46), (float("nan"), 40)]:
         with pytest.raises(ValueError, match="Time"):
             plot_run(run, start_s=start, end_s=end)
     shown = []
     monkeypatch.setattr(plt, "show", lambda: shown.append(True))
-    assert main(["plot", str(run), "--show"]) == 0
+    assert main(["plot", str(run), "--show", "--format", "png"]) == 0
     assert shown == [True]
     assert not plt.get_fignums()
     manifest = json.loads((run / "manifest.json").read_text())
@@ -150,7 +151,7 @@ def test_all_thermal_loop_models_export_and_plot(tmp_path):
     assert manifest["result_version"] == "1.0"
     assert set(manifest["results"]) == set(plant.components)
     assert {t.name for t in traces} == set(plant.components)
-    outputs = plot_run(run)
+    outputs = plot_run(run, format="png")
     for component in plant.components:
         assert any(p.name.startswith(component + "_") for p in outputs)
 
@@ -238,7 +239,7 @@ def test_small_1d_run_exports_layers_and_held_signals(tmp_path):
     )
     # The first completed interval used the initial upper withdrawal layer.
     assert boiler.data["inlet_temperature_k"][1] == pytest.approx(343.15)
-    outputs = plot_run(tmp_path / "run")
+    outputs = plot_run(tmp_path / "run", format="png")
     assert tmp_path / "run/plots/ptes_layers.png" in outputs
 
 
@@ -267,4 +268,6 @@ def test_legacy_layers_without_heights_are_plotted_in_numeric_order(tmp_path):
     np.testing.assert_allclose(lines[0].get_ydata(), 76.85)
     np.testing.assert_array_equal(lines[0].get_xdata() * 3600, [0, 10, 40, 45])
     plt.close("all")
-    assert run / "plots/another_store_layers.png" in plot_run(run)
+    assert run / "plots/another_store_layers.png" in plot_run(
+        run, format="png"
+    )

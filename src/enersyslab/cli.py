@@ -36,6 +36,16 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--end-s", type=float)
     plot.add_argument("--show", action="store_true")
     plot.add_argument(
+        "--renderer",
+        choices=("plotly", "matplotlib"),
+        help="Plotly HTML (default) or traditional Matplotlib PNG figures",
+    )
+    plot.add_argument(
+        "--format",
+        choices=("html", "png"),
+        help="Output format; html selects Plotly, png selects Matplotlib",
+    )
+    plot.add_argument(
         "--full-resolution",
         action="store_true",
         help="Plot every original point in the selected time window",
@@ -78,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
                 start_s=args.start_s,
                 end_s=args.end_s,
                 show=args.show,
+                format=args.format,
+                renderer=args.renderer,
                 max_points=args.max_points,
                 full_resolution=args.full_resolution,
             )

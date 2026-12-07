@@ -10,6 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "matplotlib>=3.10,<4",
     "numpy>=2,<3",
+    "plotly>=6.3,<7",
     "pathsim==0.32.1",
     "pydantic>=2.12,<3",
     "pyyaml>=6,<7",

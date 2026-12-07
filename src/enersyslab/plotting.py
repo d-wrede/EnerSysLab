@@ -5,7 +5,7 @@ import hashlib
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -105,7 +105,7 @@ def _display(values, unit):
     return values * factor + offset, label
 
 
-def build_figures(
+def prepare_curves(
     trace,
     *,
     start_s=None,
@@ -115,8 +115,6 @@ def build_figures(
     reduction_log=None,
 ):
     """Crop first, then select native samples separately for each curve."""
-    from matplotlib import pyplot as plt
-
     validate_options(max_points, full_resolution)
     start = trace.times[0] if start_s is None else start_s
     end = trace.times[-1] if end_s is None else end_s
@@ -158,10 +156,35 @@ def build_figures(
                     "displayed_edges": len(x) if intervals else None,
                 }
             )
-        return x / 3600, values[indices]
+        return x, values[indices], indices
+
+    curves = []
+
+    def add(
+        name, values, unit, kind, group, label, *, interval=False, color=None
+    ):
+        x, y, indices = reduced(name, values, kind, intervals=interval)
+        native = native_times[1:] if interval else native_times
+        ends = native_times[1:][indices] if interval else None
+        curves.append(
+            PreparedCurve(
+                name,
+                group,
+                x,
+                y,
+                unit,
+                label,
+                kind,
+                "interval"
+                if interval
+                else ("post" if kind == "discrete" else "line"),
+                native[indices],
+                ends,
+                color,
+            )
+        )
 
     specs = trace.metadata.get("channels", {})
-    groups = {}
     energies = []
     for name, values in data.items():
         if name in ("time_s", "dt_s"):
@@ -169,115 +192,242 @@ def build_figures(
         spec = specs.get(name, channel_metadata(name))
         kind, unit = spec["kind"], spec["unit"]
         group = "energies" if kind == "cumulative" else "signals"
-        groups.setdefault((group, unit), []).append((name, values, kind))
-        if kind == "cumulative":
-            energies.append((name, values, unit))
-    figures = {}
-    for (group, unit), channels in groups.items():
-        fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
-        for name, values, kind in channels:
-            converted, label = _display(values, unit)
-            legend = channel_label(name)
-            interval = kind == "interval_mean" or (
-                kind == "discrete"
-                and specs.get(name, {}).get("timing") == "interval_end"
-            )
-            x, y = reduced(
-                name,
-                converted[1:] if interval else converted,
-                kind,
-                intervals=interval,
-            )
-            if interval:
-                ax.stairs(y, x, baseline=None, label=legend)
-            elif kind == "discrete":
-                ax.step(x, y, where="post", label=legend)
-            else:
-                ax.plot(x, y, marker=".", markersize=2, label=legend)
-        ax.set_ylabel(label)
-        ax.legend(fontsize="small", loc="upper left", bbox_to_anchor=(1, 1))
         key = group + "_" + unit.replace("/", "_per_").replace("²", "2")
-        figures[key] = fig
-    if energies and len(native_times) > 1:
-        for energy_unit in sorted({e[2] for e in energies}):
-            fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
-            for name, energy, unit in energies:
-                if unit != energy_unit:
-                    continue
-                _, rates = interval_mean(native_times, energy)
-                edges, rates = reduced(
-                    name + ":interval_mean",
-                    rates,
-                    "interval_mean",
-                    intervals=True,
-                )
-                factor = 1e-3 if unit == "J" else 1
-                ax.stairs(
-                    rates * factor,
-                    edges,
-                    baseline=None,
-                    label=channel_label(name, interval_mean=True),
-                )
-            ax.set_ylabel(
-                "Interval mean power [kW]"
-                if energy_unit == "J"
-                else "Interval mean irradiance [W/m²]"
+        converted, display_unit = _display(values, unit)
+        interval = (
+            kind == "interval_mean" or spec.get("timing") == "interval_end"
+        )
+        add(
+            name,
+            converted[1:] if interval else converted,
+            display_unit,
+            kind,
+            key,
+            channel_label(name),
+            interval=interval,
+        )
+        if kind == "cumulative" and unit in ("J", "J/m²"):
+            energies.append((name, values, unit))
+    if len(native_times) > 1:
+        for name, energy, unit in energies:
+            _, rates = interval_mean(native_times, energy)
+            add(
+                name + ":interval_mean",
+                rates * (1e-3 if unit == "J" else 1),
+                "kW" if unit == "J" else "W/m²",
+                "interval_mean",
+                "power" if unit == "J" else "irradiance",
+                channel_label(name, interval_mean=True),
+                interval=True,
             )
-            ax.legend(fontsize="small")
-            figures["power" if energy_unit == "J" else "irradiance"] = fig
-    fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    x, y = reduced("dt_s", data["dt_s"])
-    ax.plot(x, y, ".-", markersize=3)
-    ax.set_ylabel("Accepted step size [s]")
-    figures["steps"] = fig
+    add("dt_s", data["dt_s"], "s", "continuous", "steps", "Accepted step size")
     layers = trace.metadata.get("layers")
     if layers:
-        layer_curves = [
-            (channel, f"{height:g} m")
-            for channel, height in zip(
-                layers["channels"], layers["heights_m"], strict=True
-            )
-            if channel in trace.data
-        ]
-        legend_title = "Height above bottom"
+        layer_curves = sorted(
+            [
+                (channel, height, f"{height:g} m")
+                for channel, height in zip(
+                    layers["channels"], layers["heights_m"], strict=True
+                )
+                if channel in data
+            ],
+            key=lambda item: -item[1],
+        )
     else:
-        # Older TES-1D traces contain layer channels but no height metadata.
-        # Preserve their exported indices rather than inventing geometry.
         indices = sorted(
             (int(match[1]), channel)
-            for channel in trace.data
+            for channel in data
             if (match := re.fullmatch(r"layer_(\d+)_temperature_k", channel))
         )
-        layer_curves = [(channel, f"Layer {i}") for i, channel in indices]
-        legend_title = "Exported layer index"
-    if layer_curves:
-        fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
-        colors = plt.get_cmap("coolwarm")
-        for i, (channel, label) in enumerate(layer_curves):
-            x, y = reduced(channel, data[channel] - 273.15)
-            ax.plot(
-                x,
-                y,
-                label=label,
-                color=colors(1 - i / max(1, len(layer_curves) - 1)),
-            )
-        ax.set_ylabel("Layer temperature [°C]")
-        ax.legend(
-            title=legend_title,
-            fontsize="small",
-            ncols=2,
-            loc="upper left",
-            bbox_to_anchor=(1, 1),
+        layer_curves = [
+            (channel, None, f"Layer {i}") for i, channel in indices
+        ]
+    for i, (channel, _height, label) in enumerate(layer_curves):
+        # Sampled coolwarm palette: shared by both renderers without importing
+        # Matplotlib in the HTML path. Top layers remain red, bottom blue.
+        palette = np.array(
+            [
+                [180, 4, 38],
+                [221, 95, 75],
+                [244, 152, 122],
+                [245, 196, 172],
+                [221, 220, 220],
+                [185, 208, 249],
+                [141, 176, 254],
+                [98, 130, 234],
+                [59, 76, 192],
+            ]
         )
-        figures["layers"] = fig
+        position = i / max(1, len(layer_curves) - 1) * (len(palette) - 1)
+        rgb = [
+            np.interp(position, np.arange(len(palette)), colors)
+            for colors in palette.T
+        ]
+        color = "#" + "".join(f"{round(v):02x}" for v in rgb)
+        prepared = next(c for c in curves if c.channel == channel)
+        curves.append(
+            replace(prepared, group="layers", label=label, color=color)
+        )
+    return curves
+
+
+@dataclass
+class PreparedCurve:
+    """Renderer-independent selected native values; interval x holds edges."""
+
+    channel: str
+    group: str
+    x: np.ndarray
+    values: np.ndarray
+    unit: str
+    label: str
+    kind: str
+    style: str
+    native_times: np.ndarray
+    interval_ends: np.ndarray | None = None
+    color: str | None = None
+
+
+def _matplotlib_figures(trace, curves):
+    from matplotlib import pyplot as plt
+
+    figures = {}
+    for curve in curves:
+        if curve.group not in figures:
+            fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
+            figures[curve.group] = fig
+        ax = figures[curve.group].axes[0]
+        options = dict(label=curve.label)
+        if curve.color:
+            options["color"] = curve.color
+        x = curve.x / 3600
+        if curve.style == "interval":
+            ax.stairs(curve.values, x, baseline=None, **options)
+        elif curve.style == "post":
+            ax.step(x, curve.values, where="post", **options)
+        else:
+            ax.plot(x, curve.values, marker=".", markersize=2, **options)
+        ax.set_ylabel(curve.unit)
     for fig in figures.values():
         ax = fig.axes[0]
+        ax.legend(fontsize="small", loc="upper left", bbox_to_anchor=(1, 1))
         ax.set_title(
             trace.name + " — " + trace.metadata.get("model", "saved run")
         )
         ax.set_xlabel("Time since run origin [h]")
         ax.grid(True, alpha=0.3)
     return figures
+
+
+def build_figures(trace, **options):
+    """Compatibility entry point for the Matplotlib renderer."""
+    return _matplotlib_figures(trace, prepare_curves(trace, **options))
+
+
+def build_html_figure(trace, curves, *, reduced=False):
+    """Render prepared curves on shared interactive time axes."""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+
+    # Layer temperatures have their own subplot, avoiding duplicate curves.
+    layer_channels = {c.channel for c in curves if c.group == "layers"}
+    curves = [
+        c
+        for c in curves
+        if c.group == "layers" or c.channel not in layer_channels
+    ]
+
+    def panel(c):
+        if c.kind == "discrete":
+            return "Commands [" + c.unit + "]"
+        if c.group.startswith("energies_"):
+            return "Cumulative totals [" + c.unit + "]"
+        return {
+            "signals_K": "Temperature [°C]",
+            "signals_kg_per_s": "Mass flow [kg/s]",
+            "signals_W": "Power [kW]",
+            "power": "Power [kW]",
+            "irradiance": "Irradiance [W/m²]",
+            "layers": "Layer temperature [°C]",
+            "steps": "Accepted step size [s]",
+        }.get(c.group, c.group + " [" + c.unit + "]")
+
+    panels = list(dict.fromkeys(panel(c) for c in curves))
+    fig = make_subplots(
+        rows=len(panels),
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=min(0.04, 0.3 / len(panels)),
+        subplot_titles=panels,
+    )
+    for c in curves:
+        if not len(c.values):
+            continue
+        x, y = c.x / 3600, c.values
+        native = c.native_times
+        hover = (
+            c.label
+            + ": %{y:.5g} "
+            + c.unit
+            + "<br>Native time: %{customdata[0]:.9g} s"
+        )
+        if c.style == "interval":
+            # End at the final edge without inventing a further interval.
+            y = np.r_[y, y[-1]] if len(y) else y
+            native = np.r_[native, native[-1]] if len(native) else native
+            ends = np.r_[c.interval_ends, c.interval_ends[-1]]
+            starts = c.x[:-1]
+            starts = np.r_[starts, starts[-1]]
+            custom = np.column_stack((native, starts, ends))
+            hover += (
+                "<br>Native interval: (%{customdata[1]:.9g}, "
+                "%{customdata[2]:.9g}] s"
+            )
+        else:
+            custom = native[:, None]
+        fig.add_trace(
+            go.Scatter(
+                x=x,
+                y=y,
+                customdata=custom,
+                name=c.label,
+                mode="lines" if c.style != "line" else "lines+markers",
+                marker=dict(size=3),
+                connectgaps=False,
+                line=dict(
+                    shape="hv" if c.style != "line" else "linear",
+                    color=c.color,
+                ),
+                hovertemplate=hover + "<extra></extra>",
+            ),
+            row=panels.index(panel(c)) + 1,
+            col=1,
+        )
+    # One x reference also enables unified hover across all subplot y axes.
+    fig.update_traces(xaxis="x")
+    fig.update_xaxes(showticklabels=False, title_text=None)
+    fig.update_yaxes(anchor="x")
+    fig.update_layout(
+        xaxis=dict(
+            anchor=f"y{len(panels)}" if len(panels) > 1 else "y",
+            showticklabels=True,
+            title="Time since run origin [h]",
+        )
+    )
+    fig.update_layout(
+        title=dict(
+            text=trace.name
+            + " — "
+            + trace.metadata.get("model", "saved run")
+            + (" · Reduced curves" if reduced else " · Native resolution")
+        ),
+        height=max(500, 300 * len(panels)),
+        hovermode="x unified",
+        hoversubplots="axis",
+        template="plotly_white",
+        legend=dict(groupclick="toggleitem"),
+    )
+    return fig
 
 
 def _file_sha256(path):
@@ -294,12 +444,33 @@ def plot_run(
     show=False,
     max_points=None,
     full_resolution=False,
+    format=None,
+    renderer=None,
 ):
-    import matplotlib
+    formats = {"plotly": "html", "matplotlib": "png"}
+    if renderer is not None and renderer not in formats:
+        raise ValueError("Plot renderer must be plotly or matplotlib")
+    if format is None:
+        format = formats.get(renderer, "html")
+    if format not in ("html", "png"):
+        raise ValueError("Plot format must be html or png")
+    if renderer is not None and format != formats[renderer]:
+        raise ValueError(
+            f"--renderer {renderer} requires --format {formats[renderer]}"
+        )
+    if format == "png":
+        import matplotlib
 
-    if not show:
-        matplotlib.use("Agg", force=True)
-    from matplotlib import pyplot as plt
+        if not show:
+            matplotlib.use("Agg", force=True)
+        from matplotlib import pyplot as plt
+
+        renderer, version = "matplotlib", matplotlib.__version__
+    else:
+        import plotly
+        from plotly.offline import get_plotlyjs
+
+        renderer, version = "plotly", plotly.__version__
 
     validate_options(max_points, full_resolution)
     for bound in (start_s, end_s):
@@ -317,35 +488,56 @@ def plot_run(
     output.mkdir(parents=True, exist_ok=True)
     written = []
     reductions = []
-    try:
-        settings = dict(matplotlib.rcParamsDefault)
-        settings.update(
-            backend=matplotlib.get_backend(),
-            **{"font.family": "DejaVu Sans", "font.size": 10},
+    if format == "html":
+        (output / "plotly.min.js").write_text(get_plotlyjs(), encoding="utf-8")
+    for trace in traces:
+        before = len(reductions)
+        curves = prepare_curves(
+            trace,
+            start_s=start,
+            end_s=end,
+            max_points=max_points,
+            full_resolution=full_resolution,
+            reduction_log=reductions,
         )
-        with plt.rc_context(settings):
-            for trace in traces:
-                figures = build_figures(
-                    trace,
-                    start_s=start,
-                    end_s=end,
-                    max_points=max_points,
-                    full_resolution=full_resolution,
-                    reduction_log=reductions,
-                )
-                for name, fig in figures.items():
-                    fig.axes[0].set_xlim(start / 3600, end / 3600)
-                    path = output / f"{trace.name}_{name}.png"
-                    fig.savefig(
-                        path, dpi=150, metadata={"Software": "EnerSysLab"}
-                    )
-                    written.append(path)
-                    if not show:
+        if format == "html":
+            fig = build_html_figure(
+                trace,
+                curves,
+                reduced=any(
+                    r["displayed_points"] < r["original_points"]
+                    for r in reductions[before:]
+                ),
+            )
+            fig.update_xaxes(range=[start / 3600, end / 3600])
+            path = output / f"{trace.name}.html"
+            fig.write_html(
+                path,
+                include_plotlyjs="plotly.min.js",
+                config={"displaylogo": False, "responsive": True},
+            )
+            written.append(path)
+        else:
+            settings = dict(matplotlib.rcParamsDefault)
+            settings.update(
+                backend=matplotlib.get_backend(),
+                **{"font.family": "DejaVu Sans", "font.size": 10},
+            )
+            with plt.rc_context(settings):
+                figures = _matplotlib_figures(trace, curves)
+                try:
+                    for name, fig in figures.items():
+                        fig.axes[0].set_xlim(start / 3600, end / 3600)
+                        path = output / f"{trace.name}_{name}.png"
+                        fig.savefig(
+                            path, dpi=150, metadata={"Software": "EnerSysLab"}
+                        )
+                        written.append(path)
+                    if show:
+                        plt.show()
+                finally:
+                    for fig in figures.values():
                         plt.close(fig)
-            if show:
-                plt.show()
-    finally:
-        plt.close("all")
     # Record the saved-run context and exact view, without consulting sources.
     (output / "plot_manifest.json").write_text(
         json.dumps(
@@ -364,7 +556,10 @@ def plot_run(
                     else max_points
                 ),
                 "curves": reductions,
-                "matplotlib_version": matplotlib.__version__,
+                "format": format,
+                "renderer": renderer,
+                "renderer_version": version,
+                renderer + "_version": version,
                 "sha256": {
                     p.name: _file_sha256(p)
                     for p in [
@@ -378,9 +573,24 @@ def plot_run(
                     ]
                 },
                 "files": [p.name for p in written],
+                "assets": ["plotly.min.js"] if format == "html" else [],
             },
             indent=2,
         )
         + "\n"
     )
+    if format == "html" and show:
+        import sys
+
+        from enersyslab.browser import open_html
+
+        for path in written:
+            if not open_html(path):
+                print(
+                    "Warning: Could not open the desktop browser. "
+                    f"HTML plots are saved in {output.resolve()}; "
+                    "open them manually (keep plotly.min.js alongside).",
+                    file=sys.stderr,
+                )
+                break
     return written

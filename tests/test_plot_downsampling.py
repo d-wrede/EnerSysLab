@@ -185,10 +185,13 @@ def test_loader_allows_nan_gaps_and_zero_duration_event_rows(tmp_path):
     )
     _, _, traces = load_run(run)
     assert np.isnan(traces[0].data["temperature_k"][1])
-    assert len(plot_run(run)) == 2
+    assert len(plot_run(run, format="png")) == 2
 
 
-def test_cli_modes_manifest_and_original_files_unchanged(tmp_path, capsys):
+@pytest.mark.parametrize("format", ["html", "png"])
+def test_cli_modes_manifest_and_original_files_unchanged(
+    tmp_path, capsys, format
+):
     run = saved_run(tmp_path / "run")
     originals = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -198,7 +201,7 @@ def test_cli_modes_manifest_and_original_files_unchanged(tmp_path, capsys):
         (["--max-points", "2"], 2),
         (["--full-resolution"], None),
     ]:
-        assert main(["plot", str(run), *options]) == 0
+        assert main(["plot", str(run), "--format", format, *options]) == 0
         report = json.loads((run / "plots/plot_manifest.json").read_text())
         assert report["max_points"] == budget
         assert report["curves"]
@@ -232,7 +235,7 @@ def test_each_csv_is_parsed_once_for_multiple_plots(tmp_path, monkeypatch):
         return original(*args, **kwargs)
 
     monkeypatch.setattr(np, "loadtxt", load)
-    assert len(plot_run(run)) == 5
+    assert len(plot_run(run, format="png")) == 5
     assert calls == ["another_store.csv"]
 
 
