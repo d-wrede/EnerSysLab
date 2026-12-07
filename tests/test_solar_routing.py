@@ -229,8 +229,13 @@ def test_two_saved_variants_compare_with_identical_synthetic_forcing(tmp_path):
     path.write_text(yaml.safe_dump(source))
     variant = tmp_path / "variant"
     build_simulation(*load_configuration(path)).run().export(variant)
+    plant = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    # Compare both variants on the synthetic fixture's identical grid.
+    plant["components"]["ptes"]["parameters"]["layers"] = 5
+    plant_path = tmp_path / "baseline_plant.yaml"
+    plant_path.write_text(yaml.safe_dump(plant))
     source.update(
-        plant=str(PROJECT / "plant_tempelhof_solar_70.yaml"),
+        plant=str(plant_path),
         controls=str(PROJECT / "controls.yaml"),
     )
     source["initial_state"].pop("buffer")

@@ -33,7 +33,7 @@ from enersyslab.validation import physical_checks
 from enersyslab.weather import WeatherProvider
 
 CHANNELS = [
-    "temperature_k",
+    "mean_temperature_k",
     "solar_energy_j",
     "boiler_energy_j",
     "demand_energy_j",
@@ -209,7 +209,7 @@ class TryRuntime:
         temperature_channels = [
             i
             for i, channel in enumerate(self.channels)
-            if channel == "temperature_k" or channel.startswith("layer_")
+            if channel == "mean_temperature_k" or channel.startswith("layer_")
         ]
         physical = physical_checks(
             plant,

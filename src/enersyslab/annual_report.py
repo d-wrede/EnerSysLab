@@ -19,7 +19,11 @@ def calendar_report(times, channels, data, capacity_j_per_k, *, house=False):
     times = np.asarray(times)
     values = dict(zip(channels, data, strict=True))
     layers = [c for c in channels if c.startswith("layer_")]
-    temperatures = layers or ["temperature_k"]
+    temperatures = layers or [
+        "mean_temperature_k"
+        if "mean_temperature_k" in values
+        else "temperature_k"
+    ]
 
     def state(time):
         profile = [

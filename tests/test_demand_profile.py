@@ -85,7 +85,7 @@ def test_calendar_conservation_and_inventory():
     times = np.array([0, 31 * 86400, 59 * 86400, 365 * 86400])
     capacity = 1e6
     channels = [
-        "temperature_k",
+        "mean_temperature_k",
         "solar_energy_j",
         "boiler_energy_j",
         "demand_energy_j",

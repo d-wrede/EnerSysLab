@@ -16,6 +16,7 @@ from enersyslab.plot_downsampling import (
     validate_options,
     window_slice,
 )
+from enersyslab.plot_labels import channel_label
 from enersyslab.results import RESULT_VERSION, channel_metadata
 
 
@@ -163,7 +164,7 @@ def build_figures(
     groups = {}
     energies = []
     for name, values in data.items():
-        if name in ("time_s", "dt_s") or name.startswith("layer_"):
+        if name in ("time_s", "dt_s"):
             continue
         spec = specs.get(name, channel_metadata(name))
         kind, unit = spec["kind"], spec["unit"]
@@ -176,6 +177,7 @@ def build_figures(
         fig, ax = plt.subplots(figsize=(10, 5), layout="constrained")
         for name, values, kind in channels:
             converted, label = _display(values, unit)
+            legend = channel_label(name)
             interval = kind == "interval_mean" or (
                 kind == "discrete"
                 and specs.get(name, {}).get("timing") == "interval_end"
@@ -187,13 +189,13 @@ def build_figures(
                 intervals=interval,
             )
             if interval:
-                ax.stairs(y, x, baseline=None, label=name)
+                ax.stairs(y, x, baseline=None, label=legend)
             elif kind == "discrete":
-                ax.step(x, y, where="post", label=name)
+                ax.step(x, y, where="post", label=legend)
             else:
-                ax.plot(x, y, marker=".", markersize=2, label=name)
+                ax.plot(x, y, marker=".", markersize=2, label=legend)
         ax.set_ylabel(label)
-        ax.legend(fontsize="small")
+        ax.legend(fontsize="small", loc="upper left", bbox_to_anchor=(1, 1))
         key = group + "_" + unit.replace("/", "_per_").replace("²", "2")
         figures[key] = fig
     if energies and len(native_times) > 1:
@@ -210,7 +212,12 @@ def build_figures(
                     intervals=True,
                 )
                 factor = 1e-3 if unit == "J" else 1
-                ax.stairs(rates * factor, edges, baseline=None, label=name)
+                ax.stairs(
+                    rates * factor,
+                    edges,
+                    baseline=None,
+                    label=channel_label(name, interval_mean=True),
+                )
             ax.set_ylabel(
                 "Interval mean power [kW]"
                 if energy_unit == "J"

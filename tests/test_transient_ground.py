@@ -163,7 +163,12 @@ def test_steady_flux_uses_exact_wall_to_far_distance(layers):
 def solar_scenario(tmp_path):
     path = fixture_scenario(tmp_path, cold=True)
     source = read_yaml(path)
-    source["plant"] = str(PROJECT / "plant_tempelhof_solar_70.yaml")
+    plant = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    # Keep this synthetic fixture independent of project grid refinements.
+    plant["components"]["ptes"]["parameters"]["layers"] = 5
+    plant_path = tmp_path / "solar_plant.yaml"
+    plant_path.write_text(yaml.safe_dump(plant))
+    source["plant"] = str(plant_path)
     source["controls"] = str(PROJECT / "controls.yaml")
     source["initial_state"].pop("buffer")
     source["inputs"].pop("buffer")

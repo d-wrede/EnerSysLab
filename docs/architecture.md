@@ -613,6 +613,22 @@ rejection discards all pending data. Failure to converge is a simulation error.
 PathSim schedules hourly irradiance boundaries and owns interval acceptance;
 TES-1D owns only internal stability substeps. No external LTE estimate is claimed.
 
+Storage result traces use `mean_temperature_k` for the volume-weighted
+water temperature (also the uniform temperature for mixed tanks), replacing
+the historical output name `temperature_k`. Physical initial-state keys are
+unchanged. Saved-run plotting accepts both names and translates channel names
+through `plot_labels.CHANNEL_LABELS`, with patterns for water/ground layers
+and readable fallbacks for other signals. Display units belong on axes (°C
+for temperatures); exported temperatures remain in kelvin.
+
+Instantaneous outlet-layer channels are `charge_outlet_temperature_k` at
+`charge_out_height_m` and `discharge_outlet_temperature_k` at
+`discharge_out_height_m`. These replace the ambiguous historical names
+`charge_port_temperature_k` and `discharge_port_temperature_k`; they do not
+observe the charge inlet. The separate `*_outlet_mean_temperature_k` channels
+retain their interval-mean fluid-outlet semantics. Existing saved CSVs retain
+their original headers; comparison and validation scripts accept both names.
+
 Accepted traces include every layer, instantaneous ports/top/volume mean,
 interval-mean outlets, stored energy, TES port flow/loss integrals, held circuit
 energy integrals, and signed plus accumulated absolute interface discrepancies

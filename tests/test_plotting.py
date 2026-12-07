@@ -55,9 +55,15 @@ def saved_run(directory, *, optional=True):
     return directory
 
 
-def test_native_points_steps_and_interval_mean_semantics(tmp_path):
+@pytest.mark.parametrize(
+    "mean_channel", ["temperature_k", "mean_temperature_k"]
+)
+def test_native_points_steps_and_interval_mean_semantics(
+    tmp_path, mean_channel
+):
     run = saved_run(tmp_path / "run")
     _, _, traces = load_run(run)
+    traces[0].data[mean_channel] = traces[0].data.pop("temperature_k")
     figures = build_figures(traces[0])
     temperature = figures["signals_K"].axes[0].lines[0]
     np.testing.assert_array_equal(
@@ -66,6 +72,8 @@ def test_native_points_steps_and_interval_mean_semantics(tmp_path):
     np.testing.assert_allclose(
         temperature.get_ydata(), [26.85, 27.85, 28.85, 29.85]
     )
+    assert temperature.get_label() == "Mean Temperature"
+    assert figures["signals_K"].axes[0].get_ylabel() == "°C"
     command = figures["signals_1"].axes[0].lines[0]
     assert command.get_drawstyle() == "steps-post"
     steps = figures["steps"].axes[0].lines[0]

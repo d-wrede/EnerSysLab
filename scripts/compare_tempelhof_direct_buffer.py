@@ -149,7 +149,15 @@ def compare(baseline, variant, output):
         days = [float(r["time_s"]) / 86400 for r in rows]
         axes[0].plot(
             days,
-            [float(r["temperature_k"]) - 273.15 for r in rows],
+            [
+                float(
+                    r["mean_temperature_k"]
+                    if "mean_temperature_k" in r
+                    else r["temperature_k"]
+                )
+                - 273.15
+                for r in rows
+            ],
             label=label,
         )
         axes[1].plot(
@@ -159,7 +167,15 @@ def compare(baseline, variant, output):
         )
         axes[1].plot(
             days,
-            [float(r["charge_port_temperature_k"]) - 273.15 for r in rows],
+            [
+                float(
+                    r["charge_outlet_temperature_k"]
+                    if "charge_outlet_temperature_k" in r
+                    else r["charge_port_temperature_k"]
+                )
+                - 273.15
+                for r in rows
+            ],
             linestyle="--",
             label=label + " bottom",
         )

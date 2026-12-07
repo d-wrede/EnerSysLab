@@ -32,17 +32,26 @@ ENERGIES = [
 def trace(path):
     with path.open() as stream:
         fields = next(csv.reader(stream))
-    names = ["time_s", "temperature_k"]
+    canonical = [
+        "mean_temperature_k"
+        if n == "temperature_k"
+        else n.replace("_port_temperature_k", "_outlet_temperature_k")
+        for n in fields
+    ]
+    names = ["time_s", "mean_temperature_k"]
     names += [
         n
-        for n in ("charge_port_temperature_k", "discharge_port_temperature_k")
-        if n in fields
+        for n in (
+            "charge_outlet_temperature_k",
+            "discharge_outlet_temperature_k",
+        )
+        if n in canonical
     ]
     data = np.loadtxt(
         path,
         delimiter=",",
         skiprows=1,
-        usecols=[fields.index(n) for n in names],
+        usecols=[canonical.index(n) for n in names],
     )
     return {name: data[:, i] for i, name in enumerate(names)}
 

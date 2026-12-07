@@ -214,7 +214,7 @@ class RoutingRuntime:
             times,
             self.scope.step_sizes,
             [
-                "temperature_k",
+                "mean_temperature_k",
                 "charge_energy_j",
                 "discharge_energy_j",
                 "loss_energy_j",
@@ -335,7 +335,7 @@ def build_routing_simulation(plant, scenario):
             {
                 "ptes": storage.channels,
                 "buffer": [
-                    "temperature_k",
+                    "mean_temperature_k",
                     "charge_energy_j",
                     "discharge_energy_j",
                     "loss_energy_j",

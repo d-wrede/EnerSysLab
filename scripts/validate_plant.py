@@ -173,6 +173,12 @@ def read_native(path):
     with path.open() as stream:
         fields = next(csv.reader(stream))
     values = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
+    fields = [
+        "mean_temperature_k"
+        if n == "temperature_k"
+        else n.replace("_port_temperature_k", "_outlet_temperature_k")
+        for n in fields
+    ]
     return dict(zip(fields, values.T, strict=True))
 
 
@@ -283,9 +289,9 @@ def refinement(coarse_directory, fine_directory, *, spatial=False):
         k: abs(coarse["balance"][k] - fine["balance"][k]) for k in ENERGIES
     }
     channels = [
-        "temperature_k",
-        "charge_port_temperature_k",
-        "discharge_port_temperature_k",
+        "mean_temperature_k",
+        "charge_outlet_temperature_k",
+        "discharge_outlet_temperature_k",
     ]
     if not spatial:
         channels += [n for n in a if n.startswith("layer_")]

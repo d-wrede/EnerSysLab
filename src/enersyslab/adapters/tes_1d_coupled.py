@@ -101,10 +101,10 @@ class TwoCircuitStorage(TransactionalStorage):
         self.ground_initial_temperatures_k = ground_initial_temperatures_k
         self.far_ground_temperature_k = far_ground_temperature_k
         self.channels = [
-            "temperature_k",
+            "mean_temperature_k",
             "top_temperature_k",
-            "charge_port_temperature_k",
-            "discharge_port_temperature_k",
+            "charge_outlet_temperature_k",
+            "discharge_outlet_temperature_k",
             "charge_outlet_mean_temperature_k",
             "discharge_outlet_mean_temperature_k",
             "stored_energy_j",

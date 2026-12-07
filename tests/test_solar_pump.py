@@ -233,7 +233,7 @@ def test_running_pump_stops_as_temperature_taper_removes_useful_heat(
     assert runtime.pump.switches[1][1] == 0
     assert runtime.pump.switches[1][3] <= 5000
     _, data = runtime.scope.read()
-    top = "top_temperature_k" if stratified else "temperature_k"
+    top = "top_temperature_k" if stratified else "mean_temperature_k"
     temperatures = data[runtime.channels.index(top)]
     if stratified:
         # The taper is held from the interval start, so a coarse external

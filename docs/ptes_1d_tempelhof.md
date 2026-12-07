@@ -97,12 +97,17 @@ model/state/input data, and reset restores the original state deterministically.
 TES-1D still owns internal stability substeps. The dummy PathSim engine provides
 no TES error estimate, so temporal refinement remains necessary for accuracy.
 
-CSV separates `top_temperature_k`, `charge_port_temperature_k`,
-`discharge_port_temperature_k`, and `charge_outlet_mean_temperature_k` /
+The instantaneous outlet-layer channels replace the historical names
+`charge_port_temperature_k` and `discharge_port_temperature_k`. They observe
+`charge_out_height_m` (bottom in Tempelhof) and `discharge_out_height_m` (top),
+respectively, not the charge inlet. Existing saved files keep their old names.
+
+CSV separates `top_temperature_k`, `charge_outlet_temperature_k`,
+`discharge_outlet_temperature_k`, and `charge_outlet_mean_temperature_k` /
 `discharge_outlet_mean_temperature_k`. The latter two describe the **interval
 ending at the row timestamp**; at initialization they equal initial port-layer
-observations. `layer_0_temperature_k` is the top layer; `temperature_k` is the
-volume mean for the cylinder. TES-1D outlet means can include substep evolution
+observations. `layer_0_temperature_k` is the top layer; `mean_temperature_k` (historically `temperature_k`) is the
+volume-weighted mean water temperature. TES-1D outlet means can include substep evolution
 and, with shared cells, immediate inlet/outlet header mixing. They are not
 instantaneous layer temperatures.
 

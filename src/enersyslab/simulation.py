@@ -63,7 +63,7 @@ class Runtime:
                     [
                         "time_s",
                         "dt_s",
-                        "temperature_k",
+                        "mean_temperature_k",
                         "flow_energy_j",
                         "loss_energy_j",
                     ]
@@ -211,7 +211,7 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
     options = scenario.solver
     component_scopes, constants = {}, {}
     channels = {
-        name: ["temperature_k", "flow_energy_j", "loss_energy_j"]
+        name: ["mean_temperature_k", "flow_energy_j", "loss_energy_j"]
         for name in scopes
     }
     upstream = {c.target: c.source for c in plant.connections}
