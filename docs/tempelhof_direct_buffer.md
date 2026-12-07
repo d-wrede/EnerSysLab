@@ -6,6 +6,12 @@ It compares **direct solar supply and the existing buffer together**. It does
 not isolate the contribution of either change. The Solites comparison reference
 is **70.7%**, from fifth-year operation; these runs cover the first TRY year.
 
+The `tempelhof_solar_70` entry point uses the single combined-field variant
+with the existing buffer, retaining its current ten-layer PTES and initial
+temperatures. This `tempelhof_direct_buffer` entry point retains two fields. Statements below about
+identical Task-1 boundaries and the comparison commands describe the historical
+single-store baseline; use saved matching baseline artifacts for that comparison.
+
 ## Plant and control assumptions
 
 ### Current variable-flow configuration (2026-12-07)
@@ -161,7 +167,6 @@ Use the prepared Task-1 weather and load; preparation is shared:
 ```bash
 uv run --locked python scripts/prepare_tempelhof_solar_70.py
 uv run --locked enersyslab validate projects/schloss_tempelhof/scenarios/tempelhof_direct_buffer.yaml
-uv run --locked --extra tes-1d enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml --output results/tempelhof_solar_70/year-1
 uv run --locked --extra tes-1d enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_direct_buffer.yaml --output results/tempelhof_direct_buffer/final-year-1
 uv run --locked python scripts/compare_tempelhof_direct_buffer.py results/tempelhof_solar_70/year-1 results/tempelhof_direct_buffer/final-year-1
 ```

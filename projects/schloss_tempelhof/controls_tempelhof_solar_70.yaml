@@ -1,0 +1,23 @@
+# One combined solar field with ideal buffer/PTES exchanger branches.
+schema_version: '0.2'
+routing:
+  direct_margin_k: 2.0
+  charge_difference_k: 5.0
+  discharge_margin_k: 2.0
+  maximum_temperature_deg_c: 90.0
+  startup_difference_k: 2.0
+  field_flows:
+    new:
+      minimum_mass_flow_kg_per_s: 2.05
+      maximum_mass_flow_kg_per_s: 15.0
+controllers:
+  solar:
+    model: solar_proportional
+    actuator: collectors
+    maximum_temperature_deg_c: 90.0
+    proportional_band_k: 2.0
+  pellet:
+    model: boiler_supply
+    actuator: boiler
+    enabled: true
+    maximum_temperature_deg_c: 80.0

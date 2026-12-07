@@ -36,7 +36,7 @@ def configuration():
         read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
     )
     controls = Controls.model_validate(
-        read_yaml(PROJECT / "controls_tempelhof_direct_buffer.yaml")
+        read_yaml(PROJECT / "controls_tempelhof_solar_70.yaml")
     )
     controls.validate_for(plant)
     return plant, controls
@@ -70,6 +70,7 @@ def test_shared_pipes_conserve_heat_and_use_actual_flow():
     assert rates["new_collector"] == pytest.approx(
         rates["new_direct"]
         + rates["new_charge"]
+        + rates["existing_charge"]
         + sum(rates[f"{n}_loss"] for n in PIPE_NAMES)
     )
 
@@ -94,6 +95,50 @@ def test_supply_pipe_blocks_incompatible_receiver():
         assert rates[f"{name}_loss_power_w"] == 0
 
 
+@pytest.mark.parametrize("buffer", [293.15, 362.15, 363.15])
+@pytest.mark.parametrize("buffer_limit", [0.0, 1000.0, float("inf")])
+def test_common_field_charges_receivers_without_duplicate_production(
+    buffer,
+    buffer_limit,
+):
+    plant, controls = configuration()
+    rates, streams, remaining = route_heat(
+        plant,
+        controls.routing,
+        (293.15, 333.15, 313.15, buffer),
+        298.15,
+        1200,
+        250000,
+        333.15,
+        318.15,
+        buffer_charge_limit=buffer_limit,
+    )
+    assert (
+        sum(c.model == "simple_collector" for c in plant.components.values())
+        == 1
+    )
+    assert rates["existing_direct"] == 0
+    assert 0 <= rates["existing_charge"] <= buffer_limit
+    assert rates["new_charge"] > 0
+    assert rates["new_collector"] == pytest.approx(
+        rates["new_direct"]
+        + rates["new_charge"]
+        + rates["existing_charge"]
+        + sum(rates[f"{name}_loss"] for name in PIPE_NAMES)
+    )
+    flow, inlet = streams[0]
+    assert flow * 4180 * (inlet - 293.15) == pytest.approx(rates["new_charge"])
+    if buffer == 293.15 and buffer_limit == float("inf"):
+        assert rates["existing_charge"] > 0
+        branch_flow = rates["existing_charge_mass_flow_kg_per_s"]
+        outlet = rates["existing_charge_outlet_temperature_k"]
+        assert branch_flow * 4180 * (outlet - buffer) == pytest.approx(
+            rates["existing_charge"]
+        )
+    else:
+        assert rates["existing_charge"] == 0
+
+
 @pytest.mark.parametrize("coefficient", [0.0, 0.3])
 def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
     pytest.importorskip("thermal_energy_storage_model")
@@ -111,7 +156,9 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
     plant_path.write_text(yaml.safe_dump(plant))
     scenario = read_yaml(path)
     scenario.update(
-        plant=str(plant_path), solver={"initial_dt_s": 75.0, "max_dt_s": 75.0}
+        plant=str(plant_path),
+        controls=str(PROJECT / "controls_tempelhof_solar_70.yaml"),
+        solver={"initial_dt_s": 75.0, "max_dt_s": 75.0},
     )
     path.write_text(yaml.safe_dump(scenario))
     runtime = build_simulation(*load_configuration(path))
@@ -128,7 +175,7 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
         assert reported["maximum_mass_flow_kg_per_s"] == max(
             trace["mass_flow_kg_per_s"]
         )
-        assert 0 < reported["maximum_mass_flow_kg_per_s"] <= 13.907284768211921
+        assert 0 < reported["maximum_mass_flow_kg_per_s"] <= 15.0
         assert reported["cumulative_loss_j"] == pytest.approx(
             sum(trace["dt_s"] * trace["loss_power_w"])
         )

@@ -2,7 +2,7 @@
 # Existing buffers: 2 x 7.5 m³ represented by one mixed 15 m³ tank.
 schema_version: '0.2'
 plant: ../plant_tempelhof_solar_70.yaml
-controls: ../controls_tempelhof_direct_buffer.yaml
+controls: ../controls_tempelhof_solar_70.yaml
 duration_s: 31536000.0
 weather:
   weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv

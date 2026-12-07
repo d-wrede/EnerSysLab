@@ -1004,14 +1004,26 @@ This reporting adds neither a solver nor an energy-closure tolerance.
 
 ### Two-field direct-supply and buffer assembly
 
-`tempelhof_solar_70` now also selects this existing assembly: its previous
-combined field is split into existing/new fields, and the 2 × 7.5 m³ existing
-buffers are represented by one mixed 15 m³ tank. Its current PTES design and
-initial conditions remain scenario-specific. Historical single-store exports
-and the corresponding report/replay tools retain their original scope.
+`tempelhof_solar_70` uses a single combined `collectors` component and the
+2 × 7.5 m³ existing buffers represented by one mixed 15 m³ tank. Its current
+PTES design and initial conditions remain scenario-specific. The dedicated
+`controls_tempelhof_solar_70.yaml` owns the common field controller and flow
+limits (`field_flows.new`, retained for export compatibility).
+
+The single-field variant requires the common supply/return pipe pair and a
+buffer charging exchanger branch driven by `existing_pump`, with no separate
+existing-field collector. One common collector outlet feeds direct network
+supply and ideal parallel storage exchangers. Charging flow splits according
+to `existing_pump / solar_pump` nominal capacities; exchanger returns mix before
+the shared return pipe. A full, temperature-incompatible or interval-energy-
+limited buffer is bypassed for the trial. Legacy `existing_charge` and
+`new_charge` channels identify buffer/PTES receivers; `new_collector` records
+the common field and `existing_direct` stays zero. Independent collector/pipe
+conservation includes both storage charging powers. The two-field scenario
+retains its previous roles, controls and accounting.
 
 `Plant.solar_routing: direct_buffer_ptes` explicitly selects the reduced
-heat-exchanger/valve topology in `solar_routing.py`. It requires two distinct
+heat-exchanger/valve topology in `solar_routing.py`. Its two-field variant requires two distinct
 `simple_collector` fields, one `mixed_water_tank` buffer, one
 `stratified_water_1d` PTES, four prescribed branch pumps, a network pellet
 heater and a demand component. Exact named branch connections are validated;

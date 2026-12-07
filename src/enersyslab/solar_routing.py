@@ -1,7 +1,7 @@
-"""Pure control and power reduction for the explicit two-field valve assembly.
+"""Pure control and power reduction for solar/storage valve assemblies.
 
-Each field has a separate ideal heat exchanger to its receiver. Heat sent to
-network and storage is divided from one collector power, never counted twice.
+One or two fields serve ideal network and storage exchangers. Heat sent to
+network and storage is divided from collector power, never counted twice.
 """
 
 from enersyslab.models import collector_power
@@ -67,6 +67,28 @@ PIPE_QUANTITIES = (
 
 
 def routing_loops(plant):
+    if "collectors" in plant.components:
+        return (
+            (
+                "ptes.charge_out",
+                "solar_pump.inlet",
+                "solar_pump.outlet",
+                "solar_return_pipe.inlet",
+                "solar_return_pipe.outlet",
+                "collectors.inlet",
+                "collectors.outlet",
+                "solar_supply_pipe.inlet",
+                "solar_supply_pipe.outlet",
+                "ptes.charge_in",
+            ),
+            (
+                "buffer.charge_out",
+                "existing_pump.inlet",
+                "existing_pump.outlet",
+                "buffer.charge_in",
+            ),
+            *LOOPS[2:],
+        )
     if "solar_supply_pipe" not in plant.components:
         return LOOPS
     return (
@@ -101,7 +123,10 @@ def piped_operating_point(
     """Full-field branch point; admission observes delivered temperature."""
     supply = ThermalPipe(**plant.components[PIPE_NAMES[0]].parameters)
     back = ThermalPipe(**plant.components[PIPE_NAMES[1]].parameters)
-    parameters = plant.components["new_collectors"].parameters
+    name = (
+        "collectors" if "collectors" in plant.components else "new_collectors"
+    )
+    parameters = plant.components[name].parameters
 
     def evaluate(mass):
         inlet, back_loss = back.evaluate(returned, mass, cp)
@@ -296,8 +321,11 @@ def route_piped_field(
         rates[f"{name}_loss"] = observations[4 + i]
     collector = mass * cp * (observations[0] - observations[3])
     rates["new_collector"] = collector
+    name = (
+        "collectors" if "collectors" in plant.components else "new_collectors"
+    )
     potential = collector_power(
-        plant.components["new_collectors"].parameters,
+        plant.components[name].parameters,
         poa,
         observations[3],
         ambient,
@@ -309,31 +337,54 @@ def route_piped_field(
 def validate_routing(plant, controls):
     """Reject configurations the reduced physical assembly cannot execute."""
     if controls.routing is None:
-        raise ValueError("Two-field plant requires routing controls")
+        raise ValueError("Solar routing requires routing controls")
     roles = dict(ROLES)
+    combined = "collectors" in plant.components
+    if combined:
+        roles.pop("existing_collectors")
+        roles.pop("new_collectors")
+        roles["collectors"] = "simple_collector"
+        if "new" not in controls.routing.field_flows:
+            raise ValueError("Combined field requires common flow limits")
+        if not all(n in plant.components for n in PIPE_NAMES):
+            raise ValueError("Combined field requires the shared pipe pair")
     if any(n in plant.components for n in PIPE_NAMES):
         roles.update({n: "stationary_thermal_pipe" for n in PIPE_NAMES})
     if {n: c.model for n, c in plant.components.items()} != roles:
-        raise ValueError("Two-field assembly requires its declared roles")
+        raise ValueError("Solar assembly requires its declared roles")
+    if combined and (
+        plant.components["existing_pump"].parameters["mass_flow_kg_per_s"]
+        >= plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
+    ):
+        raise ValueError("Buffer branch flow must be below total solar flow")
     if len({c.medium for c in plant.components.values()}) != 1:
-        raise ValueError("Two-field assembly requires one water medium")
+        raise ValueError("Solar assembly requires one water medium")
     expected = {
         (loop[i], loop[i + 1])
         for loop in routing_loops(plant)
         for i in range(0, len(loop), 2)
     }
     if {(c.source, c.target) for c in plant.connections} != expected:
-        raise ValueError("Unsupported two-field storage branch topology")
+        raise ValueError("Unsupported solar storage branch topology")
     owners = {c.actuator: c for c in controls.controllers.values()}
-    if len(owners) != len(controls.controllers) or {
-        k: c.model for k, c in owners.items()
-    } != {
-        "existing_collectors": "solar_proportional",
-        "new_collectors": "solar_proportional",
-        "boiler": "boiler_supply",
-    }:
+    expected_owners = (
+        {
+            "collectors": "solar_proportional",
+            "boiler": "boiler_supply",
+        }
+        if combined
+        else {
+            "existing_collectors": "solar_proportional",
+            "new_collectors": "solar_proportional",
+            "boiler": "boiler_supply",
+        }
+    )
+    if (
+        len(owners) != len(controls.controllers)
+        or {k: c.model for k, c in owners.items()} != expected_owners
+    ):
         raise ValueError(
-            "Routing owns pumps; configure both fields and boiler"
+            "Routing owns pumps; configure declared collectors and boiler"
         )
     if any(
         c.maximum_temperature_k != controls.routing.maximum_temperature_k
@@ -342,6 +393,8 @@ def validate_routing(plant, controls):
     ):
         raise ValueError("Collector and routing temperature limits must agree")
     for field, limits in controls.routing.field_flows.items():
+        if combined and field != "new":
+            raise ValueError("Combined field uses only the new flow setting")
         pump = "existing_pump" if field == "existing" else "solar_pump"
         nominal = plant.components[pump].parameters["mass_flow_kg_per_s"]
         if limits.maximum_mass_flow_kg_per_s > nominal:
@@ -359,6 +412,84 @@ def field_operating_point(power, inlet, required, maximum, cp, limits):
         return 0.0, inlet, 0.0
     outlet = min(maximum, inlet + power / (flow * cp))
     return flow, outlet, flow * cp * (outlet - inlet)
+
+
+def route_combined_field(
+    plant,
+    control,
+    temperatures,
+    ambient,
+    poa,
+    demand,
+    supply,
+    returned,
+    cp,
+    running,
+    buffer_charge_limit,
+):
+    """One collector/pipe operating point with parallel storage exchangers.
+
+    Branch design flows set the storage-flow split. Their returns mix before
+    the common return pipe. Bypass an unavailable buffer rather than blocking
+    PTES charging. Legacy energy names identify receivers, not extra fields.
+    """
+    bottom, _, top, buffer = temperatures
+    nominal = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
+    buffer_flow = plant.components["existing_pump"].parameters[
+        "mass_flow_kg_per_s"
+    ]
+    fraction = min(1.0, buffer_flow / nominal)
+    if buffer >= control.maximum_temperature_k or buffer_charge_limit <= 0:
+        fraction = 0.0
+
+    def evaluate(share):
+        receiver = share * buffer + (1 - share) * bottom
+        receiving = max(top, buffer) if share else top
+        rates = route_piped_field(
+            plant,
+            control,
+            poa,
+            ambient,
+            returned,
+            receiver,
+            receiving,
+            supply,
+            demand,
+            cp,
+            running,
+        )
+        mass = rates["new_charge_mass_flow_kg_per_s"]
+        outlet = rates["new_charge_outlet_temperature_k"]
+        buffer_power = share * mass * cp * (outlet - buffer) if mass else 0.0
+        return rates, mass, buffer_power
+
+    rates, mass, buffer_power = evaluate(fraction)
+    # The interval cap belongs to the transactional mixed-tank model. Keep a
+    # fixed active set for this trial, with a conservative buffer bypass if
+    # its common-outlet allocation would exceed the available inventory.
+    if fraction and (
+        not rates["new_charge"] or buffer_power > buffer_charge_limit
+    ):
+        fraction = 0.0
+        rates, mass, buffer_power = evaluate(fraction)
+    rates["new_charge"] -= buffer_power
+    rates["new_charge_mass_flow_kg_per_s"] = (1 - fraction) * mass
+    rates.update(
+        existing_direct=0.0,
+        existing_charge=buffer_power,
+        existing_curtailed=0.0,
+        existing_mass_flow_kg_per_s=fraction * mass,
+        existing_direct_mass_flow_kg_per_s=0.0,
+        existing_charge_mass_flow_kg_per_s=fraction * mass,
+        existing_direct_outlet_temperature_k=buffer,
+        existing_charge_outlet_temperature_k=(
+            rates["new_charge_outlet_temperature_k"] if mass else buffer
+        ),
+        existing_outlet_temperature_k=(
+            rates["new_charge_outlet_temperature_k"] if mass else buffer
+        ),
+    )
+    return rates
 
 
 def route_heat(
@@ -388,10 +519,28 @@ def route_heat(
     left = demand
     rates = {}
     running = running or {}
+    combined = "collectors" in plant.components
+    if combined:
+        rates = route_combined_field(
+            plant,
+            control,
+            temperatures,
+            ambient,
+            poa,
+            demand,
+            supply,
+            returned,
+            cp,
+            running,
+            buffer_charge_limit,
+        )
+        left -= rates["new_direct"]
     for field, pump, receiver, receiving, ceiling in (
         ("existing", "existing_pump", buffer, buffer, buffer_charge_limit),
         ("new", "solar_pump", bottom, top, float("inf")),
     ):
+        if combined:
+            break
         if field == "new" and PIPE_NAMES[0] in plant.components:
             field_rates = route_piped_field(
                 plant,

@@ -5,28 +5,40 @@ TRNSYS model or a calibration against measurements. Entry point:
 [`tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml).
 The original operational scenarios and controls remain available unchanged.
 
-## Active configuration: existing buffers and two solar fields
+## Active configuration: existing buffers and one combined solar field
 
 The `tempelhof_solar_70` entry point now uses the existing
 `direct_buffer_ptes` assembly and
-[`controls_tempelhof_direct_buffer.yaml`](../projects/schloss_tempelhof/controls_tempelhof_direct_buffer.yaml).
+[`controls_tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/controls_tempelhof_solar_70.yaml).
 The **2 × 7.5 m³ existing buffers** are represented by one **mixed 15 m³
 buffer**. As in the direct-buffer variant, its provisional UA is 15 W/K,
 ambient temperature 20 °C and initial temperature 50 °C.
 
-The previously combined collector area is separated into **220 m² gross
-existing field (198 m² aperture)** and **2,800 m² gross new field
-(2,520 m² aperture)**. The total remains 3,020 m² gross / 2,718 m² aperture;
-no collector area is added twice. Both fields use the prepared south/30°
-irradiation. The total 15 kg/s nominal solar flow is split proportionally:
-1.092715 kg/s existing and 13.907285 kg/s new.
+The existing 220 m² and new 2,800 m² gross collector areas are represented
+by **one `collectors` component: 3,020 m² gross / 2,718 m² aperture**.
+The shared field uses south/30° irradiation, eta0 = 0.78 and
+linear loss coefficient 3.5 W/(m² K). Nominal total flow is **15 kg/s**;
+the combined variable-flow minimum is **2.05 kg/s**, the sum of the former
+field minima. Startup and admission temperature margins are retained.
 
-Both fields can supply the network directly. Remaining existing-field heat
-charges the buffer; remaining new-field heat charges the PTES. Buffer and
-PTES preheat the network serially before pellet reheating. The
-[routing assumptions and limitations](tempelhof_direct_buffer.md#dispatch-and-physical-reduction)
-apply, including continuous ideal valve admission instead of the former sampled
-solar-pump controller. No new model or runtime contract is introduced.
+One collector operating point and one supply/return pipe pair serve direct
+network delivery and both storage exchangers. The two **400 m** pipes retain
+their provisional 0.3 W/(m K) and 10 °C surroundings. Direct network delivery
+has priority. Remaining charging flow splits between ideal buffer and PTES
+exchangers; their return streams mix before the common return pipe. The buffer
+branch receives 1.092715 / 15 of charging flow, preserving its former design
+share; all remaining flow serves the PTES. Both receivers must meet their
+charging temperature margin at the common hot outlet. If the buffer is full,
+blocks charging temperature admission or would exceed its interval energy cap,
+it is bypassed and the common field is evaluated for the PTES alone. This is
+an ideal exchanger reduction, without a pressure or exchanger approach model.
+
+Buffer and PTES still preheat the network serially before pellet reheating.
+For compatibility, saved `new_direct` and `new_collector` channels now refer
+to the single common field; `new_charge` and `existing_charge` denote PTES
+and buffer charging respectively. `existing_direct` is zero. No second
+collector production is computed or credited. The separate
+`tempelhof_direct_buffer` scenario retains its two-field assembly.
 
 The current PTES retains its 10,500 m³ frustum, **ten layers**, transient-ground
 parameters and **30 °C initial ground temperature**, with the far boundary at
@@ -42,8 +54,6 @@ yields or solar fractions. The routed runtime exports `routing_summary.json`,
 `scripts/report_tempelhof_solar_70.py` and the baseline input of
 `scripts/compare_tempelhof_direct_buffer.py` remain tools for historical
 single-store exports with `calendar_energy_report.json`.
-The current offline replay layout supports only the historical single-store
-topology; it does not support this routed assembly.
 
 ## Historical single-store reference and scope
 

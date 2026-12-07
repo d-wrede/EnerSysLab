@@ -96,6 +96,8 @@ class RoutingRuntime:
                 - energy("new_direct")
                 - energy("new_charge")
             )
+            if "collectors" in self.storage.plant.components:
+                checks["solar_pipes"] -= energy("existing_charge")
             checks["system"] += checks["solar_pipes"] * -1
         tolerance = 1e-3 + 1e-8 * max(
             energy("demand"), energy("new_charge"), energy("existing_charge")
