@@ -32,9 +32,11 @@ simulation manifest and energy balances remain unchanged.
 ## Interactive component views
 
 Available temperatures, mass flows, powers, commands, cumulative totals, step
-sizes and PTES layers appear in separate subplots with linked time zoom. Click
-legend entries to hide/show curves; double-click isolates one curve. The common
-hover uses a shared time cursor. Each value also shows its **native time in
+sizes and PTES layers appear in separate subplots with linked time zoom.
+Each subplot has its own nearby legend: click an entry to hide/show a curve;
+double-click isolates a curve in that legend. Hover is unified **only within
+the subplot under the pointer**, including only its visible curves. Other
+subplots keep their linked zoom without contributing tooltip entries. Each value also shows its **native time in
 seconds**, because independently selected extrema can have different timestamps.
 For interval curves it shows the original completed `(start, end]` interval;
 reduction may extend its displayed stair span beyond that original interval.
@@ -242,8 +244,9 @@ Local Chromium/Playwright checks opened the files using `file://` while blocking
 HTTP(S): no network requests and no JavaScript errors occurred. The PTES view
 showed heights 9, 7, 5, 3, 1 m from red to blue, with native time and °C in its
 layer tooltip. A mouse drag zoomed the shared time coordinate for every subplot;
-clicking the 9 m legend entry hid that curve. Unified hover exposed different
-native timestamps for independently reduced extrema under the same cursor.
+clicking the 9 m legend entry hid that curve. The original global unified hover exposed different native timestamps for
+independently reduced extrema under the same cursor. The subsequent interaction
+revision limits that comparison to the hovered subplot.
 The saved house mixing/bypass command used `hv` stairs and reported its native
 completed interval in the tooltip. A full-resolution window around its change
 can be inspected with `--start-s 45000 --end-s 50000 --full-resolution`.
@@ -254,3 +257,84 @@ Tests compare input hashes before/after, cover windowing, native energy-derived
 power, NaN gaps, right-continuous commands and interval-end observations, and
 exercise both formats with explicit budgets and full resolution. The existing
 Matplotlib plot tests explicitly request PNG where file output is asserted.
+
+
+## Layout and interaction concept
+
+The initial HTML layout grouped channels by unit/kind and followed CSV discovery
+order. That gave correct curves but no deliberate reading order. Its global
+hover and single long legend made the component page unnecessarily crowded.
+Moving a figure into a browser is not, by itself, an analytical improvement.
+
+### Implemented component views
+
+Panel order is now deterministic and independent of CSV column ordering:
+
+| Order | Panel | Analytical purpose |
+| --- | --- | --- |
+| 1 | Process temperatures, water layers, ground temperatures | State and available temperature levels; water and soil remain separate |
+| 2 | Actual mass flows and thermal powers | Transport and delivered/extracted heat, with separate physical units |
+| 3 | Commands, separated by display unit | Compare controller decisions with the physical response above |
+| 4 | Irradiance | Explain external solar forcing when available |
+| 5 | Inventory changes and cumulative energy totals | Separate changes in stored energy from integrated throughput |
+| 6 | Operating time and other available signals | Supporting evidence, retaining unknown optional channels |
+| 7 | Interface diagnostics and accepted step sizes | Numerical quality, without mixing tiny residuals into operating power plots |
+
+Temperatures, commands and energies are never put on the same numeric axis.
+Water layers stay adjacent to process temperatures, ordered top to bottom.
+Each panel has its own matched time axis, local unified hover and local legend.
+Zooming/panning changes the time window for the entire component view; hiding
+one curve affects that curve only. All panels show time ticks to avoid needing
+to scroll to the bottom to read time. Native sample times and interval provenance
+remain in tooltips, and hidden curves are omitted by Plotly's hover engine.
+These changes affect only HTML presentation, not Matplotlib or saved run data.
+
+### Proposed next stage: views organised around operating questions
+
+A component page remains useful for complete inspection. For daily analysis,
+complement it with curated views that combine components **only when needed to
+answer the same question**. These cross-component views are a proposal, not
+implemented functionality:
+
+| View | Curves that should be together | Question |
+| --- | --- | --- |
+| Solar charging | Irradiance; collector inlet/outlet and receiving-store temperatures; pump command and actual flow; admitted/curtailed heat | Why does the solar circuit charge or stop? |
+| Heating supply | House supply setpoint/actual and return; requested/delivered/unmet heat; PTES/buffer discharge and boiler heat; bypass position/flows | Is demand met, and which branch supplies it? |
+| Storage | Water layers and relevant inlet/outlet temperatures; charge/discharge/loss powers; water inventory change | Does stratification remain useful while charging/discharging? |
+| Ground losses | Water/near-wall temperatures; one selected soil chain and its cells; transfer, far-field loss and soil inventory change | Where does heat go, and on what timescale? |
+| Energy assessment | Separate energy contributions over the selected interval, both boundary inventories and saved conservation residuals | What is the energy accounting over this period? |
+| Numerical diagnostics | Accepted dt, coupling/interface errors and conservation evidence | Can the numerical result be trusted? |
+
+Use tabs or a view selector for these questions, rather than a single page of
+all available plots. Show roughly three to five related panels at once; make
+solver diagnostics an explicit selectable view. Soil cell profiles need a chain
+selector rather than dozens of indistinguishable curves in one hover. Missing
+historical channels should omit evidence explicitly; never infer measurements.
+
+Within one view, share the time range and a reference cursor, but keep value
+popups local. Keep temperature thresholds and actual/setpoint pairs together;
+keep commands adjacent to the response they drive. A later run selector could
+compare the same channels across years or plant variants. Stable semantic
+colours should identify the same signal across these views; height remains the
+colour meaning for layer profiles. Useful future controls are a component/view
+navigator, focused or detached chart views, and compact/expanded tooltip detail.
+These controls must keep the existing offline saved-run contract.
+
+### What Plotly contributes and where it is displayed
+
+Its practical value here is synchronized inspection: zoom into a pump or bypass
+change once, compare temperature, flow and heat response over that same window,
+hide irrelevant curves, and read native values. HTML can also be shared with
+someone who has no Python installation, together with the local JavaScript.
+Separate Matplotlib windows remain useful for manually arranging figures and
+for static reports; `--renderer matplotlib` remains a supported choice.
+
+Interactive Plotly uses JavaScript in a web rendering environment. A normal
+browser tab is one option, not a requirement: notebooks and supported IDE views
+can display figures too, and a desktop shell could embed a WebView. A desktop
+wrapper would add packaging and window-management work, not improve the curves
+by itself. The current CLI deliberately exports portable offline HTML and opens
+the default browser; it does not yet provide an embedded desktop viewer.
+Static Plotly image output is also possible, but loses the interactive benefits.
+See [Plotly display options](https://plotly.com/python/renderers/) and
+[hover modes](https://plotly.com/python/hover-text-and-formatting/).

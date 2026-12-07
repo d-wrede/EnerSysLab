@@ -324,6 +324,35 @@ def build_figures(trace, **options):
     return _matplotlib_figures(trace, prepare_curves(trace, **options))
 
 
+def _html_panel(curve):
+    """Stable reading order: operating state, causes, totals, diagnostics."""
+    if any(token in curve.channel for token in ("interface", "residual")):
+        return 110, f"Interface diagnostics [{curve.unit}]"
+    if curve.group == "layers":
+        return 20, "Water layer temperature [°C]"
+    if curve.kind == "discrete":
+        return 50, f"Commands [{curve.unit}]"
+    if curve.group == "steps":
+        return 120, "Accepted step size [s]"
+    if curve.group.startswith("energies_"):
+        if curve.unit == "s":
+            return 80, "Operating time [s]"
+        if curve.channel in ("stored_energy_j", "ground_stored_energy_j"):
+            return 70, "Thermal inventory change [MWh]"
+        return 75, f"Energy totals [{curve.unit}]"
+    if curve.unit == "°C":
+        if curve.channel.startswith("ground_"):
+            return 25, "Ground temperature [°C]"
+        return 10, "Temperature [°C]"
+    if curve.unit == "kg/s":
+        return 30, "Mass flow [kg/s]"
+    if curve.unit == "kW":
+        return 40, "Power [kW]"
+    if curve.unit == "W/m²":
+        return 60, "Irradiance [W/m²]"
+    return 90, f"Other signals [{curve.unit}]"
+
+
 def build_html_figure(trace, curves, *, reduced=False):
     """Render prepared curves on shared interactive time axes."""
     import plotly.graph_objects as go
@@ -337,28 +366,13 @@ def build_html_figure(trace, curves, *, reduced=False):
         if c.group == "layers" or c.channel not in layer_channels
     ]
 
-    def panel(c):
-        if c.kind == "discrete":
-            return "Commands [" + c.unit + "]"
-        if c.group.startswith("energies_"):
-            return "Cumulative totals [" + c.unit + "]"
-        return {
-            "signals_K": "Temperature [°C]",
-            "signals_kg_per_s": "Mass flow [kg/s]",
-            "signals_W": "Power [kW]",
-            "power": "Power [kW]",
-            "irradiance": "Irradiance [W/m²]",
-            "layers": "Layer temperature [°C]",
-            "steps": "Accepted step size [s]",
-        }.get(c.group, c.group + " [" + c.unit + "]")
-
-    panels = list(dict.fromkeys(panel(c) for c in curves))
+    panels = sorted({_html_panel(c) for c in curves})
     fig = make_subplots(
         rows=len(panels),
         cols=1,
         shared_xaxes=True,
         vertical_spacing=min(0.04, 0.3 / len(panels)),
-        subplot_titles=panels,
+        subplot_titles=[title for _, title in panels],
     )
     for c in curves:
         if not len(c.values):
@@ -385,12 +399,14 @@ def build_html_figure(trace, curves, *, reduced=False):
             )
         else:
             custom = native[:, None]
+        row = panels.index(_html_panel(c)) + 1
         fig.add_trace(
             go.Scatter(
                 x=x,
                 y=y,
                 customdata=custom,
                 name=c.label,
+                legend="legend" if row == 1 else f"legend{row}",
                 mode="lines" if c.style != "line" else "lines+markers",
                 marker=dict(size=3),
                 connectgaps=False,
@@ -400,20 +416,30 @@ def build_html_figure(trace, curves, *, reduced=False):
                 ),
                 hovertemplate=hover + "<extra></extra>",
             ),
-            row=panels.index(panel(c)) + 1,
+            row=row,
             col=1,
         )
-    # One x reference also enables unified hover across all subplot y axes.
-    fig.update_traces(xaxis="x")
-    fig.update_xaxes(showticklabels=False, title_text=None)
-    fig.update_yaxes(anchor="x")
-    fig.update_layout(
-        xaxis=dict(
-            anchor=f"y{len(panels)}" if len(panels) > 1 else "y",
-            showticklabels=True,
-            title="Time since run origin [h]",
-        )
+    # Matched but distinct x axes synchronize zoom while each subplot keeps
+    # its own hover and readable time ticks.
+    fig.update_xaxes(showticklabels=True)
+    fig.update_xaxes(
+        title_text="Time since run origin [h]",
+        row=len(panels),
+        col=1,
     )
+    for row in range(1, len(panels) + 1):
+        axis = "yaxis" if row == 1 else f"yaxis{row}"
+        legend = "legend" if row == 1 else f"legend{row}"
+        fig.update_layout(
+            **{
+                legend: dict(
+                    x=1.02,
+                    y=fig.layout[axis].domain[1],
+                    yanchor="top",
+                    groupclick="toggleitem",
+                )
+            }
+        )
     fig.update_layout(
         title=dict(
             text=trace.name
@@ -423,7 +449,7 @@ def build_html_figure(trace, curves, *, reduced=False):
         ),
         height=max(500, 300 * len(panels)),
         hovermode="x unified",
-        hoversubplots="axis",
+        hoversubplots="single",
         template="plotly_white",
         legend=dict(groupclick="toggleitem"),
     )

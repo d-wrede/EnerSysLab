@@ -75,8 +75,10 @@ def test_shared_preparation_and_plotly_native_hover():
     assert all(r["displayed_points"] <= 20 for r in log)
     fig = build_html_figure(trace, curves, reduced=True)
     assert fig.layout.hovermode == "x unified"
-    assert fig.layout.hoversubplots == "axis"
-    assert all(c.xaxis == "x" for c in fig.data)
+    assert fig.layout.hoversubplots == "single"
+    assert len({c.xaxis for c in fig.data}) > 1
+    assert len({c.legend for c in fig.data}) > 1
+    assert fig.layout.xaxis.matches is not None
     assert "Reduced" in fig.layout.title.text
     layers = [c for c in fig.data if c.name in ("1.5 m", "0.5 m")]
     assert [c.name for c in layers] == ["1.5 m", "0.5 m"]
@@ -220,3 +222,31 @@ def test_cli_renderer_selection(tmp_path, monkeypatch, renderer, format):
         )
         == 1
     )
+
+
+def test_panel_order_independent_of_csv_order_and_local_legends():
+    trace = timing_trace()
+    trace.data["stored_energy_j"] = trace.times * 1e6
+    trace.data["charge_interface_energy_j"] = trace.times * 1e-3
+    trace.data["ground_near_wall_0_temperature_k"] = trace.times + 290
+    fig = build_html_figure(trace, prepare_curves(trace))
+    reversed_trace = Trace(
+        trace.name, dict(reversed(list(trace.data.items()))), trace.metadata
+    )
+    reversed_fig = build_html_figure(
+        reversed_trace, prepare_curves(reversed_trace)
+    )
+    titles = [a.text for a in fig.layout.annotations]
+    assert titles == [a.text for a in reversed_fig.layout.annotations]
+    assert titles[:3] == [
+        "Temperature [°C]",
+        "Water layer temperature [°C]",
+        "Ground temperature [°C]",
+    ]
+    assert titles[-1] == "Accepted step size [s]"
+    assert "Thermal inventory change [MWh]" in titles
+    assert "Interface diagnostics [MWh]" in titles
+    assert "Interface diagnostics [kW]" in titles
+    for trace in fig.data:
+        row_suffix = trace.yaxis.removeprefix("y")
+        assert trace.legend == "legend" + row_suffix
