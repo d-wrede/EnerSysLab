@@ -300,6 +300,12 @@ class SourceParameters(Contract):
     nominal_heat_power_w: Positive
 
 
+class PipeParameters(Contract):
+    length_m: NonNegative
+    linear_loss_w_per_m_k: NonNegative
+    ambient_temperature_k: Positive
+
+
 class SolarParameters(Contract):
     aperture_area_m2: Positive
     optical_efficiency: Annotated[float, Field(gt=0, le=1)]
@@ -382,6 +388,17 @@ class HouseSupplyController(Contract):
         return self
 
 
+class SolarFieldFlowControl(Contract):
+    minimum_mass_flow_kg_per_s: Positive
+    maximum_mass_flow_kg_per_s: Positive
+
+    @model_validator(mode="after")
+    def limits(self) -> Self:
+        if self.minimum_mass_flow_kg_per_s > self.maximum_mass_flow_kg_per_s:
+            raise ValueError("Solar minimum flow exceeds maximum")
+        return self
+
+
 class SolarRoutingControl(Contract):
     """Ideal valve assembly assumptions; absolute limits use SI kelvin."""
 
@@ -389,6 +406,10 @@ class SolarRoutingControl(Contract):
     charge_difference_k: Positive = 5.0
     discharge_margin_k: NonNegative = 2.0
     maximum_temperature_k: Positive = 363.15
+    startup_difference_k: NonNegative = 2.0
+    field_flows: dict[Literal["existing", "new"], SolarFieldFlowControl] = (
+        Field(default_factory=dict)
+    )
 
 
 class Controls(VersionedContract):
@@ -619,6 +640,7 @@ register_model(
 
 
 for model, kind, parameters in (
+    ("stationary_thermal_pipe", "thermal_pipe", PipeParameters),
     ("simple_collector", "solar_thermal", SolarParameters),
     ("biomass_boiler_simple", "heat_generator", BoilerParameters),
     ("synthetic_heating_demand", "thermal_load", DemandParameters),

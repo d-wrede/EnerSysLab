@@ -1004,6 +1004,12 @@ This reporting adds neither a solver nor an energy-closure tolerance.
 
 ### Two-field direct-supply and buffer assembly
 
+`tempelhof_solar_70` now also selects this existing assembly: its previous
+combined field is split into existing/new fields, and the 2 × 7.5 m³ existing
+buffers are represented by one mixed 15 m³ tank. Its current PTES design and
+initial conditions remain scenario-specific. Historical single-store exports
+and the corresponding report/replay tools retain their original scope.
+
 `Plant.solar_routing: direct_buffer_ptes` explicitly selects the reduced
 heat-exchanger/valve topology in `solar_routing.py`. It requires two distinct
 `simple_collector` fields, one `mixed_water_tank` buffer, one
@@ -1015,6 +1021,20 @@ Plant YAML owns this physical assembly and component design. Controls YAML's
 `routing` section owns direct/charge/discharge temperature margins and maximum
 solar temperature. Scenario YAML owns both initial states and surroundings;
 the same prepared hourly `demand_csv` and weather serve both variants.
+
+Optional `routing.field_flows.existing/new` entries set positive minimum and
+maximum field mass flows in kg/s; maximum flow cannot exceed the plant pump
+capacity. An omitted entry retains fixed-flow operation. The pure controller
+chooses the highest flow meeting the active path's required inlet temperature
+using the linear collector model. Direct supply has priority; any remaining
+field area may charge its assigned store at the same flow per area. Unused
+area is curtailed/bypassed in this ideal exchanger reduction. Below the minimum
+feasible flow the path shuts off. `startup_difference_k` adds an on-threshold
+reserve to the direct/charge margins; running paths retain the base margins,
+so hysteresis never admits heat below the required temperature. Path states
+commit with both stores on acceptance and reset on a fresh run. The
+`solar_control.csv` export reports full-field flow commands and mode outlet
+temperature proxies for each accepted interval (zero initial commands).
 
 The pure domain reduction `route_heat` splits each collector's one admitted
 power between direct network delivery and its storage receiver. Existing-field
@@ -1130,3 +1150,41 @@ effective configuration, overrides, target duration and reproducibility metadata
 Runtime estimates separate fixed initialization, duration-scaled execution and
 measured short-run export. These are estimates with seasonal and export-growth
 limitations, not additional simulations. See [measurements and usage](performance.md).
+
+### Stationary thermal supply and return pipes
+
+`pipes.ThermalPipe` is a reusable pure model, registered in YAML as
+`kind: thermal_pipe`, `model: stationary_thermal_pipe`, with `inlet`/`outlet`
+ports. Parameters are `length_m`, `linear_loss_w_per_m_k` and
+`ambient_temperature_deg_c` (converted to K). For prescribed nonnegative flow,
+`T_out = T_ambient + (T_in - T_ambient) exp(-length * linear_loss / (m_dot cp))`;
+signed loss is `m_dot cp (T_in - T_out)`. At zero flow, transported power is
+zero and the outlet proxy equals the inlet. Zero length or loss coefficient
+is lossless. The model has constant medium cp, uniform fixed surroundings,
+no fluid/pipe heat inventory, travel time, pressure loss or diameter parameter.
+Below ambient, negative losses represent environmental heat gains.
+
+The `direct_buffer_ptes` assembly optionally accepts a pair named
+`solar_supply_pipe` and `solar_return_pipe` in the new-field loop. Both pipes
+must be wired explicitly. `tempelhof_solar_70` uses 400 m each, provisionally
+0.3 W/(m K) and 10 °C surroundings; these are uncalibrated design assumptions.
+The piped field uses one common collector outlet and shared pipe pair. Ideal
+parallel direct/storage exchanger returns mix before the return pipe. A bounded
+algebraic branch-fraction calculation respects network demand; the collector
+uses the cooled return-pipe outlet. Variable-flow admission and startup margins
+observe temperature behind the supply pipe for both receiving branches.
+Demand-limited direct operation reduces flow and curtails collector power;
+minimum flow and the maximum collector temperature still apply. The existing
+unpiped field retains its ideal field-area split. These are stationary ideal
+exchangers, not a hydraulic network or a collector warmup model.
+
+Pipe observations and signed cumulative losses share the adapter's existing
+accepted-interval commit/revert lifecycle. Each pipe CSV exports inlet/outlet K,
+actual kg/s, signed loss W and cumulative J; metadata declares interval-end
+observations. `routing_summary.json.pipes` reports each native maximum actual
+mass flow in kg/s and cumulative loss in J and MWh. Pipe enthalpy checks use
+1e-5 W, while collector/pipe and whole-system balances use the existing
+1e-3 J + 1e-8 times reference-energy tolerance. `routing_new_collector_energy_j`
+records admitted collector heat before pipe losses, independently of delivered
+network/store heat. The stationary pipe pair currently has a YAML runtime
+adapter in the two-field assembly; the pure model can be reused independently.

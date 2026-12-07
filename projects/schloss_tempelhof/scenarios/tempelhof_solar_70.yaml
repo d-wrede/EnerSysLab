@@ -1,8 +1,8 @@
-# First TRY year; initial profile estimated from Solites slide 30.
-# Five layers, top to bottom; no heat pump.
+# First TRY year; ten PTES layers, top to bottom; no heat pump.
+# Existing buffers: 2 x 7.5 m³ represented by one mixed 15 m³ tank.
 schema_version: '0.2'
 plant: ../plant_tempelhof_solar_70.yaml
-controls: ../controls.yaml
+controls: ../controls_tempelhof_direct_buffer.yaml
 duration_s: 31536000.0
 weather:
   weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
@@ -10,12 +10,16 @@ weather:
 demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
 initial_state:
   ptes:
-    temperatures_deg_c: [54.0, 51.5, 50.0, 48.5, 47.5]
-    ground_temperature_deg_c: 10.0
+    temperatures_deg_c: [48.4, 48.4, 48.4, 48.4, 48.4, 48.4, 48.3, 48.4, 47.8, 47.8]
+    ground_temperature_deg_c: 30.0
+  buffer:
+    temperature_deg_c: 50.0
 inputs:
   ptes:
     ambient_temperature_source: weather
     far_ground_temperature_deg_c: 10.0
+  buffer:
+    ambient_temperature_deg_c: 20.0
 solver:
   initial_dt_s: 75.0
   max_dt_s: 75.0

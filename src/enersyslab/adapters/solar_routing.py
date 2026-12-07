@@ -4,7 +4,7 @@ import numpy as np
 
 from enersyslab.adapters.tes_1d_coupled import TwoCircuitStorage
 from enersyslab.models import MixedWaterTank
-from enersyslab.solar_routing import route_heat
+from enersyslab.solar_routing import PIPE_NAMES, PIPE_QUANTITIES, route_heat
 
 RATES = (
     "existing_direct",
@@ -23,6 +23,18 @@ RATES = (
     "new_curtailed",
 )
 
+OBSERVATIONS = tuple(
+    f"{field}_{quantity}"
+    for field in ("existing", "new")
+    for quantity in (
+        "mass_flow_kg_per_s",
+        "direct_mass_flow_kg_per_s",
+        "charge_mass_flow_kg_per_s",
+        "direct_outlet_temperature_k",
+        "charge_outlet_temperature_k",
+    )
+)
+
 
 class RoutedStorage(TwoCircuitStorage):
     """Freeze control observations per attempted interval, commit both stores.
@@ -35,6 +47,13 @@ class RoutedStorage(TwoCircuitStorage):
 
     def __init__(self, plant, scenario, controls, forcing):
         self.plant, self.scenario, self.controls = plant, scenario, controls
+        self.pipe_names = [n for n in PIPE_NAMES if n in plant.components]
+        self.rate_names = RATES + tuple(f"{n}_loss" for n in self.pipe_names)
+        if self.pipe_names:
+            self.rate_names += ("new_collector",)
+        self.observation_names = OBSERVATIONS + tuple(
+            f"{n}_{q}" for n in self.pipe_names for q in PIPE_QUANTITIES
+        )
         self.forcing = forcing
         self.buffer_model = MixedWaterTank(
             **plant.components["buffer"].parameters,
@@ -62,16 +81,31 @@ class RoutedStorage(TwoCircuitStorage):
             ),
         )
         self.channels += ["buffer_temperature_k"] + [
-            f"routing_{name}_energy_j" for name in RATES
+            f"routing_{name}_energy_j" for name in self.rate_names
         ]
+        self.channels += list(self.observation_names)
 
     def reset(self):
         super().reset()
         self.buffer_temperature = self.scenario.initial_state["buffer"][
             "temperature_k"
         ]
-        self.routing_energies = np.zeros(len(RATES))
+        self.routing_energies = np.zeros(len(self.rate_names))
         self.pending_routing = None
+        self.running = {}
+        self.observations = np.zeros(len(self.observation_names))
+        for name in self.pipe_names:
+            for quantity in ("inlet_temperature_k", "outlet_temperature_k"):
+                self.observations[
+                    self.observation_names.index(f"{name}_{quantity}")
+                ] = self.scenario.initial_state["ptes"]["temperatures_k"][-1]
+
+    def snapshot(self):
+        return dict(
+            super().snapshot(),
+            running=dict(self.running),
+            solar_observations=self.observations.tolist(),
+        )
 
     def buffer(self, dt):
         super().buffer(dt)
@@ -102,6 +136,7 @@ class RoutedStorage(TwoCircuitStorage):
             buffer_discharge_limit=capacity
             * max(0, self.buffer_temperature - returned - c.discharge_margin_k)
             / dt,
+            running=self.running,
         )
         owner = next(
             c
@@ -152,7 +187,7 @@ class RoutedStorage(TwoCircuitStorage):
         rates = dict(rates, ptes_loss=self.candidate.Q_loss)
         dt = self.candidate.state.time - self.committed.time
         return final, self.routing_energies + dt * np.array(
-            [rates[k] for k in RATES]
+            [rates[k] for k in self.rate_names]
         )
 
     def update(self, t):
@@ -162,15 +197,31 @@ class RoutedStorage(TwoCircuitStorage):
             if self.candidate is not None and t >= self.candidate.state.time
             else (self.buffer_temperature, self.routing_energies)
         )
-        offset = len(self.channels) - 1 - len(RATES)
+        offset = self.channels.index("buffer_temperature_k")
         for i, value in enumerate([values[0], *values[1]]):
             self.outputs[offset + i] = value
+        observations = (
+            [self.pending_routing[1][name] for name in self.observation_names]
+            if self.candidate is not None and t >= self.candidate.state.time
+            else self.observations
+        )
+        for i, value in enumerate(observations):
+            self.outputs[offset + 1 + len(self.rate_names) + i] = value
         return result
 
     def sample(self, t, dt):
         if self.candidate is not None:
             self.buffer_temperature, self.routing_energies = (
                 self.routing_values()
+            )
+            rates = self.pending_routing[1]
+            self.running = {
+                f"{field}_{mode}": rates[f"{field}_{mode}"] > 0
+                for field in ("existing", "new")
+                for mode in ("direct", "charge")
+            }
+            self.observations = np.array(
+                [rates[n] for n in self.observation_names]
             )
         super().sample(t, dt)
         self.pending_routing = None

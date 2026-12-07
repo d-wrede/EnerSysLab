@@ -88,6 +88,15 @@ class RoutingRuntime:
             + energy("buffer_loss")
             + energy("ptes_loss"),
         }
+        if self.storage.pipe_names:
+            losses = sum(energy(f"{n}_loss") for n in self.storage.pipe_names)
+            checks["solar_pipes"] = (
+                energy("new_collector")
+                - losses
+                - energy("new_direct")
+                - energy("new_charge")
+            )
+            checks["system"] += checks["solar_pipes"] * -1
         tolerance = 1e-3 + 1e-8 * max(
             energy("demand"), energy("new_charge"), energy("existing_charge")
         )
@@ -195,7 +204,42 @@ class RoutingRuntime:
             accepted_intervals=len(times) - 1,
             final_time_s=float(times[-1]),
         )
-        from enersyslab.adapters.solar_routing import RATES
+        summary["pipes"] = {}
+        cp = self.storage.buffer_model.specific_heat_j_per_kg_k
+        for name in self.storage.pipe_names:
+            names = [
+                "inlet_temperature_k",
+                "outlet_temperature_k",
+                "mass_flow_kg_per_s",
+                "loss_power_w",
+            ]
+            pipe_data = [data[channels.index(f"{name}_{q}")] for q in names]
+            loss_energy = data[channels.index(f"routing_{name}_loss_energy_j")]
+            write_trace(
+                directory / f"{name}.csv",
+                times,
+                self.scope.step_sizes,
+                names + ["loss_energy_j"],
+                [*pipe_data, loss_energy],
+            )
+            summary["pipes"][name] = dict(
+                maximum_mass_flow_kg_per_s=float(np.max(pipe_data[2])),
+                cumulative_loss_j=energy(f"{name}_loss"),
+                cumulative_loss_mwh=energy(f"{name}_loss") / 3.6e9,
+            )
+            residual = (
+                pipe_data[2] * cp * (pipe_data[0] - pipe_data[1])
+                - pipe_data[3]
+            )
+            balances[name] = dict(
+                maximum_enthalpy_residual_w=float(np.max(np.abs(residual))),
+                within_tolerance=bool(
+                    np.all(np.isfinite(residual))
+                    and np.all(np.abs(residual) < 1e-5)
+                ),
+            )
+        RATES = self.storage.rate_names
+        from enersyslab.adapters.solar_routing import OBSERVATIONS
 
         dispatch = np.zeros((len(RATES), len(times)))
         for i, name in enumerate(RATES):
@@ -208,6 +252,13 @@ class RoutingRuntime:
             self.scope.step_sizes,
             [f"{n}_power_w" for n in RATES],
             dispatch,
+        )
+        write_trace(
+            directory / "solar_control.csv",
+            times,
+            self.scope.step_sizes,
+            list(OBSERVATIONS),
+            [data[channels.index(n)] for n in OBSERVATIONS],
         )
         write_trace(
             directory / "buffer.csv",
@@ -344,6 +395,22 @@ def build_routing_simulation(plant, scenario):
             weather=True,
         )
     )
+    for name in storage.pipe_names:
+        names = [
+            "inlet_temperature_k",
+            "outlet_temperature_k",
+            "mass_flow_kg_per_s",
+            "loss_power_w",
+            "loss_energy_j",
+        ]
+        manifest["results"][name] = dict(
+            file=f"{name}.csv",
+            model=plant.components[name].model,
+            channels={
+                q: dict(channel_metadata(q), timing="interval_end")
+                for q in names
+            },
+        )
     return RoutingRuntime(
         simulation, scope, storage, scenario, manifest, interval
     )

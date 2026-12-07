@@ -5,7 +5,51 @@ TRNSYS model or a calibration against measurements. Entry point:
 [`tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml).
 The original operational scenarios and controls remain available unchanged.
 
-## Reference and scope
+## Active configuration: existing buffers and two solar fields
+
+The `tempelhof_solar_70` entry point now uses the existing
+`direct_buffer_ptes` assembly and
+[`controls_tempelhof_direct_buffer.yaml`](../projects/schloss_tempelhof/controls_tempelhof_direct_buffer.yaml).
+The **2 × 7.5 m³ existing buffers** are represented by one **mixed 15 m³
+buffer**. As in the direct-buffer variant, its provisional UA is 15 W/K,
+ambient temperature 20 °C and initial temperature 50 °C.
+
+The previously combined collector area is separated into **220 m² gross
+existing field (198 m² aperture)** and **2,800 m² gross new field
+(2,520 m² aperture)**. The total remains 3,020 m² gross / 2,718 m² aperture;
+no collector area is added twice. Both fields use the prepared south/30°
+irradiation. The total 15 kg/s nominal solar flow is split proportionally:
+1.092715 kg/s existing and 13.907285 kg/s new.
+
+Both fields can supply the network directly. Remaining existing-field heat
+charges the buffer; remaining new-field heat charges the PTES. Buffer and
+PTES preheat the network serially before pellet reheating. The
+[routing assumptions and limitations](tempelhof_direct_buffer.md#dispatch-and-physical-reduction)
+apply, including continuous ideal valve admission instead of the former sampled
+solar-pump controller. No new model or runtime contract is introduced.
+
+The current PTES retains its 10,500 m³ frustum, **ten layers**, transient-ground
+parameters and **30 °C initial ground temperature**, with the far boundary at
+10 °C. Initial water temperatures, top to bottom, are
+**[48.4, 48.4, 48.4, 48.4, 48.4, 48.4, 48.3, 48.4, 47.8, 47.8] °C**.
+Weather, demand, solver settings and heater design are retained.
+
+Existing saved runs are unchanged. The earlier evaluated `tempelhof_solar_70`
+run omitted the existing buffers and combined both fields. Its results do not
+describe this extended configuration. A new annual run is required for updated
+yields or solar fractions. The routed runtime exports `routing_summary.json`,
+`thermal_dispatch.csv`, `buffer.csv` and separate conservation balances.
+`scripts/report_tempelhof_solar_70.py` and the baseline input of
+`scripts/compare_tempelhof_direct_buffer.py` remain tools for historical
+single-store exports with `calendar_energy_report.json`.
+The current offline replay layout supports only the historical single-store
+topology; it does not support this routed assembly.
+
+## Historical single-store reference and scope
+
+The following parameter discussion and results document the earlier
+single-store setup. For the active configuration, the section above and the
+linked YAML files take precedence, including layer count and initial states.
 
 Source: Solites, *Transformationsplan Schloss Tempelhof, Zwischenergebnisse*,
 28 April 2025, printed slides **5, 6, 27–30**. In the supplied PDF the latter
@@ -319,3 +363,19 @@ first/fifth-year labels, boundary states, reference deviations and report/input
 manifest hashes. Tests use synthetic inputs only: **525 passed**, Ruff lint
 and format checks pass, and the synthetic thermal-loop YAML validates and runs
 with its energy balance passing.
+
+The new field is connected through `solar_supply_pipe` (400 m) and
+`solar_return_pipe` (400 m). Both use **provisional**, uncalibrated
+`linear_loss_w_per_m_k: 0.3` and fixed `ambient_temperature_deg_c: 10.0`.
+The stationary exponential pipe model neglects transport delay, thermal
+inventory and pressure loss. Admission uses temperature **after** the supply
+pipe; the return pipe changes collector inlet temperature. Direct and PTES
+exchanger returns mix before the one shared return pipe.
+
+Each run writes `solar_supply_pipe.csv` and `solar_return_pipe.csv` with
+`inlet_temperature_k`, `outlet_temperature_k`, `mass_flow_kg_per_s`,
+`loss_power_w` and `loss_energy_j` on accepted native times. The per-pipe
+`routing_summary.json.pipes` entries contain `maximum_mass_flow_kg_per_s`,
+`cumulative_loss_j` and `cumulative_loss_mwh`. These maxima describe the actual
+run and duration, rather than nominal pump capacity; a short run does not
+establish the annual sizing maximum. Pipe diameters remain unspecified.

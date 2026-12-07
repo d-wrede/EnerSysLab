@@ -5,6 +5,7 @@ network and storage is divided from one collector power, never counted twice.
 """
 
 from enersyslab.models import collector_power
+from enersyslab.pipes import ThermalPipe
 
 ROLES = {
     "ptes": "stratified_water_1d",
@@ -56,17 +57,269 @@ LOOPS = (
 )
 
 
+PIPE_NAMES = ("solar_supply_pipe", "solar_return_pipe")
+PIPE_QUANTITIES = (
+    "inlet_temperature_k",
+    "outlet_temperature_k",
+    "mass_flow_kg_per_s",
+    "loss_power_w",
+)
+
+
+def routing_loops(plant):
+    if "solar_supply_pipe" not in plant.components:
+        return LOOPS
+    return (
+        (
+            "ptes.charge_out",
+            "solar_pump.inlet",
+            "solar_pump.outlet",
+            "solar_return_pipe.inlet",
+            "solar_return_pipe.outlet",
+            "new_collectors.inlet",
+            "new_collectors.outlet",
+            "solar_supply_pipe.inlet",
+            "solar_supply_pipe.outlet",
+            "ptes.charge_in",
+        ),
+        *LOOPS[1:],
+    )
+
+
+def piped_operating_point(
+    plant,
+    control,
+    poa,
+    ambient,
+    returned,
+    required,
+    cp,
+    flow,
+    limits,
+    forced_flow=None,
+):
+    """Full-field branch point; admission observes delivered temperature."""
+    supply = ThermalPipe(**plant.components[PIPE_NAMES[0]].parameters)
+    back = ThermalPipe(**plant.components[PIPE_NAMES[1]].parameters)
+    parameters = plant.components["new_collectors"].parameters
+
+    def evaluate(mass):
+        inlet, back_loss = back.evaluate(returned, mass, cp)
+        power = collector_power(parameters, poa, inlet, ambient)
+        outlet = min(
+            control.maximum_temperature_k, inlet + power / (mass * cp)
+        )
+        delivered, supply_loss = supply.evaluate(outlet, mass, cp)
+        net = mass * cp * (delivered - returned)
+        return (
+            mass,
+            delivered,
+            net,
+            (outlet, delivered, returned, inlet, supply_loss, back_loss),
+        )
+
+    upper = forced_flow or (
+        limits.maximum_mass_flow_kg_per_s if limits else flow
+    )
+    lower = (
+        upper
+        if forced_flow or not limits
+        else limits.minimum_mass_flow_kg_per_s
+    )
+    point = evaluate(upper)
+    if (
+        point[1] < required
+        and lower < upper
+        and evaluate(lower)[1] >= required
+    ):
+        for _ in range(40):
+            middle = (lower + upper) / 2
+            if evaluate(middle)[1] >= required:
+                lower = middle
+            else:
+                upper = middle
+        point = evaluate(lower)
+    if point[1] < required or point[2] <= 0:
+        return 0.0, returned, 0.0, (returned,) * 4 + (0.0, 0.0)
+    return point
+
+
+def route_piped_field(
+    plant,
+    control,
+    poa,
+    ambient,
+    returned,
+    receiver,
+    receiving,
+    supply,
+    demand,
+    cp,
+    running,
+):
+    """One shared pipe pair and collector; ideal parallel receiver exchangers.
+
+    Return streams mix before the return pipe. All admitted water traverses
+    both pipes, with one common collector and delivered outlet temperature.
+    """
+    from math import exp
+
+    flow = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
+    limits = control.field_flows.get("new")
+    direct_required = supply + control.direct_margin_k
+    charge_required = receiving + control.charge_difference_k
+    if not running.get("new_direct", False):
+        direct_required += control.startup_difference_k
+    if not running.get("new_charge", False):
+        charge_required += control.startup_difference_k
+
+    def point(return_temperature, required, forced=None):
+        return piped_operating_point(
+            plant,
+            control,
+            poa,
+            ambient,
+            return_temperature,
+            required,
+            cp,
+            flow,
+            limits,
+            forced_flow=forced,
+        )
+
+    direct_point = point(returned, direct_required)
+    mass, outlet, net, observations = direct_point
+    direct = charge = 0.0
+    mixed_return = receiver
+    if demand > 0 and mass:
+        mixed_return = returned
+        # First try splitting the full stream between network and storage.
+        if (
+            outlet >= charge_required
+            and receiving < control.maximum_temperature_k
+        ):
+            lower, upper = 0.0, 1.0
+            for _ in range(45):
+                fraction = (lower + upper) / 2
+                mixed = fraction * returned + (1 - fraction) * receiver
+                candidate = point(
+                    mixed, max(direct_required, charge_required), mass
+                )
+                candidate_direct = (
+                    fraction * mass * cp * (candidate[1] - returned)
+                )
+                if candidate[0] and candidate_direct >= demand:
+                    upper = fraction
+                else:
+                    lower = fraction
+            fraction = upper
+            mixed = fraction * returned + (1 - fraction) * receiver
+            candidate = point(
+                mixed, max(direct_required, charge_required), mass
+            )
+            if candidate[0] and candidate[1] > receiver:
+                mixed_return = mixed
+                mass, outlet, net, observations = candidate
+                direct = min(
+                    demand, fraction * mass * cp * (outlet - returned)
+                )
+                charge = max(0.0, net - direct)
+        if not charge:
+            # Demand-limited direct operation reduces flow before curtailing
+            # collector power, retaining the delivered admission temperature.
+            mass = min(
+                direct_point[0], demand / (cp * (direct_required - returned))
+            )
+            minimum = limits.minimum_mass_flow_kg_per_s if limits else 0.0
+            candidate = (
+                point(returned, direct_required, mass)
+                if mass >= minimum
+                else (0,)
+            )
+            if candidate[0]:
+                mass, outlet, net, observations = candidate
+                mixed_return = returned
+                direct = min(demand, net)
+                outlet = returned + direct / (mass * cp)
+                # Invert the supply pipe for the modulated collector outlet.
+                pipe = ThermalPipe(
+                    **plant.components[PIPE_NAMES[0]].parameters
+                )
+                hot = pipe.ambient_temperature_k + (
+                    outlet - pipe.ambient_temperature_k
+                ) * exp(
+                    pipe.length_m * pipe.linear_loss_w_per_m_k / (mass * cp)
+                )
+                observations = (
+                    hot,
+                    outlet,
+                    returned,
+                    observations[3],
+                    mass * cp * (hot - outlet),
+                    observations[5],
+                )
+            else:
+                mass = 0.0
+    if not direct and not charge:
+        mass, outlet, net, observations = point(receiver, charge_required)
+        mixed_return = receiver
+        if mass and receiving < control.maximum_temperature_k:
+            charge = net
+        else:
+            mass = 0.0
+    if not mass:
+        observations = (mixed_return,) * 4 + (0.0, 0.0)
+        outlet = mixed_return
+    rates = dict(
+        new_direct=direct,
+        new_charge=charge,
+        new_mass_flow_kg_per_s=mass,
+        new_direct_mass_flow_kg_per_s=(
+            direct / (cp * (outlet - returned)) if direct else 0.0
+        ),
+        new_charge_mass_flow_kg_per_s=(
+            charge / (cp * (outlet - receiver)) if charge else 0.0
+        ),
+        new_direct_outlet_temperature_k=outlet,
+        new_charge_outlet_temperature_k=outlet,
+        new_outlet_temperature_k=outlet,
+    )
+    for i, name in enumerate(PIPE_NAMES):
+        a, b = (0, 1) if i == 0 else (2, 3)
+        values = (observations[a], observations[b], mass, observations[4 + i])
+        rates.update(
+            {
+                f"{name}_{q}": v
+                for q, v in zip(PIPE_QUANTITIES, values, strict=True)
+            }
+        )
+        rates[f"{name}_loss"] = observations[4 + i]
+    collector = mass * cp * (observations[0] - observations[3])
+    rates["new_collector"] = collector
+    potential = collector_power(
+        plant.components["new_collectors"].parameters,
+        poa,
+        observations[3],
+        ambient,
+    )
+    rates["new_curtailed"] = max(0.0, potential - collector)
+    return rates
+
+
 def validate_routing(plant, controls):
     """Reject configurations the reduced physical assembly cannot execute."""
     if controls.routing is None:
         raise ValueError("Two-field plant requires routing controls")
-    if {n: c.model for n, c in plant.components.items()} != ROLES:
+    roles = dict(ROLES)
+    if any(n in plant.components for n in PIPE_NAMES):
+        roles.update({n: "stationary_thermal_pipe" for n in PIPE_NAMES})
+    if {n: c.model for n, c in plant.components.items()} != roles:
         raise ValueError("Two-field assembly requires its declared roles")
     if len({c.medium for c in plant.components.values()}) != 1:
         raise ValueError("Two-field assembly requires one water medium")
     expected = {
         (loop[i], loop[i + 1])
-        for loop in LOOPS
+        for loop in routing_loops(plant)
         for i in range(0, len(loop), 2)
     }
     if {(c.source, c.target) for c in plant.connections} != expected:
@@ -88,6 +341,24 @@ def validate_routing(plant, controls):
         if n != "boiler"
     ):
         raise ValueError("Collector and routing temperature limits must agree")
+    for field, limits in controls.routing.field_flows.items():
+        pump = "existing_pump" if field == "existing" else "solar_pump"
+        nominal = plant.components[pump].parameters["mass_flow_kg_per_s"]
+        if limits.maximum_mass_flow_kg_per_s > nominal:
+            raise ValueError("Solar maximum flow exceeds plant pump capacity")
+
+
+def field_operating_point(power, inlet, required, maximum, cp, limits):
+    """Highest feasible flow for the linear, zero-capacity collector model."""
+    if power <= 0 or required > maximum:
+        return 0.0, inlet, 0.0
+    flow = limits.maximum_mass_flow_kg_per_s
+    if required > inlet:
+        flow = min(flow, power / (cp * (required - inlet)))
+    if flow < limits.minimum_mass_flow_kg_per_s:
+        return 0.0, inlet, 0.0
+    outlet = min(maximum, inlet + power / (flow * cp))
+    return flow, outlet, flow * cp * (outlet - inlet)
 
 
 def route_heat(
@@ -102,6 +373,7 @@ def route_heat(
     *,
     buffer_charge_limit=float("inf"),
     buffer_discharge_limit=float("inf"),
+    running=None,
 ):
     """Return W and PTES inlet streams from SI observations.
 
@@ -115,10 +387,28 @@ def route_heat(
     bottom, hot, top, buffer = temperatures
     left = demand
     rates = {}
+    running = running or {}
     for field, pump, receiver, receiving, ceiling in (
         ("existing", "existing_pump", buffer, buffer, buffer_charge_limit),
         ("new", "solar_pump", bottom, top, float("inf")),
     ):
+        if field == "new" and PIPE_NAMES[0] in plant.components:
+            field_rates = route_piped_field(
+                plant,
+                control,
+                poa,
+                ambient,
+                returned,
+                receiver,
+                receiving,
+                supply,
+                left,
+                cp,
+                running,
+            )
+            rates.update(field_rates)
+            left -= field_rates["new_direct"]
+            continue
         p = plant.components[f"{field}_collectors"].parameters
         flow = plant.components[pump].parameters["mass_flow_kg_per_s"]
         direct_potential = collector_power(p, poa, returned, ambient)
@@ -127,6 +417,22 @@ def route_heat(
             returned + direct_potential / (flow * cp),
         )
         direct_available = max(0.0, flow * cp * (direct_outlet - returned))
+        limits = control.field_flows.get(field)
+        direct_flow = flow
+        if limits:
+            required = supply + control.direct_margin_k
+            if not running.get(f"{field}_direct", False):
+                required += control.startup_difference_k
+            direct_flow, direct_outlet, direct_available = (
+                field_operating_point(
+                    direct_potential,
+                    returned,
+                    required,
+                    control.maximum_temperature_k,
+                    cp,
+                    limits,
+                )
+            )
         direct = (
             min(left, direct_available)
             if (direct_outlet >= supply + control.direct_margin_k)
@@ -141,6 +447,34 @@ def route_heat(
             receiver + charge_potential / (flow * cp),
         )
         charge_available = max(0.0, flow * cp * (charge_outlet - receiver))
+        charge_flow = flow
+        if limits:
+            required = receiving + control.charge_difference_k
+            if not running.get(f"{field}_charge", False):
+                required += control.startup_difference_k
+            charge_flow, charge_outlet, charge_available = (
+                field_operating_point(
+                    charge_potential,
+                    receiver,
+                    required,
+                    control.maximum_temperature_k,
+                    cp,
+                    limits,
+                )
+            )
+            if direct:
+                # One pump per field: direct priority fixes its operating flow.
+                # The remaining area may charge only at that same flow/area.
+                charge_flow = direct_flow
+                charge_outlet = min(
+                    control.maximum_temperature_k,
+                    receiver + charge_potential / (charge_flow * cp),
+                )
+                charge_available = (
+                    charge_flow * cp * (charge_outlet - receiver)
+                    if charge_outlet >= required
+                    else 0.0
+                )
         charge = (
             min((1 - fraction) * charge_available, ceiling)
             if (
@@ -151,10 +485,24 @@ def route_heat(
         )
         rates[f"{field}_direct"] = direct
         rates[f"{field}_charge"] = charge
+        rates[f"{field}_mass_flow_kg_per_s"] = (
+            direct_flow if direct else charge_flow if charge else 0.0
+        )
+        rates[f"{field}_direct_mass_flow_kg_per_s"] = (
+            direct_flow if direct else 0.0
+        )
+        rates[f"{field}_charge_mass_flow_kg_per_s"] = (
+            charge_flow if charge else 0.0
+        )
+        rates[f"{field}_direct_outlet_temperature_k"] = direct_outlet
+        rates[f"{field}_charge_outlet_temperature_k"] = charge_outlet
         potential = (
             fraction * direct_potential + (1 - fraction) * charge_potential
         )
-        rates[f"{field}_curtailed"] = max(0.0, potential - direct - charge)
+        rates[f"{field}_curtailed"] = max(
+            0.0,
+            potential - direct - charge,
+        )
         rates[f"{field}_outlet_temperature_k"] = (
             direct_outlet if direct else charge_outlet
         )
@@ -192,6 +540,8 @@ def route_heat(
     charge = rates["new_charge"]
     # Ideal exchangers conserve power; no cold-water upper injection.
     nominal = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
+    if "new" in control.field_flows and charge:
+        nominal = rates["new_charge_mass_flow_kg_per_s"]
     inlet = max(
         top + control.charge_difference_k,
         bottom + charge / (cp * nominal),
