@@ -252,3 +252,9 @@ serialization, native/mixed-weather/routed numerical equivalence, real adaptive
 rejections, accepted dt and external rollback fingerprints. Timing thresholds
 are deliberately absent from tests. Peak memory is not reported: the subsystem
 makes no portable process-wide peak-memory claim.
+
+A [follow-up optimization analysis](performance_optimization.md) measures isolated
+bulk-publication and multi-channel connection prototypes. Together they reduced
+unprofiled execution by approximately 39–43% in the measured one-/seven-day
+medians, with identical native CSVs. The production runtime remains unchanged;
+the report lists the additional regressions required before adopting them.

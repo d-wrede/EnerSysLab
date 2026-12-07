@@ -1,0 +1,242 @@
+{
+  "records": [
+    {
+      "days": 1,
+      "mode": "baseline",
+      "simulation_s": 2.209716800000024,
+      "export_s": 0.33691578500020114,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bulk",
+      "simulation_s": 1.5278593160001037,
+      "export_s": 0.3394783769999776,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bundled",
+      "simulation_s": 1.5325136829997064,
+      "export_s": 0.29532772800030216,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "both",
+      "simulation_s": 1.172225449000507,
+      "export_s": 0.3225756399997408,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "baseline",
+      "simulation_s": 1.8636787499999627,
+      "export_s": 0.3015964910000548,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bulk",
+      "simulation_s": 1.6643760560000374,
+      "export_s": 0.31134599300003174,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bundled",
+      "simulation_s": 1.634749488000125,
+      "export_s": 0.3939498649997404,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "both",
+      "simulation_s": 1.3943354319999344,
+      "export_s": 0.3621738969995931,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "baseline",
+      "simulation_s": 2.0443977329996414,
+      "export_s": 0.35062040200045885,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bulk",
+      "simulation_s": 1.7080163509999693,
+      "export_s": 0.374087142999997,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "bundled",
+      "simulation_s": 1.4328573860002507,
+      "export_s": 0.3172365519994855,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 1,
+      "mode": "both",
+      "simulation_s": 1.2546012650000193,
+      "export_s": 0.3352171449996604,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 1152,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "baseline",
+      "simulation_s": 14.316423317000044,
+      "export_s": 2.16283467500034,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "both",
+      "simulation_s": 8.216456162999748,
+      "export_s": 2.1302322900000945,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "baseline",
+      "simulation_s": 13.58667233199958,
+      "export_s": 2.425146085999586,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "both",
+      "simulation_s": 8.075435348999235,
+      "export_s": 2.6177691140001116,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "baseline",
+      "simulation_s": 15.794013822000124,
+      "export_s": 3.247548069000004,
+      "channels": 148,
+      "connections": 151,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    },
+    {
+      "days": 7,
+      "mode": "both",
+      "simulation_s": 12.04141435099973,
+      "export_s": 2.8094463320003342,
+      "channels": 148,
+      "connections": 4,
+      "accepted_steps": 8064,
+      "trace_identical": true
+    }
+  ],
+  "medians": [
+    {
+      "days": 1,
+      "mode": "baseline",
+      "repeats": 3,
+      "median_simulation_s": 2.0443977329996414,
+      "minimum_s": 1.8636787499999627,
+      "maximum_s": 2.209716800000024
+    },
+    {
+      "days": 1,
+      "mode": "bulk",
+      "repeats": 3,
+      "median_simulation_s": 1.6643760560000374,
+      "minimum_s": 1.5278593160001037,
+      "maximum_s": 1.7080163509999693
+    },
+    {
+      "days": 1,
+      "mode": "bundled",
+      "repeats": 3,
+      "median_simulation_s": 1.5325136829997064,
+      "minimum_s": 1.4328573860002507,
+      "maximum_s": 1.634749488000125
+    },
+    {
+      "days": 1,
+      "mode": "both",
+      "repeats": 3,
+      "median_simulation_s": 1.2546012650000193,
+      "minimum_s": 1.172225449000507,
+      "maximum_s": 1.3943354319999344
+    },
+    {
+      "days": 7,
+      "mode": "baseline",
+      "repeats": 3,
+      "median_simulation_s": 14.316423317000044,
+      "minimum_s": 13.58667233199958,
+      "maximum_s": 15.794013822000124
+    },
+    {
+      "days": 7,
+      "mode": "both",
+      "repeats": 3,
+      "median_simulation_s": 8.216456162999748,
+      "minimum_s": 8.075435348999235,
+      "maximum_s": 12.04141435099973
+    }
+  ],
+  "all_exported_csvs_identical": true,
+  "git_revision": "40fc4c31ac6f65105f8974abcb22c01d3e60fe6d",
+  "git_dirty": true,
+  "experiment_date": "2026-12-07",
+  "scenario": "projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml",
+  "experimental_driver_sha256": "15cf494de7e1b7c87fac8397eb752a55ac8925f9a728b5ba2c3f2db68244db54",
+  "configuration_note": "Single-storage configuration loaded before concurrent conversion of the scenario YAML to direct-buffer routing; current YAML is not the measured configuration.",
+  "effective_week_configuration_sha256": "fbc97985637e576f84014d0fca1e4a076bc398de9fbe7c66ed30d06d75cce182"
+}
