@@ -55,6 +55,13 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         help="Override automatic point budget per curve (2 to 50000)",
     )
+    replay = commands.add_parser("replay", help="Export an offline PTES film")
+    replay.add_argument("run_directory", type=Path)
+    replay.add_argument("--output", type=Path)
+    replay.add_argument("--step-s", type=float, default=900)
+    replay.add_argument("--latitude", type=float, default=49.12812418)
+    replay.add_argument("--longitude", type=float, default=10.20565679)
+    replay.add_argument("--data-only", action="store_true")
     weather = commands.add_parser(
         "import-try",
         help="Prepare local DWD TRY as weather.csv + metadata.json",
@@ -85,6 +92,19 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--profiler", choices=("pyinstrument",))
     args = parser.parse_args(argv)
     try:
+        if args.command == "replay":
+            from enersyslab.replay import export_replay
+
+            path = export_replay(
+                args.run_directory,
+                output=args.output,
+                step_s=args.step_s,
+                latitude=args.latitude,
+                longitude=args.longitude,
+                data_only=args.data_only,
+            )
+            print(f"Wrote {path}")
+            return 0
         if args.command == "plot":
             from enersyslab.plotting import plot_run
 
@@ -176,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         kind = {
             "import-try": "TRY input",
             "plot": "Saved results",
+            "replay": "Saved replay results",
         }.get(args.command, "Configuration")
         print(f"{kind} invalid: {exc}", file=sys.stderr)
         return 1

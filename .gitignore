@@ -230,3 +230,9 @@ __marimo__/
 
 # Generated local simulation traces and balances.
 /results/
+
+# Viewer dependencies and local run data.
+/viewer/node_modules/
+/viewer/public/replay.json
+/viewer/test-results/
+/viewer/playwright-report/

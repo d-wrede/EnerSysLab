@@ -571,8 +571,12 @@ groundwater advection or extra side/floor lining resistance.
 Native accepted traces add signed `air_loss_energy_j` (lid plus optional
 top strip), `ground_transfer_energy_j`, `ground_stored_energy_j` (change
 from initial soil inventory), `ground_far_energy_j`, near-wall soil
-temperatures, used air temperature and the fixed far temperature. An inactive
-top ground row retains its initial temperature and contributes no energy.
+temperatures, every `ground_layer_<i>_cell_<j>_temperature_k` in K,
+used air temperature and the fixed far temperature. `results[id].ground`
+declares the channel matrix, cell-centre wall distances, chain heights,
+active rows and the combined lowest-side/floor chain. These are additive
+result-version-1.0 fields; historical traces retain only near-wall values.
+An inactive top ground row retains its initial temperature and contributes no energy.
 The additional mandatory balance is
 `ground_stored - ground_transfer + ground_far = 0`, with tolerance
 `1e-3 J + 1e-8 * max(abs(stored), abs(transfer), abs(far))`. Full ground fields
@@ -1037,6 +1041,61 @@ balances, absolute PTES coupling errors and interval direct caps gate CLI
 success. The comparison script verifies saved forcing hashes, demand integrals,
 PTES design/initial profile and duration before comparing annual energy and
 PTES temperatures. See [the scenario assumptions](tempelhof_direct_buffer.md).
+
+### Offline saved-run replay version 1.0
+
+`enersyslab replay <run-directory>` uses the existing portable result reader;
+no simulation, YAML resolution, PathSim or TES-1D execution is involved.
+The single offline HTML embeds the packaged React/TypeScript/SVG bundle and
+versioned gzip/base64 data. `--data-only` exposes the same JSON for Vite.
+The frontend sources live under `viewer/`; its built bundle is packaged under
+`enersyslab/viewer_assets`. Frontend changes require rebuilding that bundle.
+
+Replay separates the saved plant graph (component IDs, connected ports,
+directed connections, design parameters), signal metadata and common-time-grid
+arrays from the explicit Tempelhof presentation layout. The layout supports
+the single-storage circuit and `direct_buffer_ptes` with two aggregated solar
+fields and a smaller circular buffer. Optional replay `metrics` sum direct
+solar delivery plus charging of both stores, and retain separate PTES/buffer
+exchange paths. Biomass/delivery/unmet counters come from the routing integrals,
+not the PTES-only parent counters. Source IDs remain in the graph and each
+aggregate names its source channels; saved routing-summary endpoints are checked.
+Buffer inventory uses its saved SI heat capacity and temperature; historical
+runs without a buffer show an explicitly unmodelled 15-m³ placeholder.
+No runtime or controller contracts are changed.
+Continuous states interpolate on the playback grid. Interval observations are
+conservatively integrated; heat displays use differences of the full native
+cumulative integrals evaluated at playback edges. Summing replay mean powers
+recovers endpoint energy changes; final cumulative values are checked against
+the saved energy balance. Missing channels/NaNs remain missing, never zero.
+Water inventory is explicitly relative to 0 °C and includes initial inventory.
+
+The pure shared `solar.sun_vector` extracts the existing NOAA calculation
+without changing transposition. Replay exports location-dependent east, north
+and up vectors. The scene projects azimuth (monotone through daylight) and
+height, rather than the non-monotone east component. Opaque terrain and plant
+symbols occlude the sun; no horizon opacity switch is applied. Legacy JSON
+without north uses a monotone clock projection until re-exported. Replay reads
+optional original hourly GHI only after matching its saved SHA-256.
+Missing forcing disables cloud-density inference. Below the 20 W/m² clear-sky
+reference threshold, the viewer linearly bridges cloud density between the
+nearest valid evening and morning samples. At run boundaries it holds the
+nearest daylight value; no valid daylight data means unknown density. This
+visual assumption keeps clouds visible at night, with darker colour and no
+sun-elevation opacity fade. Sky animation and flow points
+are functions of absolute simulation time. `Scene({data, time})` separates
+rendering from browser playback so a future Remotion composition can reuse it.
+All saved soil cells are rendered as contiguous strips along the side slopes
+and across the entire floor width, with pipelines above the soil and a distinct
+water/soil outline. Inactive air-side rows are distinguished from missing
+observations. Historical near-wall-only runs retain hatched deep cells and an
+explicit explanation; missing historical profiles are never reconstructed.
+The viewer uses 2015 as its display calendar for TRY2015, with fixed MEZ and
+no DST. TRY denotes a test reference year, not measurements of calendar 2015;
+the abstract native seconds and physical results remain unchanged.
+Playback speed is a logarithmic 15-minutes/s to 14-days/s slider, expressed in
+simulation time per real second; the default is 3 days/s.
+See [replay usage, schema and acceptance evidence](replay.md).
 
 ### Optional performance diagnostics
 

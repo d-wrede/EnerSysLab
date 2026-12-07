@@ -249,6 +249,21 @@ def test_weather_soil_balance_and_exported_warm_state_roundtrip(tmp_path):
     np.testing.assert_array_equal(ground[0], 10.0)  # Inactive air-side row.
     assert np.all(ground[1:, 0] > 10)
     assert np.all(ground[:, -1] == 10)
+    metadata = json.loads((directory / "manifest.json").read_text())
+    exported_ground = metadata["results"]["ptes"]["ground"]
+    assert exported_ground["active_chains"] == [False, True, True, True, True]
+    np.testing.assert_allclose(
+        exported_ground["distances_m"], np.arange(10) + 0.5
+    )
+    for i, row in enumerate(exported_ground["channels"]):
+        for j, channel in enumerate(row):
+            assert channel == f"ground_layer_{i}_cell_{j}_temperature_k"
+            np.testing.assert_allclose(
+                data[runtime.channels.index(channel), -1],
+                ground[i, j] + 273.15,
+                rtol=0,
+                atol=1e-12,
+            )
     original = path.read_bytes()
     resumed = build_simulation(
         *load_configuration(path, initial_state_from=directory)
@@ -348,3 +363,14 @@ def test_restart_rejects_incompatible_sources(tmp_path, fault):
     restart.write_text(yaml.safe_dump(source))
     with pytest.raises(ValueError):
         load_configuration(path, initial_state_from=restart)
+
+
+def test_full_ground_observations_keep_row_and_cell_identity():
+    profile = np.arange(12, dtype=float).reshape(3, 4) + 10
+    loss, _ = loss_model(initial=profile)
+    state = loss.initial_state(3)
+    before = state.copy()
+    observations = loss.observations(state, 0)
+    np.testing.assert_allclose(observations[4:7], profile[:, 0] + 273.15)
+    np.testing.assert_allclose(observations[7:], (profile + 273.15).ravel())
+    np.testing.assert_array_equal(state, before)

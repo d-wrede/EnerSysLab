@@ -29,8 +29,42 @@ def channel_metadata(name):
     return {"unit": "1", "kind": "continuous"}
 
 
+def ground_metadata(parameters, channels):
+    """Describe independent soil chains; legacy traces may lack deep cells."""
+    if parameters.get("loss_model") != "transient_ground":
+        return None
+    n = parameters["layers"]
+    cells = parameters["ground"]["layers"]
+    thickness = parameters["ground"]["thickness_m"]
+    matrix = []
+    for i in range(n):
+        row = []
+        for j in range(cells):
+            channel = f"ground_layer_{i}_cell_{j}_temperature_k"
+            if channel not in channels:
+                channel = (
+                    f"ground_near_wall_{i}_temperature_k" if j == 0 else None
+                )
+            row.append(channel if channel in channels else None)
+        matrix.append(row)
+    return dict(
+        channels=matrix,
+        distances_m=[(j + 0.5) * thickness / cells for j in range(cells)],
+        heights_m=[
+            (n - i - 0.5) * parameters["height_m"] / n for i in range(n)
+        ],
+        active_chains=[
+            not (i == 0 and parameters.get("upper_side_boundary") == "air")
+            for i in range(n)
+        ],
+        bottom_chain=n - 1,
+        bottom_chain_role="combined lowest side strip and floor",
+        order="top to bottom; cells from water to far field",
+    )
+
+
 def result_metadata(components, channels, *, weather=False):
-    return {
+    metadata = {
         "result_version": RESULT_VERSION,
         "time_reference": {
             "unit": "s",
@@ -54,6 +88,11 @@ def result_metadata(components, channels, *, weather=False):
             for name, names in channels.items()
         },
     }
+    for name, result in metadata["results"].items():
+        ground = ground_metadata(components[name].parameters, channels[name])
+        if ground is not None:
+            result["ground"] = ground
+    return metadata
 
 
 def write_trace(path, times, steps, channels, data):

@@ -110,4 +110,5 @@ class PitGroundLoss(TransientGroundLoss):
             stored,
             far,
             *(ground[:, 0] + 273.15),
+            *(ground.ravel() + 273.15),
         ]

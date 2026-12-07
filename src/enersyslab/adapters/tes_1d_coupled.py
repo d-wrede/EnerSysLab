@@ -121,6 +121,11 @@ class TwoCircuitStorage(TransactionalStorage):
                     f"ground_near_wall_{i}_temperature_k"
                     for i in range(parameters["layers"])
                 ],
+                *[
+                    f"ground_layer_{i}_cell_{j}_temperature_k"
+                    for i in range(parameters["layers"])
+                    for j in range(parameters["ground"]["layers"])
+                ],
                 "lid_ambient_temperature_k",
                 "ground_far_temperature_k",
             ]

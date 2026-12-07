@@ -122,6 +122,16 @@ component models, channel units/timing and layer ordering/heights. Unversioned
 older runs remain readable using their SI column suffixes; absent signals are
 not reconstructed from source inputs.
 
+### Offline PTES replay
+
+```bash
+uv run --locked enersyslab replay results/schloss_tempelhof/solar_70
+```
+
+Open the generated `replay.html` locally for the interactive annual film.
+See [replay documentation](docs/replay.md) for development, required saved
+channels, assumptions and the Tempelhof source-data acceptance checks.
+
 ### Simulation performance
 
 ```bash

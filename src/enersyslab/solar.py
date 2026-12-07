@@ -39,13 +39,8 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def plane_irradiance(hour, geometry):
-    """NOAA approximate midpoint sun vector, isotropic sky/ground.
-
-    Azimuth clockwise from north. DNI reconstruction uses cos(zenith)>=0.1
-    as a declared low-sun regularization. B remains horizontal input.
-    """
-    t = hour.temperature_time_s
+def sun_vector(t, latitude_deg, longitude_deg):
+    """NOAA approximate sun vector at seconds since Jan 1, fixed MEZ."""
     day, hour_of_day = t // 86400, (t % 86400) / 3600
     gamma = 2 * pi / 365 * (day + (hour_of_day - 12) / 24)
     decl = (
@@ -65,15 +60,25 @@ def plane_irradiance(hour, geometry):
         - 0.040849 * sin(2 * gamma)
     )
     angle = radians(
-        (hour_of_day * 60 + eqtime + 4 * geometry.longitude_deg - 60) / 4 - 180
+        (hour_of_day * 60 + eqtime + 4 * longitude_deg - 60) / 4 - 180
     )
-    lat, tilt, az = map(
-        radians,
-        (geometry.latitude_deg, geometry.tilt_deg, geometry.azimuth_deg),
-    )
+    lat = radians(latitude_deg)
     east = -cos(decl) * sin(angle)
     north = cos(lat) * sin(decl) - sin(lat) * cos(decl) * cos(angle)
     up = sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(angle)
+    return east, north, up
+
+
+def plane_irradiance(hour, geometry):
+    """NOAA approximate midpoint sun vector, isotropic sky/ground.
+
+    Azimuth clockwise from north. DNI reconstruction uses cos(zenith)>=0.1
+    as a declared low-sun regularization. B remains horizontal input.
+    """
+    east, north, up = sun_vector(
+        hour.temperature_time_s, geometry.latitude_deg, geometry.longitude_deg
+    )
+    tilt, az = map(radians, (geometry.tilt_deg, geometry.azimuth_deg))
     incidence = (
         east * sin(tilt) * sin(az)
         + north * sin(tilt) * cos(az)
