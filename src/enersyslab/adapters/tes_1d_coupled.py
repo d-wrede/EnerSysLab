@@ -241,6 +241,14 @@ class TwoCircuitStorage(TransactionalStorage):
         self.interval_inputs = self.interval_data = None
         self.charge_blocked = False
 
+    def copy_trial_model(self):
+        """Isolate mutable external caches for one residual evaluation."""
+        return copy.deepcopy(self.model)
+
+    def advance_trial_model(self, model, dt, inputs):
+        """Advance a private state with the external numerical model."""
+        return model.step(self.committed.copy(), dt, inputs)
+
     def evaluate_interval(self, outlets, dt):
         """Evaluate one coupled residual without changing committed state."""
         powers, streams, poa = self.boundary(
@@ -259,8 +267,8 @@ class TwoCircuitStorage(TransactionalStorage):
             z_discharge_out=p["discharge_out_height_m"],
             T_ambient=self.ambient_at(self.committed.time) - 273.15,
         )
-        model = copy.deepcopy(self.model)
-        result = model.step(self.committed.copy(), dt, inputs)
+        model = self.copy_trial_model()
+        result = self.advance_trial_model(model, dt, inputs)
         by_label = {
             port.label: value + 273.15
             for port, value in zip(

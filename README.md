@@ -121,3 +121,15 @@ above the bottom. The saved manifest declares result version, time reference,
 component models, channel units/timing and layer ordering/heights. Unversioned
 older runs remain readable using their SI column suffixes; absent signals are
 not reconstructed from source inputs.
+
+### Simulation performance
+
+```bash
+uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.yaml \
+  --duration 30m --profile --output results/loop-profile
+# Add --extra profiling to uv and --profiler pyinstrument for sampled stacks.
+```
+
+Diagnostics are saved in the selected run directory under `diagnostics/`.
+See [performance diagnostics](docs/performance.md) for duration overrides,
+optional profilers, runtime estimates, measured overhead and optimization findings.

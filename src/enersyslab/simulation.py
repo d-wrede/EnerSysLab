@@ -200,6 +200,7 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
             )
         else:
             raise ValueError(f"No runtime adapter for {component.model!r}")
+        block.diagnostic_identity = (name, component.model)
         blocks.append(block)
         for index, (inlet, outlet) in enumerate(paths):
             ports[f"{name}.{inlet}"] = block[index]

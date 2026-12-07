@@ -1037,3 +1037,37 @@ balances, absolute PTES coupling errors and interval direct caps gate CLI
 success. The comparison script verifies saved forcing hashes, demand integrals,
 PTES design/initial profile and duration before comparing annual energy and
 PTES temperatures. See [the scenario assumptions](tempelhof_direct_buffer.md).
+
+### Optional performance diagnostics
+
+`enersyslab.diagnostics` owns optional runtime instrumentation and the CLI
+orchestrator. `simulate --duration 7d` (or legacy `--duration-s`) creates a fresh,
+validated shortened scenario, preserving source files and initial-state reference.
+The actual PathSim endpoint changes; original YAML remains unchanged. Overrides
+cannot extend the configured duration. No calendar start override is supported:
+weather, demand, events and restart-state time retain their existing zero origin.
+
+`--profile` installs bounded aggregate `perf_counter_ns` scopes around loading,
+providers, construction, graph blocks, unique reduced-circuit physical/controller
+roles, solver lifecycle, transactional coupling, recording and export. Native
+blocks expose instance/model identifiers. TES private model copying and external
+advancement have separate integration boundaries; their state lifecycle is
+unchanged. Shared reduced work is labelled explicitly. Nesting subtracts child
+time for exclusive costs; reports distinguish inclusive and exclusive timings
+and expose unattributed phase/outside-phase residuals. Disabled runs install no
+wrappers, use no timing clocks and import no statistical profiler.
+
+PathSim 0.32.1 per-attempt return values supply acceptance, evaluation and
+implicit solver iteration counts. Accepted time differences supply step sizes;
+rejected wall time is inclusive. Rejection reasons and external solver internal
+iterations/substeps are unsupported, never inferred. No rejected physical
+observations are committed. Instance/function instrumentation is restored on
+exit and supports synchronous execution, not concurrent profiled CLI runs in
+threads. Third-party sources and domain contracts are unchanged.
+
+The optional `profiling` extra supplies Pyinstrument HTML/JSON/text sampled
+stacks. Existing run directories gain `diagnostics/` and manifests record
+effective configuration, overrides, target duration and reproducibility metadata.
+Runtime estimates separate fixed initialization, duration-scaled execution and
+measured short-run export. These are estimates with seasonal and export-growth
+limitations, not additional simulations. See [measurements and usage](performance.md).

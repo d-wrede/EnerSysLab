@@ -74,9 +74,15 @@ def main(argv: list[str] | None = None) -> int:
         "albedo",
     ):
         solar.add_argument("--" + name, type=float, required=True)
-    run.add_argument(
+    duration_options = run.add_mutually_exclusive_group()
+    duration_options.add_argument(
         "--duration-s", type=float, help="Validated short-run override"
     )
+    duration_options.add_argument(
+        "--duration", help="Short run, e.g. 12h or 7d"
+    )
+    run.add_argument("--profile", action="store_true")
+    run.add_argument("--profiler", choices=("pyinstrument",))
     args = parser.parse_args(argv)
     try:
         if args.command == "plot":
@@ -118,20 +124,43 @@ def main(argv: list[str] | None = None) -> int:
             provider = import_try(args.source, args.output)
             print(f"Imported {len(provider.hours)} hours to {args.output}")
             return 0
-        plant, scenario = load_configuration(
-            args.scenario, initial_state_from=args.initial_state_from
-        )
+        duration = None
         if args.command == "simulate":
+            from enersyslab.diagnostics.duration import parse_duration
+
+            duration = (
+                parse_duration(args.duration)
+                if args.duration is not None
+                else args.duration_s
+            )
+            if args.profiler and not args.profile:
+                raise ValueError("--profiler requires --profile")
+        if args.command == "simulate" and args.profile:
+            from enersyslab.diagnostics.runner import run_profiled
+
+            balances = run_profiled(args, duration)
+        else:
+            plant, scenario = load_configuration(
+                args.scenario, initial_state_from=args.initial_state_from
+            )
+        if args.command == "simulate" and not args.profile:
+            from enersyslab.diagnostics.duration import override_duration
             from enersyslab.simulation import build_simulation
 
-            if args.duration_s is not None:
-                scenario.duration_s = args.duration_s
-                source_files = scenario._source_files
-                scenario = type(scenario).model_validate(scenario.model_dump())
-                scenario._source_files = source_files
-            balances = (
-                build_simulation(plant, scenario).run().export(args.output)
-            )
+            configured_duration = scenario.duration_s
+            scenario = override_duration(scenario, duration)
+            runtime = build_simulation(plant, scenario)
+            runtime.manifest["run_overrides"] = {
+                "duration_s": duration,
+                "configured_target_duration_s": configured_duration,
+                "initial_state_from": (
+                    str(args.initial_state_from)
+                    if args.initial_state_from
+                    else None
+                ),
+            }
+            balances = runtime.run().export(args.output)
+        if args.command == "simulate":
             print(json.dumps(balances, indent=2))
             return (
                 0

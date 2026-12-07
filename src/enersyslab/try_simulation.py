@@ -479,6 +479,8 @@ def build_try_simulation(plant, scenario):
         ode = ODE(rhs, state)
         count = len(CHANNELS)
 
+    ode.diagnostic_identity = (tank_id, component.model)
+
     def observe(time, temperature):
         if stratified and time > 0:
             # These are the actual circuit inputs held for the accepted

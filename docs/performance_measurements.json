@@ -1,0 +1,191 @@
+{
+  "records": [
+    {
+      "mode": "plain",
+      "duration": "1d",
+      "wall_s": 1.7873807719997785,
+      "simulation_s": 1.3134401390002495,
+      "export_s": 0.20665365900003962,
+      "fixed_and_other_s": 0.2672869739994894
+    },
+    {
+      "mode": "lightweight",
+      "duration": "1d",
+      "wall_s": 1.8855145790003007,
+      "simulation_s": 1.3812153189996934,
+      "export_s": 0.20928228899992973,
+      "fixed_and_other_s": 0.2950169710006776
+    },
+    {
+      "mode": "plain",
+      "duration": "1d",
+      "wall_s": 1.7158593099998143,
+      "simulation_s": 1.2602887130001363,
+      "export_s": 0.20514072000014494,
+      "fixed_and_other_s": 0.250429876999533
+    },
+    {
+      "mode": "lightweight",
+      "duration": "1d",
+      "wall_s": 1.9069748669999171,
+      "simulation_s": 1.4207521829998768,
+      "export_s": 0.21995493199983684,
+      "fixed_and_other_s": 0.2662677520002035
+    },
+    {
+      "mode": "plain",
+      "duration": "1d",
+      "wall_s": 1.7266255059998912,
+      "simulation_s": 1.265605614999913,
+      "export_s": 0.20804722900038541,
+      "fixed_and_other_s": 0.2529726619995927
+    },
+    {
+      "mode": "lightweight",
+      "duration": "1d",
+      "wall_s": 1.911235630000192,
+      "simulation_s": 1.4277532899996004,
+      "export_s": 0.210644843999944,
+      "fixed_and_other_s": 0.27283749600064766
+    },
+    {
+      "mode": "pyinstrument",
+      "duration": "1d",
+      "wall_s": 6.236655218999658,
+      "simulation_s": 4.264326120000078,
+      "export_s": 0.26934689800009437,
+      "fixed_and_other_s": 1.702982200999486
+    },
+    {
+      "mode": "plain",
+      "duration": "7d",
+      "wall_s": 11.395127342999785,
+      "simulation_s": 9.649204173999806,
+      "export_s": 1.4850625150002088,
+      "fixed_and_other_s": 0.2608606539997709
+    },
+    {
+      "mode": "lightweight",
+      "duration": "7d",
+      "wall_s": 13.090268303999892,
+      "simulation_s": 11.165609138000036,
+      "export_s": 1.5515897270001915,
+      "fixed_and_other_s": 0.37306943899966427
+    },
+    {
+      "mode": "plain",
+      "duration": "7d",
+      "wall_s": 11.187812437000048,
+      "simulation_s": 9.326145255000029,
+      "export_s": 1.519369903000097,
+      "fixed_and_other_s": 0.3422972789999221
+    },
+    {
+      "mode": "lightweight",
+      "duration": "7d",
+      "wall_s": 12.970851582999785,
+      "simulation_s": 10.904079203000038,
+      "export_s": 1.6889788670000598,
+      "fixed_and_other_s": 0.37779351299968766
+    },
+    {
+      "mode": "plain",
+      "duration": "7d",
+      "wall_s": 11.537476556000001,
+      "simulation_s": 9.634527510000225,
+      "export_s": 1.6095788259999608,
+      "fixed_and_other_s": 0.29337021999981516
+    },
+    {
+      "mode": "lightweight",
+      "duration": "7d",
+      "wall_s": 12.676982257999953,
+      "simulation_s": 10.687489483000263,
+      "export_s": 1.6015813899998648,
+      "fixed_and_other_s": 0.3879113849998248
+    },
+    {
+      "mode": "pyinstrument",
+      "duration": "7d",
+      "wall_s": 35.150974849999784,
+      "simulation_s": 26.384591667000223,
+      "export_s": 1.698675130999618,
+      "fixed_and_other_s": 7.067708051999944
+    }
+  ],
+  "medians": [
+    {
+      "duration": "1d",
+      "mode": "plain",
+      "repeats": 3,
+      "wall_s": 1.7266255059998912,
+      "simulation_s": 1.265605614999913,
+      "export_s": 0.20665365900003962,
+      "fixed_and_other_s": 0.2529726619995927
+    },
+    {
+      "duration": "1d",
+      "mode": "lightweight",
+      "repeats": 3,
+      "wall_s": 1.9069748669999171,
+      "simulation_s": 1.4207521829998768,
+      "export_s": 0.210644843999944,
+      "fixed_and_other_s": 0.27283749600064766
+    },
+    {
+      "duration": "1d",
+      "mode": "pyinstrument",
+      "repeats": 1,
+      "wall_s": 6.236655218999658,
+      "simulation_s": 4.264326120000078,
+      "export_s": 0.26934689800009437,
+      "fixed_and_other_s": 1.702982200999486
+    },
+    {
+      "duration": "7d",
+      "mode": "plain",
+      "repeats": 3,
+      "wall_s": 11.395127342999785,
+      "simulation_s": 9.634527510000225,
+      "export_s": 1.519369903000097,
+      "fixed_and_other_s": 0.29337021999981516
+    },
+    {
+      "duration": "7d",
+      "mode": "lightweight",
+      "repeats": 3,
+      "wall_s": 12.970851582999785,
+      "simulation_s": 10.904079203000038,
+      "export_s": 1.6015813899998648,
+      "fixed_and_other_s": 0.37779351299968766
+    },
+    {
+      "duration": "7d",
+      "mode": "pyinstrument",
+      "repeats": 1,
+      "wall_s": 35.150974849999784,
+      "simulation_s": 26.384591667000223,
+      "export_s": 1.698675130999618,
+      "fixed_and_other_s": 7.067708051999944
+    }
+  ],
+  "traces_identical": true,
+  "environment": {
+    "git_revision": "ca32b325cd0331aaf09ac6af32fc989d6b01c0c2",
+    "git_dirty": true,
+    "python": "3.13.18",
+    "dependencies": {
+      "enersyslab": "0.1.0",
+      "pathsim": "0.32.1",
+      "numpy": "2.5.5",
+      "pydantic": "2.14.4",
+      "thermal-energy-storage-1d": "2.1.0",
+      "pyinstrument": "5.1.4"
+    },
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  },
+  "scenario": "projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml",
+  "effective_week_configuration_sha256": "fbc97985637e576f84014d0fca1e4a076bc398de9fbe7c66ed30d06d75cce182",
+  "measurement_date": "2026-12-07"
+}
