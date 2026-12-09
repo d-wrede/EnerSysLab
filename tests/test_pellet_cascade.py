@@ -14,6 +14,7 @@ from enersyslab.controllers import pellet_cascade_command
 from enersyslab.pellet import BoilerState, boiler_interval
 from enersyslab.simulation import build_simulation
 from enersyslab.solar import Geometry, prepare_solar
+from enersyslab.solar_routing import route_substation_network
 from enersyslab.weather import WeatherHour
 from tests.test_demand_profile import write_demand
 
@@ -155,6 +156,81 @@ def write_case(directory, max_dt=75.0):
     path = directory / "scenario.yaml"
     path.write_text(yaml.safe_dump(source))
     return path
+
+
+@pytest.mark.parametrize(
+    "follower,expected_powers",
+    [
+        (BoilerState(), (250000, 0)),
+        (
+            BoilerState(mode=1, start_remaining_s=30, starts=1),
+            (215000, 45000),
+        ),
+        (BoilerState(mode=2), (185000, 75000)),
+    ],
+)
+def test_lead_covers_actual_follower_startup_heat(
+    tmp_path, follower, expected_powers
+):
+    pytest.importorskip("thermal_energy_storage_model")
+    runtime = build_simulation(*load_configuration(write_case(tmp_path)))
+    storage = runtime.storage
+    storage.buffer(75)
+    storage.boiler_states = (BoilerState(mode=2), follower)
+    before = storage.snapshot()
+    assert storage.pellet_supply(260000) == sum(expected_powers)
+    states, powers = storage.pending_boilers
+    assert powers == expected_powers
+    for state, initial, power in zip(
+        states, storage.boiler_states, powers, strict=True
+    ):
+        assert state.useful_energy_j - initial.useful_energy_j == power * 75
+        assert state.fuel_energy_j == pytest.approx(
+            state.useful_energy_j
+            + state.start_loss_energy_j
+            + state.combustion_loss_energy_j
+        )
+    assert storage.snapshot() == before
+    storage.revert()
+    assert storage.snapshot() == before
+
+
+def test_substation_return_closes_across_follower_staging(tmp_path):
+    pytest.importorskip("thermal_energy_storage_model")
+    plant, scenario = load_configuration(write_case(tmp_path))
+    storage = build_simulation(plant, scenario).storage
+    storage.buffer(75)
+    storage.boiler_states = (BoilerState(mode=2), BoilerState())
+    before = storage.snapshot()
+    # A cold buffer and partly depleted PTES put the residual boiler request
+    # across the 260 kW staging threshold inside the return-temperature solve.
+    rates, streams = route_substation_network(
+        plant,
+        storage.controls,
+        (310.25, 313.6, 313.6, 310.67),
+        264.5,
+        0,
+        361000,
+        333.15,
+        buffer_capacity_per_second=836000,
+        pellet_supply=storage.pellet_supply,
+    )
+    returned = rates["network_return_temperature_k"]
+    supplied = rates["network_supply_temperature_k"]
+    delivered = rates["delivered"]
+    assert rates["pellet"] == 250000
+    assert storage.pending_boilers[0][1].mode == 1
+    assert storage.pending_boilers[1] == (250000, 0)
+    assert delivered == pytest.approx(rates["ptes_discharge"] + 250000)
+    assert 8 * 4180 * (supplied - returned) == pytest.approx(
+        delivered, abs=1e-6
+    )
+    assert rates["network_capacity_power_w"] == pytest.approx(
+        delivered, abs=1e-6
+    )
+    assert delivered + rates["unmet"] == 361000
+    assert streams[1][1] == returned
+    assert storage.snapshot() == before
 
 
 def test_yaml_acceptance_and_rejected_trials(tmp_path, monkeypatch):

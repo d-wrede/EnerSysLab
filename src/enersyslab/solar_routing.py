@@ -565,6 +565,7 @@ def route_heat(
     *,
     buffer_charge_limit=float("inf"),
     buffer_discharge_limit=float("inf"),
+    ptes_discharge_limit=float("inf"),
     running=None,
     ptes_charge_enabled=True,
     network_capacity_rate_w_per_k=None,
@@ -757,6 +758,7 @@ def route_heat(
     )
     ptes_power = min(
         left,
+        ptes_discharge_limit,
         network_conductance * max(0, hot - ptes_return),
         plant.components["load_pump"].parameters["mass_flow_kg_per_s"]
         * cp
@@ -821,7 +823,7 @@ def route_substation_network(
         c for c in controls.controllers.values() if c.actuator == "boiler"
     )
 
-    def evaluate(returned):
+    def evaluate(returned, ptes_discharge_limit=float("inf")):
         rates, streams, left = route_heat(
             plant,
             controls.routing,
@@ -832,6 +834,7 @@ def route_substation_network(
             max(supply, returned + 1e-9),
             returned,
             network_capacity_rate_w_per_k=primary,
+            ptes_discharge_limit=ptes_discharge_limit,
             buffer_discharge_limit=buffer_capacity_per_second
             * max(
                 0.0,
@@ -899,6 +902,8 @@ def route_substation_network(
         raise ValueError("Invalid lower substation return bracket")
     for _ in range(70):
         returned = (low + high) / 2
+        if returned in (low, high):
+            break
         residual, rates, streams = evaluate(returned)
         if abs(residual) <= 1e-6:
             return rates, streams
@@ -906,4 +911,35 @@ def route_substation_network(
             high = returned
         else:
             low = returned
-    raise ValueError("Substation/network return balance did not converge")
+    low_residual, low_rates, low_streams = evaluate(low)
+    high_residual, high_rates, _ = evaluate(high)
+    if (
+        low_rates["ptes_discharge"] > 0
+        and high_rates["ptes_discharge"] == 0
+        and abs(
+            temperatures[1]
+            - low_streams[1][1]
+            - controls.routing.discharge_margin_k
+        )
+        <= 1e-8
+    ):
+        # At the minimum temperature lift, full flow and bypass can straddle
+        # the balance without a temperature root. Throttle the PTES valve at
+        # that lift instead, recomputing every source and its inlet stream.
+        lower_power, upper_power = 0.0, low_rates["ptes_discharge"]
+        residual, _, _ = evaluate(low, lower_power)
+        if residual >= 0:
+            for _ in range(70):
+                power = (lower_power + upper_power) / 2
+                residual, rates, streams = evaluate(low, power)
+                if abs(residual) <= 1e-6:
+                    return rates, streams
+                if residual > 0:
+                    lower_power = power
+                else:
+                    upper_power = power
+    raise ValueError(
+        "Substation/network return balance did not converge "
+        f"(return bracket_k=[{low:.12g}, {high:.12g}], "
+        f"residual bracket_w=[{low_residual:.6g}, {high_residual:.6g}])"
+    )

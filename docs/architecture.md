@@ -1322,6 +1322,13 @@ rating/temperature-limited network boiler. A bounded stationary return solve
 closes actual available supply heat against exchanger extraction to 1e-6 W.
 It recalculates both the storage temperature lift and PTES inlet stream from
 that return. Buffer extraction also obeys its accepted-interval inventory cap.
+If the return bracket collapses across the PTES minimum-discharge-lift switch,
+the ideal discharge valve modulates flow at that minimum lift. A bounded power
+solve between bypass and full admissible flow closes the same 1e-6 W balance,
+recomputing boiler supply and all streams for every trial. This preserves the
+configured temperature margin without forcing a discontinuous full-flow duty
+or accepting an unbalanced temperature iterate. Other convergence failures
+remain errors and report the return and power-residual brackets.
 The setpoint limits requested network heat; insufficient source heat yields a
 lower actual supply and visible unmet heat. This adds an algebraic physical
 balance, with PathSim retaining all integration and scheduling ownership.
@@ -1361,7 +1368,12 @@ hysteresis below lead rating. These thresholds use kW in schema 0.2 and W in
 canonical configuration. Demand is the residual after actual direct solar and
 both storage contributions, including the optional substation enthalpy solve.
 The follower's minimum stable output can reduce the lead's allocation; both
-remain within their ratings. Fixed lead order is intentional; there is no
+remain within their ratings. During follower startup, the lead allocation uses
+the follower's actual interval-mean water heat, including intervals crossing
+startup completion. The lead continues supplying the residual up to its rating;
+commanded but unavailable follower heat never displaces lead heat. This avoids
+a downward supply jump at staging in the substation's algebraic return balance.
+Fixed lead order is intentional; there is no
 runtime-balancing rotation.
 
 `pellet.BoilerState` is immutable and independent of PathSim. Modes are 0 off,

@@ -132,6 +132,84 @@ def test_network_closes_with_actual_supply(demand, boiler):
             assert rates["unmet"] > 0
 
 
+@pytest.mark.parametrize("hot", [310.25, 310.5])
+def test_ptes_valve_throttles_at_minimum_discharge_lift(hot):
+    plant, controls = configuration()
+    controls.controllers["pellet"].enabled = False
+    rates, streams = route_substation_network(
+        plant,
+        controls,
+        (hot, hot, hot, 293.15),
+        273.15,
+        0,
+        100000,
+        333.15,
+        buffer_capacity_per_second=836000,
+    )
+    station = AggregateSubstation(100000, 308.15, 40000)
+    primary = 8 * 4180
+    conductance = station.conductance(8, 4180)
+    returned = hot - controls.routing.discharge_margin_k
+    # Independent exchanger/network balance with the valve at its minimum
+    # admissible temperature lift. Full flow would overheat this return.
+    expected = conductance * (returned - 308.15) / (1 - conductance / primary)
+    assert 0 < streams[1][0] < 8
+    assert streams[1][1] == pytest.approx(returned, abs=1e-10)
+    assert rates["ptes_discharge"] == pytest.approx(expected, abs=1e-5)
+    assert rates["delivered"] == pytest.approx(expected, abs=1e-5)
+    assert streams[1][0] * 4180 * (hot - streams[1][1]) == pytest.approx(
+        expected, abs=1e-5
+    )
+    supply = rates["network_supply_temperature_k"]
+    actual_return, delivered, unmet, _ = station.evaluate(
+        supply, 8, 4180, 100000
+    )
+    assert actual_return == pytest.approx(returned, abs=1e-10)
+    assert delivered == pytest.approx(rates["delivered"], abs=1e-6)
+    assert unmet == pytest.approx(rates["unmet"], abs=1e-6)
+
+
+def test_yaml_ptes_discharge_threshold_balances_and_replays(tmp_path):
+    pytest.importorskip("thermal_energy_storage_model")
+    path = fixture_scenario(tmp_path, cold=True)
+    raw_plant, raw_controls = station_assembly()
+    raw_controls["controllers"]["pellet"]["enabled"] = False
+    plant_path = tmp_path / "plant.yaml"
+    controls_path = tmp_path / "controls.yaml"
+    plant_path.write_text(yaml.safe_dump(raw_plant))
+    controls_path.write_text(yaml.safe_dump(raw_controls))
+    scenario = read_yaml(path)
+    scenario.update(
+        plant=str(plant_path),
+        controls=str(controls_path),
+        duration_s=900.0,
+        solver={"initial_dt_s": 75.0, "max_dt_s": 75.0},
+    )
+    scenario["initial_state"]["ptes"]["temperatures_deg_c"] = [37.35] * 10
+    scenario["initial_state"]["buffer"]["temperature_deg_c"] = 20.0
+    write_demand(
+        tmp_path / "demand.csv",
+        [[i * 3600, 100000, 333.15, 318.15] for i in range(3)],
+    )
+    path.write_text(yaml.safe_dump(scenario))
+    runtime = build_simulation(*load_configuration(path))
+    balances = runtime.run().export(tmp_path / "run")
+    assert all(v["within_tolerance"] for v in balances.values()), balances
+    trace = np.genfromtxt(
+        tmp_path / "run/consumers.csv", delimiter=",", names=True
+    )
+    assert np.all(trace["delivered_power_w"][1:] > 0)
+    assert np.all(trace["unmet_power_w"][1:] > 0)
+    first = runtime.scope.read()[1].copy()
+    before = runtime.storage.snapshot()
+    runtime.storage.buffer(75)
+    assert runtime.storage.step(900, 75)[0]
+    runtime.storage.revert()
+    assert runtime.storage.snapshot() == before
+    runtime.run()
+    np.testing.assert_array_equal(runtime.scope.read()[1], first)
+
+
 @pytest.mark.parametrize(
     "parameter", ["ua_w_per_k", "secondary_capacity_rate_w_per_k"]
 )

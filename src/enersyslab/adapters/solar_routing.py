@@ -311,12 +311,26 @@ class RoutedStorage(TwoCircuitStorage):
         commands = pellet_cascade_command(
             parameters, self.boiler_states, request, owner
         )
-        candidates = [
-            boiler_interval(p, state, command, self.interval_dt)
-            for p, state, command in zip(
-                parameters, self.boiler_states, commands, strict=True
+        follower = boiler_interval(
+            parameters[1], self.boiler_states[1], commands[1], self.interval_dt
+        )
+        # Allocate against actual interval-mean follower heat: reserving its
+        # commanded duty during startup would abruptly reduce network supply
+        # at the staging threshold, leaving the substation balance rootless.
+        lead_command = commands[0]
+        if lead_command > 0:
+            lead_command = min(
+                parameters[0]["nominal_heat_power_w"], request - follower[1]
             )
-        ]
+        candidates = (
+            boiler_interval(
+                parameters[0],
+                self.boiler_states[0],
+                lead_command,
+                self.interval_dt,
+            ),
+            follower,
+        )
         states, powers = zip(*candidates, strict=True)
         self.pending_boilers = states, powers
         return sum(powers)
