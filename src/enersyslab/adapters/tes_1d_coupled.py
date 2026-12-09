@@ -296,12 +296,15 @@ class TwoCircuitStorage(TransactionalStorage):
         )
         return means - outlets, (model, result, inputs, powers, streams, poa)
 
+    def interval_outlets(self):
+        return self.port_temperatures(self.committed)
+
     def step(self, t, dt):
         if self.candidate is not None:
             return True, 0.0, None
         self.calls += 1
-        outlets = np.array(self.port_temperatures(self.committed))
-        # Two-variable damped Newton solve. Plain fixed-point iteration can be
+        outlets = np.array(self.interval_outlets())
+        # Damped Newton solve. Plain fixed-point iteration can be
         # arbitrarily slow for shared headers with almost equal circuit flows.
         for _ in range(40):
             residual, trial = self.evaluate_interval(outlets, dt)
@@ -325,8 +328,8 @@ class TwoCircuitStorage(TransactionalStorage):
                 return True, 0.0, None
             if not np.isfinite(error):
                 break
-            jacobian = np.empty((2, 2))
-            for i in range(2):
+            jacobian = np.empty((len(outlets), len(outlets)))
+            for i in range(len(outlets)):
                 shifted = outlets.copy()
                 shifted[i] += 1e-4
                 difference, _ = self.evaluate_interval(shifted, dt)

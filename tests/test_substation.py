@@ -82,6 +82,10 @@ def station_assembly():
             for edge in plant["connections"]
             if edge["to"] != "boiler_2.inlet"
         ]
+    # Preserve the mixed buffer while isolating the station/valve response.
+    plant["components"]["buffer"] = read_yaml(
+        PROJECT / "plant_tempelhof_direct_buffer.yaml"
+    )["components"]["buffer"]
     # These legacy valve/return tests deliberately retain fixed circulation.
     pump = plant["components"]["network_supply_pump"]["parameters"]
     pump.pop("minimum_mass_flow_kg_per_s")

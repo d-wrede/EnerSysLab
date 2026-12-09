@@ -63,7 +63,7 @@ def run_case(output, demands, ptes_temperature, buffer_temperature):
                 "temperatures_deg_c": [ptes_temperature] * 10,
                 "ground_temperature_deg_c": 30.0,
             },
-            "buffer": {"temperature_deg_c": buffer_temperature},
+            "buffer": {"temperatures_deg_c": [buffer_temperature] * 5},
         },
     )
     path = output / "scenario.yaml"

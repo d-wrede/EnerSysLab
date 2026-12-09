@@ -1055,7 +1055,7 @@ This reporting adds neither a solver nor an energy-closure tolerance.
 ### Two-field direct-supply and buffer assembly
 
 `tempelhof_solar_70` uses a single combined `collectors` component and the
-2 × 7.5 m³ existing buffers represented by one mixed 15 m³ tank. Its current
+2 × 7.5 m³ existing buffers represented by one five-layer 15 m³ cylinder. Its current
 PTES design and initial conditions remain scenario-specific. The dedicated
 `controls_tempelhof_solar_70.yaml` owns the common field controller and flow
 limits (`field_flows.new`, retained for export compatibility).
@@ -1074,7 +1074,8 @@ retains its previous roles, controls and accounting.
 
 `Plant.solar_routing: direct_buffer_ptes` explicitly selects the reduced
 heat-exchanger/valve topology in `solar_routing.py`. Its two-field variant requires two distinct
-solar fields (`simple_collector` or `quadratic_collector`), one `mixed_water_tank` buffer, one
+solar fields (`simple_collector` or `quadratic_collector`), one
+`mixed_water_tank` or `stratified_water_1d` buffer, one
 `stratified_water_1d` PTES, four prescribed branch pumps, a network pellet
 heater and a demand component. Exact named branch connections are validated;
 unsupported wiring, mixed media, missing routing settings or competing pump
@@ -1109,7 +1110,7 @@ using its unchanged heat capacity and signed UA loss model.
 
 `routing_simulation` integrates this assembly with PathSim. `RoutedStorage`
 extends the transactional TES-1D adapter: each attempt computes a private PTES
-candidate and exact mixed-buffer candidate from held controls, with interval
+candidate and a stratified or exact mixed-buffer candidate from held controls, with interval
 energy caps on buffer extraction/charging. Both states and separated cumulative
 energies commit only in successful sampling; event rejection restores both.
 The PTES retains its conservative interval-mean outlet solve. This dedicated
@@ -1528,3 +1529,26 @@ have no electrical consumption allocation and therefore show no PV coverage.
 The same summary is used for profiled runs. Single-store weather runs use
 available cumulative J totals from the balance, converted to MWh; unassigned
 solar production does not yield a coverage percentage.
+
+### Stratified buffer in the routed assembly
+
+`direct_buffer_ptes` also accepts `stratified_water_1d` for `buffer` with the
+existing geometry, port-height and initialization contracts, with constant or
+surface ambient losses (transient ground is rejected for the buffer). Solar-70
+selects a provisional 15 m³ cylinder, 3 m high (derived diameter 2.523 m), five
+layers, total constant-ambient UA 15 W/K, and water conductivity 0.6 W/(m K).
+Charge ports are top-in/bottom-out; discharge ports bottom-in/top-out. Its
+uniform initial 50 °C and ambient 20 °C retain the mixed baseline conditions.
+
+A joint four-variable Newton residual closes both stores' interval-mean charge
+and discharge outlets. Solar charging observes the buffer's committed charge
+inlet layer for admission, its interval-mean charge outlet for return enthalpy,
+and its interval-mean discharge outlet for network preheating. Storage-side
+exchangers remain ideal; actual charging branch flow and an enthalpy-derived,
+bounded discharge flow become the buffer's two balanced port streams.
+Each residual evaluation starts from private model/state copies. PathSim
+acceptance commits both water stores, soil, counters and controls together;
+rejection discards both candidates. The original mixed-buffer path remains
+available. Buffer CSV adds native layer, top, port, stored-energy and interface
+channels; restart files contain `temperatures_deg_c` for stratified buffers.
+The existing buffer, interface and whole-system conservation gates apply.

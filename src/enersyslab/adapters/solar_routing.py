@@ -69,10 +69,10 @@ NETWORK_OBSERVATIONS = tuple(
 class RoutedStorage(TwoCircuitStorage):
     """Freeze control observations per attempted interval, commit both stores.
 
-    Buffer uses exact mixed-tank constant-power/loss evolution. Its controller
-    observes the committed initial temperature; interval energy caps prevent
-    overdraw/overfill. PTES flows use solved interval-mean port temperatures.
-    No buffer state or energy is changed by a rejected PathSim attempt.
+    Mixed buffers use exact constant-power/loss evolution. Stratified buffers
+    share the PTES interval-mean outlet solve and private trial lifecycle.
+    Admission observes committed inlet layers; interval energy caps prevent
+    overdraw/overfill. Rejected PathSim attempts change neither store.
     """
 
     def __init__(self, plant, scenario, controls, forcing):
@@ -101,8 +101,22 @@ class RoutedStorage(TwoCircuitStorage):
             self.observation_names += NETWORK_OBSERVATIONS
         self.observation_names += self.boiler_channels
         self.forcing = forcing
+        component = plant.components["buffer"]
+        self.stratified_buffer = component.model == "stratified_water_1d"
+        self.buffer_storage = None
+        if self.stratified_buffer:
+            self.buffer_storage = TwoCircuitStorage(
+                component.parameters,
+                plant.media[component.medium],
+                scenario.initial_state["buffer"]["temperatures_k"],
+                scenario.inputs["buffer"]["ambient_temperature_k"],
+                self.buffer_boundary,
+            )
+        # Retain shared capacity/fluid metadata and the legacy mixed solution.
+        # Stratified evolution belongs exclusively to buffer_storage.
         self.buffer_model = MixedWaterTank(
-            **plant.components["buffer"].parameters,
+            volume_m3=component.parameters["volume_m3"],
+            ua_w_per_k=component.parameters["ua_w_per_k"],
             **plant.media[plant.components["buffer"].medium].model_dump(),
         )
         super().__init__(
@@ -130,12 +144,27 @@ class RoutedStorage(TwoCircuitStorage):
             f"routing_{name}_energy_j" for name in self.rate_names
         ]
         self.channels += list(self.observation_names)
+        self.buffer_channels = (
+            [f"buffer_{c}" for c in self.buffer_storage.channels]
+            if self.stratified_buffer
+            else []
+        )
+        self.channels += self.buffer_channels
 
     def reset(self):
         super().reset()
-        self.buffer_temperature = self.scenario.initial_state["buffer"][
-            "temperature_k"
-        ]
+        if self.stratified_buffer:
+            self.buffer_storage.reset()
+            self.buffer_temperature = float(
+                np.average(
+                    self.buffer_storage.committed.temperatures + 273.15,
+                    weights=self.buffer_storage.node_volumes,
+                )
+            )
+        else:
+            self.buffer_temperature = self.scenario.initial_state["buffer"][
+                "temperature_k"
+            ]
         self.routing_energies = np.zeros(len(self.rate_names))
         self.pending_routing = None
         self.pending_boilers = None
@@ -166,10 +195,17 @@ class RoutedStorage(TwoCircuitStorage):
             running=dict(self.running),
             boilers=[asdict(state) for state in self.boiler_states],
             solar_observations=self.observations.tolist(),
+            buffer_state=(
+                self.buffer_storage.snapshot()
+                if self.stratified_buffer
+                else self.buffer_temperature
+            ),
         )
 
     def buffer(self, dt):
         super().buffer(dt)
+        if self.stratified_buffer:
+            self.buffer_storage.buffer(dt)
         self.interval_dt = dt
         self.pending_routing = None
         self.pending_boilers = None
@@ -190,11 +226,70 @@ class RoutedStorage(TwoCircuitStorage):
             self.ptes_charge_blocked = True
             return super().step(t, dt)
 
+    def interval_outlets(self):
+        outlets = super().interval_outlets()
+        if self.stratified_buffer:
+            outlets += self.buffer_storage.interval_outlets()
+        return outlets
+
+    def evaluate_interval(self, outlets, dt):
+        """Close both stores together from their committed states."""
+        if not self.stratified_buffer:
+            return super().evaluate_interval(outlets, dt)
+        self.buffer_outlets = outlets[2:]
+        residual, trial = super().evaluate_interval(outlets[:2], dt)
+        buffer_residual, buffer_trial = self.buffer_storage.evaluate_interval(
+            outlets[2:], dt
+        )
+        model, result, inputs, powers, streams, poa = buffer_trial
+        storage = self.buffer_storage
+        storage.trial_model, storage.candidate = model, result
+        storage.interval_inputs = inputs
+        storage.interval_data = powers, streams, poa, tuple(outlets[2:])
+        final = float(
+            np.average(
+                result.state.temperatures + 273.15,
+                weights=storage.node_volumes,
+            )
+        )
+        rates = self.pending_routing[1]
+        rates["buffer_loss"] = result.Q_loss
+        self.pending_routing = final, rates
+        return np.concatenate((residual, buffer_residual)), trial
+
+    def buffer_boundary(self, time, top, outlets):
+        rates = self.pending_routing[1]
+        cp = self.buffer_model.specific_heat_j_per_kg_k
+        charge = rates["existing_charge"]
+        inlet = rates["existing_charge_outlet_temperature_k"]
+        mass = charge / (cp * (inlet - outlets[0])) if charge else 0.0
+        returned = rates["buffer_return_temperature_k"]
+        discharge = rates["buffer_discharge"]
+        discharge_mass = (
+            discharge / (cp * (outlets[1] - returned)) if discharge else 0.0
+        )
+        return (
+            (charge, 0.0, discharge, discharge, 0.0),
+            ((mass, inlet), (discharge_mass, returned)),
+            0.0,
+        )
+
     def boundary(self, time, top, outlets):
         ambient, poa, demand, supply, returned = self.forcing(time)
         c = self.controls.routing
         capacity = self.buffer_model.capacity_j_per_k
         dt = self.interval_dt
+        buffer_ports = (
+            (
+                self.buffer_outlets[1],
+                self.buffer_outlets[0],
+                self.buffer_storage.charge_in_temperature(
+                    self.buffer_storage.committed
+                ),
+            )
+            if self.stratified_buffer
+            else (self.buffer_temperature,)
+        )
         if self.has_substation:
             rates, streams = route_substation_network(
                 self.plant,
@@ -202,7 +297,7 @@ class RoutedStorage(TwoCircuitStorage):
                 (
                     *outlets,
                     self.charge_in_temperature(self.committed),
-                    self.buffer_temperature,
+                    *buffer_ports,
                 ),
                 ambient,
                 poa,
@@ -226,7 +321,7 @@ class RoutedStorage(TwoCircuitStorage):
                 (
                     *outlets,
                     self.charge_in_temperature(self.committed),
-                    self.buffer_temperature,
+                    *buffer_ports,
                 ),
                 ambient,
                 poa,
@@ -287,8 +382,12 @@ class RoutedStorage(TwoCircuitStorage):
         net = rates["existing_charge"] - rates["buffer_discharge"]
         tank = self.buffer_model
         surrounding = self.scenario.inputs["buffer"]["ambient_temperature_k"]
-        final = tank.constant_power_temperature(
-            dt, self.buffer_temperature, net, surrounding
+        final = (
+            self.buffer_temperature
+            if self.stratified_buffer
+            else tank.constant_power_temperature(
+                dt, self.buffer_temperature, net, surrounding
+            )
         )
         rates["buffer_loss"] = (
             net - capacity * (final - self.buffer_temperature) / dt
@@ -369,8 +468,16 @@ class RoutedStorage(TwoCircuitStorage):
             else self.observations
         )
         self.outputs[
-            offset + 1 + len(self.rate_names) : len(self.channels)
+            offset + 1 + len(self.rate_names) : offset
+            + 1
+            + len(self.rate_names)
+            + len(self.observation_names)
         ] = observations
+        if self.stratified_buffer:
+            self.buffer_storage.update(t)
+            start = len(self.channels) - len(self.buffer_channels)
+            for i in range(len(self.buffer_channels)):
+                self.outputs[start + i] = self.buffer_storage.outputs[i]
         return result
 
     def sample(self, t, dt):
@@ -389,11 +496,15 @@ class RoutedStorage(TwoCircuitStorage):
             self.observations = np.array(
                 [rates[n] for n in self.observation_names]
             )
+        if self.stratified_buffer:
+            self.buffer_storage.sample(t, dt)
         super().sample(t, dt)
         self.pending_routing = None
 
     def revert(self):
         super().revert()
+        if self.stratified_buffer:
+            self.buffer_storage.revert()
         self.pending_routing = None
         self.pending_boilers = None
         self.ptes_charge_blocked = False

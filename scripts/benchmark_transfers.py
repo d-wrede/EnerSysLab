@@ -87,8 +87,10 @@ def legacy_transfers(runtime):
                     ),
                     (
                         "    self.outputs[\n"
-                        "        offset + 1 + len(self.rate_names) : "
-                        "len(self.channels)\n    ] = observations",
+                        "        offset + 1 + len(self.rate_names) : offset\n"
+                        "        + 1\n        + len(self.rate_names)\n"
+                        "        + len(self.observation_names)\n"
+                        "    ] = observations",
                         "    for i, value in enumerate(observations):\n"
                         "        self.outputs[offset + 1 + "
                         "len(self.rate_names) + i] = value",

@@ -372,6 +372,13 @@ def validate_routing(plant, controls):
     if controls.routing is None:
         raise ValueError("Solar routing requires routing controls")
     roles = dict(ROLES)
+    if plant.components["buffer"].model == "stratified_water_1d":
+        roles["buffer"] = "stratified_water_1d"
+        if (
+            plant.components["buffer"].parameters["loss_model"]
+            == "transient_ground"
+        ):
+            raise ValueError("Routed buffer requires an ambient loss model")
     dynamic = plant.components["boiler"].model == "pellet_boiler_dynamic"
     if dynamic:
         roles.update(
@@ -499,13 +506,17 @@ def route_combined_field(
     the common return pipe. Bypass an unavailable buffer rather than blocking
     PTES charging. Legacy energy names identify receivers, not extra fields.
     """
-    bottom, _, top, buffer = temperatures
+    bottom, _, top, buffer, *buffer_ports = temperatures
+    buffer_cold, buffer_receiving = buffer_ports or (buffer, buffer)
     nominal = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
     buffer_flow = role_component(plant, "existing_pump").parameters[
         "mass_flow_kg_per_s"
     ]
     fraction = min(1.0, buffer_flow / nominal)
-    if buffer >= control.maximum_temperature_k or buffer_charge_limit <= 0:
+    if (
+        buffer_receiving >= control.maximum_temperature_k
+        or buffer_charge_limit <= 0
+    ):
         fraction = 0.0
     if not ptes_charge_enabled:
         # The common field has no independently controlled buffer-only
@@ -513,8 +524,8 @@ def route_combined_field(
         fraction = 0.0
 
     def evaluate(share):
-        receiver = share * buffer + (1 - share) * bottom
-        receiving = max(top, buffer) if share else top
+        receiver = share * buffer_cold + (1 - share) * bottom
+        receiving = max(top, buffer_receiving) if share else top
         rates = route_piped_field(
             plant,
             control,
@@ -531,7 +542,9 @@ def route_combined_field(
         )
         mass = rates["new_charge_mass_flow_kg_per_s"]
         outlet = rates["new_charge_outlet_temperature_k"]
-        buffer_power = share * mass * cp * (outlet - buffer) if mass else 0.0
+        buffer_power = (
+            share * mass * cp * (outlet - buffer_cold) if mass else 0.0
+        )
         return rates, mass, buffer_power
 
     rates, mass, buffer_power = evaluate(fraction)
@@ -589,7 +602,8 @@ def route_heat(
     supplies the remaining network power downstream of both storage branches.
     """
     cp = next(iter(plant.media.values())).specific_heat_j_per_kg_k
-    bottom, hot, top, buffer = temperatures
+    bottom, hot, top, buffer, *buffer_ports = temperatures
+    buffer_cold, buffer_receiving = buffer_ports or (buffer, buffer)
     left = demand
     rates = {}
     running = running or {}
@@ -611,7 +625,13 @@ def route_heat(
         )
         left -= rates["new_direct"]
     for field, pump, receiver, receiving, ceiling in (
-        ("existing", "existing_pump", buffer, buffer, buffer_charge_limit),
+        (
+            "existing",
+            "existing_pump",
+            buffer_cold,
+            buffer_receiving,
+            buffer_charge_limit,
+        ),
         ("new", "solar_pump", bottom, top, float("inf")),
     ):
         if combined:
@@ -780,7 +800,10 @@ def route_heat(
         ptes_power = 0.0
     left -= ptes_power
     rates.update(
-        buffer_discharge=buffer_power, ptes_discharge=ptes_power, demand=demand
+        buffer_discharge=buffer_power,
+        ptes_discharge=ptes_power,
+        demand=demand,
+        buffer_return_temperature_k=returned,
     )
     charge = rates["new_charge"]
     # Ideal exchangers conserve power; no cold-water upper injection.

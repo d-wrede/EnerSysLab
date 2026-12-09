@@ -44,9 +44,22 @@ provides neither. Missing metrics and zero-denominator coverage are omitted.
 The `tempelhof_solar_70` entry point now uses the existing
 `direct_buffer_ptes` assembly and
 [`controls_tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/controls_tempelhof_solar_70.yaml).
-The **2 × 7.5 m³ existing buffers** are represented by one **mixed 15 m³
-buffer**. As in the direct-buffer variant, its provisional UA is 15 W/K,
-ambient temperature 20 °C and initial temperature 50 °C.
+The **2 × 7.5 m³ existing buffers** are represented by one **stratified
+15 m³ cylinder with five equal-height layers**. Provisional water height is
+3 m; the inner diameter derived from volume and height is 2.523 m. This
+replacement preserves volume and **total UA = 15 W/K**, rather than external
+surface area. Ambient temperature remains 20 °C and all five layers initially
+start at 50 °C, preserving initial heat inventory for comparison with the mixed
+baseline. Charging enters at 3 m and exits at 0 m; discharge enters at 0 m and
+exits at 3 m. These port locations and dimensions are assumptions pending
+measurements. Upwind advection and water conductivity 0.6 W/(m K) are used,
+without calibrated additional mixing. The two real vessels and their hydraulic
+interconnection are represented by this single replacement cylinder.
+
+Routing uses separate interval-mean bottom charging and top discharging
+outlets. The five temperatures, top temperature, port temperatures and stored
+energy are exported in `buffer.csv`; `restart_state.yaml` preserves the full
+profile. Historical mixed-buffer results do not describe this configuration.
 
 The existing 220 m² and new 2,800 m² gross collector areas are represented
 by **one `collectors` component: 3,020 m² gross / 2,718 m² aperture**.

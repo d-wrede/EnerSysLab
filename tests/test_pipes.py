@@ -151,6 +151,7 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
     path = fixture_scenario(tmp_path, cold=True)
     plant = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
     scenario = read_yaml(path)
+    scenario["initial_state"]["buffer"] = {"temperatures_deg_c": [20.0] * 5}
     plant["components"]["ptes"]["parameters"]["layers"] = len(
         scenario["initial_state"]["ptes"]["temperatures_deg_c"]
     )
@@ -161,6 +162,7 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
     plant_path = tmp_path / "plant.yaml"
     plant_path.write_text(yaml.safe_dump(plant))
     scenario = read_yaml(path)
+    scenario["initial_state"]["buffer"] = {"temperatures_deg_c": [20.0] * 5}
     scenario.update(
         plant=str(plant_path),
         controls=str(PROJECT / "controls_tempelhof_solar_70.yaml"),
@@ -231,6 +233,8 @@ def test_minimum_solar_flow_switch_retries_without_committing_state():
         read_yaml(PROJECT / "scenarios/tempelhof_solar_70.yaml")
     )
     plant, controls = configuration()
+    plant.components["buffer"].model = "mixed_water_tank"
+    plant.components["buffer"].parameters = dict(volume_m3=15, ua_w_per_k=15)
     # Preserve the linear-model switch point of this historical regression.
     collector = plant.components["collectors"]
     collector.model = "simple_collector"

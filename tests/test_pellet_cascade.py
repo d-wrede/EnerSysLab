@@ -149,7 +149,7 @@ def write_case(directory, max_dt=75.0):
                 "temperatures_deg_c": [20.0] * 10,
                 "ground_temperature_deg_c": 10.0,
             },
-            "buffer": {"temperature_deg_c": 20.0},
+            "buffer": {"temperatures_deg_c": [20.0] * 5},
         },
         solver={"initial_dt_s": max_dt, "max_dt_s": max_dt},
     )

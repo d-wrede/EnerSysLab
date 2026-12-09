@@ -131,12 +131,24 @@ components:
       mixing_bypass: false
   buffer:
     kind: thermal_storage
-    model: mixed_water_tank
+    model: stratified_water_1d
     medium: water
     parameters:
-      # Solites existing buffers: 2 x 7.5 m³, reduced to one mixed tank.
+      # Solites existing buffers: 2 x 7.5 m³, one stratified replacement.
+      # Provisional cylinder: 3 m water height, derived inner diameter ~2.52 m.
+      geometry: cylinder
       volume_m3: 15.0
-      # Provisional loss assumption shared with the direct-buffer variant.
+      height_m: 3.0
+      layers: 5
+      charge_in_height_m: 3.0
+      charge_out_height_m: 0.0
+      discharge_in_height_m: 0.0
+      discharge_out_height_m: 3.0
+      loss_model: constant_ambient
+      # Water conductivity; no calibrated additional mixing.
+      effective_conductivity_w_per_m_k: 0.6
+      advection_scheme: upwind
+      # Preserve total UA from the mixed baseline, independent of surface area.
       ua_w_per_k: 15.0
   solar_supply_pipe:
     kind: thermal_pipe

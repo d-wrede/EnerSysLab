@@ -108,6 +108,9 @@ def test_legacy_and_production_transfers(tmp_path, kind):
                 if common_field
                 else "controls_tempelhof_direct_buffer.yaml"
             )
+            raw["initial_state"]["buffer"] = {
+                "temperatures_deg_c": [20.0] * 5,
+            }
             raw.update(
                 plant=str(piped_plant),
                 controls=str(PROJECT / controls),

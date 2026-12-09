@@ -126,12 +126,14 @@ def build_replay(
     manifest, balance, traces = load_run(directory)
     plant = manifest.get("plant", {})
     components = plant.get("components", {})
+    routing = plant.get("solar_routing")
     stores = [
         t
         for t in traces
-        if "solar_energy_j" in t.data and "stored_energy_j" in t.data
+        if "solar_energy_j" in t.data
+        and "stored_energy_j" in t.data
+        and (routing != "direct_buffer_ptes" or t.name == "ptes")
     ]
-    routing = plant.get("solar_routing")
     if len(stores) != 1 or routing not in (None, "direct_buffer_ptes"):
         raise ValueError("Unsupported Tempelhof replay storage/routing")
     storage = stores[0]

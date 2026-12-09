@@ -63,6 +63,10 @@ class RoutingRuntime:
         buffer_delta = self.storage.buffer_model.capacity_j_per_k * (
             value("buffer_temperature_k") - value("buffer_temperature_k", 0)
         )
+        if self.storage.stratified_buffer:
+            buffer_delta = value("buffer_stored_energy_j") - value(
+                "buffer_stored_energy_j", 0
+            )
         checks = {
             "ptes": ptes_delta
             - energy("new_charge")
@@ -90,6 +94,13 @@ class RoutingRuntime:
             + energy("buffer_loss")
             + energy("ptes_loss"),
         }
+        if self.storage.stratified_buffer:
+            checks["buffer_charge_interface"] = value(
+                "buffer_charge_flow_energy_j"
+            ) - energy("existing_charge")
+            checks["buffer_discharge_interface"] = value(
+                "buffer_discharge_flow_energy_j"
+            ) + energy("buffer_discharge")
         if self.storage.pipe_names:
             losses = sum(energy(f"{n}_loss") for n in self.storage.pipe_names)
             checks["solar_pipes"] = (
@@ -119,11 +130,15 @@ class RoutingRuntime:
             directory,
             {
                 "ptes": self.storage.restart_state(),
-                "buffer": {
-                    "temperature_deg_c": float(
-                        self.storage.buffer_temperature - 273.15
-                    )
-                },
+                "buffer": (
+                    self.storage.buffer_storage.restart_state()
+                    if self.storage.stratified_buffer
+                    else {
+                        "temperature_deg_c": float(
+                            self.storage.buffer_temperature - 273.15
+                        )
+                    }
+                ),
             },
         )
         # Per-interval invariant gates expose cancellation in annual totals.
@@ -157,6 +172,15 @@ class RoutingRuntime:
             tolerance_j=tolerance,
             within_tolerance=discrepancy <= tolerance,
         )
+        if self.storage.stratified_buffer:
+            discrepancy = value(
+                "buffer_charge_interface_absolute_energy_j"
+            ) + value("buffer_discharge_interface_absolute_energy_j")
+            balances["buffer_interface"] = dict(
+                residual_j=discrepancy,
+                tolerance_j=tolerance,
+                within_tolerance=discrepancy <= tolerance,
+            )
         balances["direct_limit"] = dict(
             residual_w=max(0.0, excess), within_tolerance=excess <= 1e-5
         )
@@ -393,6 +417,11 @@ class RoutingRuntime:
             list(OBSERVATIONS),
             [data[channels.index(n)] for n in OBSERVATIONS],
         )
+        buffer_extra = [
+            c
+            for c in self.storage.buffer_channels
+            if c not in ("buffer_mean_temperature_k", "buffer_loss_energy_j")
+        ]
         write_trace(
             directory / "buffer.csv",
             times,
@@ -402,6 +431,7 @@ class RoutingRuntime:
                 "charge_energy_j",
                 "discharge_energy_j",
                 "loss_energy_j",
+                *[c.removeprefix("buffer_") for c in buffer_extra],
             ],
             [
                 data[channels.index(n)]
@@ -410,6 +440,7 @@ class RoutingRuntime:
                     "routing_existing_charge_energy_j",
                     "routing_buffer_discharge_energy_j",
                     "routing_buffer_loss_energy_j",
+                    *buffer_extra,
                 )
             ],
         )
@@ -523,6 +554,15 @@ def build_routing_simulation(plant, scenario):
                     "charge_energy_j",
                     "discharge_energy_j",
                     "loss_energy_j",
+                    *[
+                        c.removeprefix("buffer_")
+                        for c in storage.buffer_channels
+                        if c
+                        not in (
+                            "buffer_mean_temperature_k",
+                            "buffer_loss_energy_j",
+                        )
+                    ],
                 ],
             },
             weather=True,
