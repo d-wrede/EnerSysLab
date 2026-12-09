@@ -1,7 +1,7 @@
 """Pure SI water-model equations, with no numerical engine dependency."""
 
 from dataclasses import dataclass
-from math import exp, expm1
+from math import cos, exp, expm1, radians, sqrt
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,52 @@ def collector_power(parameters, irradiance_w_per_m2, inlet_k, ambient_k):
         parameters["optical_efficiency"] * irradiance_w_per_m2
         - parameters["loss_w_per_m2_k"] * (inlet_k - ambient_k),
     )
+
+
+def collector_outlet(
+    parameters, irradiance, inlet_k, ambient_k, mass_flow, cp, admission=1.0
+):
+    """Return (outlet K, useful W), with Q = m cp (Tout - Tin).
+
+    Quadratic losses use arithmetic mean fluid temperature. The positive
+    heating root is evaluated without cancellation. No capacity, stagnation,
+    reverse cooling or ambient heat harvesting is represented. Admission is
+    an ideal active-area fraction at the prescribed total flow.
+    """
+    if mass_flow <= 0 or irradiance <= 0 or admission <= 0:
+        return inlet_k, 0.0
+    if "eta_0" not in parameters:
+        power = collector_power(parameters, irradiance, inlet_k, ambient_k)
+        power *= admission
+        return heated_outlet(inlet_k, power, mass_flow, cp), power
+    p = parameters
+    effective = float(irradiance)
+    b0 = p.get("iam_b0")
+    beam = getattr(irradiance, "beam_w_per_m2", None)
+    angle = getattr(irradiance, "incidence_angle_deg", None)
+    if b0 is not None and beam is not None and angle is not None:
+        cosine = cos(radians(angle))
+        factor = max(0.0, 1 - b0 * (1 / cosine - 1)) if cosine > 1e-12 else 0.0
+        effective += (factor - 1) * beam
+    area = p["reference_area_m2"] * admission
+    a1, a2 = p["a1_w_per_m2_k"], p["a2_w_per_m2_k2"]
+    delta = inlet_k - ambient_k
+    available = area * (p["eta_0"] * effective - a1 * delta - a2 * delta**2)
+    if available <= 0:
+        return inlet_k, 0.0
+    linear = mass_flow * cp + area * (a1 / 2 + a2 * delta)
+    quadratic = area * a2 / 4
+    if quadratic:
+        root = sqrt(linear**2 + 4 * quadratic * available)
+        lift = (
+            2 * available / (linear + root)
+            if linear >= 0
+            else (root - linear) / (2 * quadratic)
+        )
+    else:
+        lift = available / linear
+    outlet = inlet_k + lift
+    return outlet, mass_flow * cp * (outlet - inlet_k)
 
 
 def heating_demand(parameters, outdoor_k):

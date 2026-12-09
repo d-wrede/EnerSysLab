@@ -7,7 +7,7 @@ from enersyslab.controllers import (
 )
 from enersyslab.models import (
     boiler_heat_power,
-    collector_power,
+    collector_outlet,
     delivered_heat,
     heated_outlet,
     heating_demand,
@@ -27,9 +27,14 @@ def circuit_paths(plant):
         "prescribed_mass_flow",
     }
     for name, component in plant.components.items():
-        if component.model not in supported:
+        if component.model not in supported | {"quadratic_collector"}:
             raise ValueError("Unsupported model in weather-driven circuit")
-        roles.setdefault(component.model, []).append(name)
+        roles.setdefault(
+            "simple_collector"
+            if component.model == "quadratic_collector"
+            else component.model,
+            [],
+        ).append(name)
     tanks = roles.get("mixed_water_tank", []) + roles.get(
         "stratified_water_1d", []
     )
@@ -125,9 +130,7 @@ def circuit_powers(
         active = solar_pump_on if path is paths[0] else True
         if path is paths[0] and charge_in_temperature_k is not None:
             name = next(
-                n
-                for n in path
-                if plant.components[n].model == "simple_collector"
+                n for n in path if plant.components[n].kind == "solar_thermal"
             )
             collector = plant.components[name]
             control = controls[name]
@@ -156,14 +159,16 @@ def circuit_powers(
             flow = flows[f"{name}.inlet"] if active else 0.0
             power = 0.0
             observed = {"inlet_temperature_k": inlet}
-            if component.model == "simple_collector":
+            if component.kind == "solar_thermal":
                 control = controls[name]
                 command = solar_command(
                     temperature,
                     control.maximum_temperature_k,
                     control.proportional_band_k,
                 )
-                solar = collector_power(p, poa, inlet, ambient) * command
+                _, solar = collector_outlet(
+                    p, poa, inlet, ambient, flow, cp, command
+                )
                 observed["solar_command"] = command
                 if charge_in_temperature_k is not None:
                     observed.update(

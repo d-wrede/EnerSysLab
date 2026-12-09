@@ -3,13 +3,13 @@
 import csv
 import hashlib
 import json
-from math import cos, pi, radians, sin
+from math import acos, cos, degrees, pi, radians, sin
 from pathlib import Path
 
 from pydantic import Field
 
 from enersyslab.config import Contract
-from enersyslab.models import collector_power, heated_outlet
+from enersyslab.models import collector_outlet
 from enersyslab.weather import WeatherProvider
 
 
@@ -21,10 +21,24 @@ def potential_collector_outlet(
     This zero-capacity startup proxy is not a stagnation temperature. It uses
     the same efficiency and curtailment as the flowing collector model.
     """
-    power = (
-        collector_power(parameters, irradiance, inlet_k, ambient_k) * admission
+    return collector_outlet(
+        parameters, irradiance, inlet_k, ambient_k, nominal_flow, cp, admission
     )
-    return heated_outlet(inlet_k, power, nominal_flow, cp), power
+
+
+class PlaneIrradiance(float):
+    """Interval-mean total POA, optionally retaining beam and incidence.
+
+    Numeric compatibility preserves existing recording and legacy providers;
+    physics uses offline-prepared radiation components without geometry.
+    """
+
+    def __new__(cls, beam_w_per_m2, diffuse_w_per_m2, incidence_angle_deg):
+        value = super().__new__(cls, beam_w_per_m2 + diffuse_w_per_m2)
+        value.beam_w_per_m2 = beam_w_per_m2
+        value.diffuse_w_per_m2 = diffuse_w_per_m2
+        value.incidence_angle_deg = incidence_angle_deg
+        return value
 
 
 class Geometry(Contract):
@@ -87,10 +101,11 @@ def plane_irradiance(hour, geometry):
     direct = hour.direct_horizontal_w_per_m2
     diffuse = hour.diffuse_horizontal_w_per_m2
     beam = direct * max(0.0, incidence) / max(up, 0.1) if up > 0 else 0.0
-    return (
-        beam
-        + diffuse * (1 + cos(tilt)) / 2
-        + (direct + diffuse) * geometry.albedo * (1 - cos(tilt)) / 2
+    return PlaneIrradiance(
+        beam,
+        diffuse * (1 + cos(tilt)) / 2
+        + (direct + diffuse) * geometry.albedo * (1 - cos(tilt)) / 2,
+        degrees(acos(max(-1.0, min(1.0, incidence)))),
     )
 
 
@@ -99,13 +114,28 @@ def prepare_solar(weather_csv: Path, output: Path, geometry: Geometry):
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["interval_start_s", "poa_w_per_m2"])
-        writer.writerows(
-            (h.interval_start_s, plane_irradiance(h, geometry))
-            for h in weather.hours
+        writer.writerow(
+            [
+                "interval_start_s",
+                "poa_w_per_m2",
+                "beam_w_per_m2",
+                "diffuse_w_per_m2",
+                "incidence_angle_deg",
+            ]
         )
+        for hour in weather.hours:
+            poa = plane_irradiance(hour, geometry)
+            writer.writerow(
+                [
+                    hour.interval_start_s,
+                    float(poa),
+                    poa.beam_w_per_m2,
+                    poa.diffuse_w_per_m2,
+                    poa.incidence_angle_deg,
+                ]
+            )
     metadata = {
-        "method": "NOAA-midpoint/isotropic-v1; fixed MEZ; cos floor 0.1",
+        "method": "NOAA-midpoint/isotropic-v2; fixed MEZ; cos floor 0.1",
         "geometry": geometry.model_dump(),
         "weather_sha256": sha256(weather_csv),
         "solar_sha256": sha256(output),
@@ -129,7 +159,13 @@ def load_solar(path: Path, weather: WeatherProvider, weather_path=None):
         raise ValueError("Prepared solar belongs to different weather")
     with path.open(newline="") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames != ["interval_start_s", "poa_w_per_m2"]:
+        legacy = ["interval_start_s", "poa_w_per_m2"]
+        detailed = legacy + [
+            "beam_w_per_m2",
+            "diffuse_w_per_m2",
+            "incidence_angle_deg",
+        ]
+        if reader.fieldnames not in (legacy, detailed):
             raise ValueError("Invalid prepared solar columns")
         rows = list(reader)
     if len(rows) != len(weather.hours):
@@ -143,5 +179,15 @@ def load_solar(path: Path, weather: WeatherProvider, weather_path=None):
             or value < 0
         ):
             raise ValueError("Invalid prepared solar interval/value")
+        if "beam_w_per_m2" in row:
+            beam, diffuse, angle = (float(row[key]) for key in detailed[2:])
+            if (
+                not all(math.isfinite(x) for x in (beam, diffuse, angle))
+                or min(beam, diffuse) < 0
+                or not 0 <= angle <= 180
+                or not math.isclose(value, beam + diffuse, abs_tol=1e-6)
+            ):
+                raise ValueError("Invalid prepared solar components/angle")
+            value = PlaneIrradiance(beam, diffuse, angle)
         values.append(value)
     return tuple(values)

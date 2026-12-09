@@ -129,7 +129,7 @@ def physical_checks(plant, times, steps, observations, temperatures, duration):
                 1e-5,
                 "W",
             )
-        if component.model == "simple_collector":
+        if component.kind == "solar_thermal":
             check(f"{name}.nonnegative_yield", np.minimum(power, 0), 1e-7, "W")
             if "receiving_temperature_k" in first[name]:
                 receiving = column(name, "receiving_temperature_k")

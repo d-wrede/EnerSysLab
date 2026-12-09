@@ -73,13 +73,18 @@ components:
       minimum_supply_temperature_deg_c: 60.0
   collectors:
     kind: solar_thermal
-    model: simple_collector
+    model: quadratic_collector
     medium: water
     parameters:
-      # Combined 220 + 2800 m² gross, aperture/gross ratio 0.90.
-      aperture_area_m2: 2718.0
-      optical_efficiency: 0.78
-      loss_w_per_m2_k: 3.5
+      # Combined 220 + 2800 m² gross; PROVISIONAL aperture/gross ratio 0.90.
+      reference_area_m2: 2718.0
+      reference_area_basis: aperture
+      # PROVISIONAL aperture-based coefficients; not a certified collector fit.
+      eta_0: 0.78
+      a1_w_per_m2_k: 3.5
+      a2_w_per_m2_k2: 0.015
+      # No measured IAM coefficient available: assume IAM = 1.
+      iam_b0: null
   # Ideal buffer exchanger branch of the common solar circuit.
   existing_pump:
     kind: pump

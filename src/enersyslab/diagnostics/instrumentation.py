@@ -341,12 +341,22 @@ def instrument_roles(timings, patches, plant, controls):
     import enersyslab.try_simulation as weather_runtime
 
     for name, model in (
-        ("collector_power", "simple_collector"),
+        ("collector_outlet", "simple_collector"),
         ("boiler_heat_power", "biomass_boiler_simple"),
         ("heating_demand", "synthetic_heating_demand"),
         ("delivered_heat", "synthetic_heating_demand"),
     ):
-        ids = [n for n, c in plant.components.items() if c.model == model]
+        ids = [
+            n
+            for n, c in plant.components.items()
+            if c.model == model
+            or (
+                model == "simple_collector"
+                and c.model == "quadratic_collector"
+            )
+        ]
+        if len(ids) == 1:
+            model = plant.components[ids[0]].model
         identity = ids[0] if len(ids) == 1 else "shared:" + ",".join(ids)
         patches.enter_context(
             patch.object(

@@ -120,8 +120,7 @@ def test_common_field_charges_receivers_without_duplicate_production(
         buffer_charge_limit=buffer_limit,
     )
     assert (
-        sum(c.model == "simple_collector" for c in plant.components.values())
-        == 1
+        sum(c.kind == "solar_thermal" for c in plant.components.values()) == 1
     )
     assert rates["existing_direct"] == 0
     assert 0 <= rates["existing_charge"] <= buffer_limit
@@ -233,6 +232,12 @@ def test_minimum_solar_flow_switch_retries_without_committing_state():
         read_yaml(PROJECT / "scenarios/tempelhof_solar_70.yaml")
     )
     plant, controls = configuration()
+    # Preserve the linear-model switch point of this historical regression.
+    collector = plant.components["collectors"]
+    collector.model = "simple_collector"
+    collector.parameters = dict(
+        aperture_area_m2=2718.0, optical_efficiency=0.78, loss_w_per_m2_k=3.5
+    )
     # Synthetic warm pit with a colder bottom, sharing the return header
     # with discharge. Irradiance puts charging just above its minimum flow.
     scenario.initial_state["ptes"] = {

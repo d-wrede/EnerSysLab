@@ -1026,7 +1026,7 @@ retains its previous roles, controls and accounting.
 
 `Plant.solar_routing: direct_buffer_ptes` explicitly selects the reduced
 heat-exchanger/valve topology in `solar_routing.py`. Its two-field variant requires two distinct
-`simple_collector` fields, one `mixed_water_tank` buffer, one
+solar fields (`simple_collector` or `quadratic_collector`), one `mixed_water_tank` buffer, one
 `stratified_water_1d` PTES, four prescribed branch pumps, a network pellet
 heater and a demand component. Exact named branch connections are validated;
 unsupported wiring, mixed media, missing routing settings or competing pump
@@ -1040,7 +1040,7 @@ Optional `routing.field_flows.existing/new` entries set positive minimum and
 maximum field mass flows in kg/s; maximum flow cannot exceed the plant pump
 capacity. An omitted entry retains fixed-flow operation. The pure controller
 chooses the highest flow meeting the active path's required inlet temperature
-using the linear collector model. Direct supply has priority; any remaining
+using the selected collector curve. Direct supply has priority; any remaining
 field area may charge its assigned store at the same flow per area. Unused
 area is curtailed/bypassed in this ideal exchanger reduction. Below the minimum
 feasible flow the path shuts off. `startup_difference_k` adds an on-threshold
@@ -1232,3 +1232,61 @@ groups using public slice assignment; `Register.resize` grows only when needed.
 Base values, routing energies and observations retain their publication order
 and candidate/committed selection. No observation cache or private register
 access is introduced. Domain and result contracts are unchanged.
+
+### Quadratic mean-fluid solar collector
+
+`kind: solar_thermal`, `model: quadratic_collector` is selectable independently
+for each field in both weather runtimes and both routed assemblies. The legacy
+`simple_collector` retains its inlet-based linear curve. The new parameters are
+`reference_area_m2`, required `reference_area_basis` (`aperture`, `gross`, or
+`absorber`), `eta_0`, `a1_w_per_m2_k`, `a2_w_per_m2_k2` and optional `iam_b0`.
+Area is positive, eta_0 is in (0, 1], and loss/IAM coefficients are nonnegative;
+all values are finite. The area and **all coefficients must use the declared
+same reference surface**; the schema cannot certify manufacturer provenance.
+No automatic aperture/gross conversion is performed.
+
+The pure `models.collector_outlet` returns outlet K and useful W together:
+
+```text
+Tm = (Tin + Tout) / 2
+Q = A * [eta_0 * (Kb * Gbeam + Gdiffuse) - a1*(Tm-Ta) - a2*(Tm-Ta)^2]
+Q = m_dot * cp * (Tout-Tin)
+Kb(theta) = max(0, 1 - b0 * (1/cos(theta) - 1))
+```
+
+The positive heating solution is evaluated analytically with a stable quadratic
+root (the linear limit supports a2=0). Zero mass flow, zero irradiation or no
+positive useful yield gives Q=0 and Tout=Tin. This is a stationary useful-heat
+model with constant medium cp, no collector inventory, reverse cooling,
+stagnation or ambient heat harvesting. Negative yields are bypassed. Ideal
+active-area admission scales area, including its losses; temperature/demand
+caps curtail available heat. Such capped operation can therefore fall below the
+full-field curve. It adds no thermal transient or hydraulic pressure model.
+
+Both `potential_collector_outlet` and actual circuit transfer call this same
+solve. Variable-flow admission searches for the highest allowed flow whose
+solved outlet meets the receiving requirement, observing temperature **after**
+the supply pipe where present. Heat transferred at that operating flow is
+recomputed with the same curve. Two-field area fractions retain the same
+flow/area ratio; a common field retains one inlet/outlet with mixed exchanger
+returns. PathSim integration, transactional storage trials and acceptance
+lifecycle are unchanged. Existing collector/pipe/system energy checks remain
+applicable; unit tests independently check the curve against enthalpy at mean
+fluid temperature to 1e-7 W for representative operating points.
+
+Offline `prepare_solar` now writes total `poa_w_per_m2`, `beam_w_per_m2`,
+`diffuse_w_per_m2` (sky plus reflected ground), and `incidence_angle_deg` from
+the existing midpoint geometry. The method metadata identifies isotropic-v2;
+source checksums, fixed MEZ convention and held hourly interval means remain.
+`load_solar` checks finite/nonnegative components, their sum and angle [0, 180].
+Its float-compatible `PlaneIrradiance` retains radiation components through
+runtime queries while legacy recording continues to see total irradiance.
+IAM affects only beam radiation; diffuse/reflected IAM is assumed 1. At grazing
+or rear incidence beam IAM is zero. Missing b0 **or** legacy total-only solar
+files imply Kb=1, without reconstructing angles online. Existing two-column
+prepared files remain valid and need offline regeneration to enable beam IAM.
+
+Solar-70 selects this model on 2718 m² aperture with **provisional, uncalibrated**
+eta_0=0.78, a1=3.5 W/(m² K), a2=0.015 W/(m² K²); IAM is assumed 1 until a
+collector-specific coefficient is available. Historical yields must not be
+reused as predictions for the changed curve.

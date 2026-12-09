@@ -1,3 +1,4 @@
+# Quadratic mean-fluid collector curve; provisional coefficients in plant YAML.
 # First TRY year; ten PTES layers, top to bottom; no heat pump.
 # Existing buffers: 2 x 7.5 m³ represented by one mixed 15 m³ tank.
 schema_version: '0.2'

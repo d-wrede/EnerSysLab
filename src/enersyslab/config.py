@@ -312,6 +312,16 @@ class SolarParameters(Contract):
     loss_w_per_m2_k: Positive
 
 
+class QuadraticSolarParameters(Contract):
+    # Area and coefficients must refer to this same declared surface.
+    reference_area_m2: Positive
+    reference_area_basis: Literal["aperture", "gross", "absorber"]
+    eta_0: Annotated[float, Field(gt=0, le=1)]
+    a1_w_per_m2_k: NonNegative
+    a2_w_per_m2_k2: NonNegative
+    iam_b0: NonNegative | None = None
+
+
 class BoilerParameters(SourceParameters):
     efficiency: Annotated[float, Field(gt=0, le=1)]
 
@@ -445,12 +455,23 @@ class Controls(VersionedContract):
                 "solar_pump_hysteresis": "prescribed_mass_flow",
                 "house_supply": "prescribed_mass_flow",
             }[control.model]
-            if component is None or component.model != expected:
+            if component is None or (
+                component.model != expected
+                and not (
+                    expected == "simple_collector"
+                    and component.model == "quadratic_collector"
+                )
+            ):
                 raise ValueError("Controller actuator/model mismatch")
         required = {
             name
             for name, component in plant.components.items()
-            if component.model in ("simple_collector", "biomass_boiler_simple")
+            if component.model
+            in (
+                "simple_collector",
+                "quadratic_collector",
+                "biomass_boiler_simple",
+            )
         }
         pump_owners = {
             c.actuator
@@ -642,6 +663,7 @@ register_model(
 for model, kind, parameters in (
     ("stationary_thermal_pipe", "thermal_pipe", PipeParameters),
     ("simple_collector", "solar_thermal", SolarParameters),
+    ("quadratic_collector", "solar_thermal", QuadraticSolarParameters),
     ("biomass_boiler_simple", "heat_generator", BoilerParameters),
     ("synthetic_heating_demand", "thermal_load", DemandParameters),
 ):
@@ -789,6 +811,7 @@ class Scenario(VersionedContract):
             c.model
             in (
                 "simple_collector",
+                "quadratic_collector",
                 "biomass_boiler_simple",
                 "synthetic_heating_demand",
             )

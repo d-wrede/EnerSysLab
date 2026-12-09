@@ -16,8 +16,17 @@ ambient temperature 20 °C and initial temperature 50 °C.
 
 The existing 220 m² and new 2,800 m² gross collector areas are represented
 by **one `collectors` component: 3,020 m² gross / 2,718 m² aperture**.
-The shared field uses south/30° irradiation, eta0 = 0.78 and
-linear loss coefficient 3.5 W/(m² K). Nominal total flow is **15 kg/s**;
+The shared field uses south/30° irradiation and `quadratic_collector` with
+**provisional aperture-based** eta0 = 0.78, a1 = 3.5 W/(m² K),
+a2 = 0.015 W/(m² K²). These are uncalibrated assumptions, not a certified
+collector fit. Losses use `(Tin + Tout)/2 - Tambient`; outlet and useful heat
+are solved together with `Q = m_dot cp (Tout - Tin)`. The declared reference
+surface is aperture; coefficients and area must share that basis. No measured
+IAM coefficient is available, so `iam_b0: null` explicitly assumes factor 1.
+A future `iam_b0` enables the beam-only correction when prepared solar data
+include beam/diffuse components and incidence angle (regenerate using the
+regular offline solar preparation CLI; legacy total-only files assume IAM=1).
+Nominal total flow is **15 kg/s**;
 the combined variable-flow minimum is **2.05 kg/s**, the sum of the former
 field minima. Startup and admission temperature margins are retained.
 
@@ -54,6 +63,24 @@ yields or solar fractions. The routed runtime exports `routing_summary.json`,
 `scripts/report_tempelhof_solar_70.py` and the baseline input of
 `scripts/compare_tempelhof_direct_buffer.py` remain tools for historical
 single-store exports with `calendar_energy_report.json`.
+
+### Quadratic collector acceptance
+
+A short run uses the ordinary scenario entry point without editing its duration:
+
+```bash
+uv run --locked enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  --duration 2d --output /tmp/enersyslab-quadratic-solar-70
+```
+
+The first two TRY days pass all exported energy balances, but do not admit solar
+heat in this initial state. A separate three-hour synthetic CLI run using the
+same combined-field plant admits 0.100 MWh directly, 0.052 MWh to the buffer and
+0.678 MWh to PTES; collector/pipe closure residual is about 3.6e-6 J.
+`tests/test_quadratic_collector.py` independently verifies mean-temperature curve
+and enthalpy closure, zero flow, no irradiation, linear/lossless limits, IAM and
+legacy-file fallback, per-field selection and reduced flow reaching its target.
+These checks validate implementation, not annual yield or parameter calibration.
 
 ## Historical single-store reference and scope
 
