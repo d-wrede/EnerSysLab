@@ -202,8 +202,8 @@ def test_substation_return_closes_across_follower_staging(tmp_path):
     storage.buffer(75)
     storage.boiler_states = (BoilerState(mode=2), BoilerState())
     before = storage.snapshot()
-    # A cold buffer and partly depleted PTES put the residual boiler request
-    # across the 260 kW staging threshold inside the return-temperature solve.
+    # The setpoint request stages the follower; its startup must not displace
+    # the running lead while the actual-power return balance is solved.
     rates, streams = route_substation_network(
         plant,
         storage.controls,
@@ -221,16 +221,89 @@ def test_substation_return_closes_across_follower_staging(tmp_path):
     assert rates["pellet"] == 250000
     assert storage.pending_boilers[0][1].mode == 1
     assert storage.pending_boilers[1] == (250000, 0)
-    assert delivered == pytest.approx(rates["ptes_discharge"] + 250000)
-    assert 8 * 4180 * (supplied - returned) == pytest.approx(
+    assert delivered == pytest.approx(
+        rates["ptes_discharge"] + rates["buffer_discharge"] + 250000
+    )
+    flow = rates["network_mass_flow_kg_per_s"]
+    assert flow * 4180 * (supplied - returned) == pytest.approx(
         delivered, abs=1e-6
     )
     assert rates["network_capacity_power_w"] == pytest.approx(
         delivered, abs=1e-6
     )
     assert delivered + rates["unmet"] == 361000
-    assert streams[1][1] == returned
+    assert streams[1][1] == pytest.approx(
+        returned + rates["buffer_discharge"] / (flow * 4180)
+    )
     assert storage.snapshot() == before
+
+
+@pytest.mark.parametrize("mode", [0, 1, 2])
+@pytest.mark.parametrize("demand", [171255.67633832738, 400000.0])
+def test_solar70_supply_setpoint_diagnosis(tmp_path, mode, demand):
+    """Variable flow and held boiler request correct the supply diagnosis."""
+    pytest.importorskip("thermal_energy_storage_model")
+    plant, scenario = load_configuration(write_case(tmp_path))
+    storage = build_simulation(plant, scenario).storage
+    storage.buffer(75)
+    storage.boiler_states = (
+        BoilerState(mode=mode, start_remaining_s=300 if mode == 1 else 0),
+        BoilerState(),
+    )
+    before = storage.snapshot()
+    requests = []
+
+    def pellet_supply(request):
+        requests.append(request)
+        return storage.pellet_supply(request)
+
+    rates, _ = route_substation_network(
+        plant,
+        storage.controls,
+        (321.0, 320.0936006787761, 320.0936006787761, 315.0132003326336),
+        273.15,
+        0.0,
+        demand,
+        333.15,
+        buffer_capacity_per_second=storage.buffer_model.capacity_j_per_k / 75,
+        pellet_supply=pellet_supply,
+    )
+    states, powers = storage.pending_boilers
+    supplied = rates["network_supply_temperature_k"]
+    returned = rates["network_return_temperature_k"]
+    flow = rates["network_mass_flow_kg_per_s"]
+    assert 0.5 <= flow < 8
+    assert flow == pytest.approx(
+        1.6388178658030814 if demand < 200000 else 3.888216751735177
+    )
+    assert rates["delivered"] == pytest.approx(
+        flow * 4180 * (supplied - returned), abs=1e-6
+    )
+    assert rates["delivered"] + rates["unmet"] == pytest.approx(demand)
+    assert states[1].mode == 0 and powers[1] == 0
+    assert storage.snapshot() == before
+
+    request = requests[-1]
+    assert (
+        len(requests) == 1
+    )  # Actual-power fallback cannot cancel the request.
+    assert request == pytest.approx(flow * 4180 * (333.15 - 320.0936006787761))
+    assert rates["network_boiler_request_power_w"] == request
+    assert rates["network_boiler_heat_power_w"] == sum(powers)
+    assert rates["buffer_discharge"] > 0
+    assert rates["ptes_discharge"] > 0
+    if mode == 2:
+        assert supplied == pytest.approx(333.15)
+        assert rates["unmet"] == pytest.approx(0, abs=1e-6)
+        assert powers == pytest.approx((request, 0))
+        assert rates["network_supply_deficit_temperature_k"] == 0
+    else:
+        assert supplied == pytest.approx(320.0936006787761)
+        assert rates["unmet"] > 0
+        assert rates["network_supply_deficit_temperature_k"] > 13
+        assert powers == (0, 0)
+        assert states[0].mode == 1
+        assert states[0].start_remaining_s == (525 if mode == 0 else 225)
 
 
 def test_yaml_acceptance_and_rejected_trials(tmp_path, monkeypatch):
@@ -294,3 +367,37 @@ def test_resolved_start_states_and_small_load(tmp_path, monkeypatch):
     assert lead_result["fuel_energy_j"] == pytest.approx(2843676461.23233)
     assert follower_result["fuel_energy_j"] == pytest.approx(894883561.64384)
     assert summary["unmet"] == pytest.approx(0.095)
+
+
+@pytest.mark.parametrize("variable", [False, True])
+@pytest.mark.parametrize("enabled", [False, True])
+def test_actual_cascade_rating_and_enable_limit(tmp_path, variable, enabled):
+    pytest.importorskip("thermal_energy_storage_model")
+    plant, scenario = load_configuration(write_case(tmp_path))
+    if not variable:
+        pump = plant.components["load_pump"].parameters
+        pump["minimum_mass_flow_kg_per_s"] = None
+        pump["maximum_mass_flow_kg_per_s"] = None
+    storage = build_simulation(plant, scenario).storage
+    storage.controls.controllers["pellet"].enabled = enabled
+    storage.buffer(75)
+    storage.boiler_states = (BoilerState(mode=2), BoilerState(mode=2))
+    before = storage.snapshot()
+    rates, _ = route_substation_network(
+        plant,
+        storage.controls,
+        (293.15,) * 4,
+        273.15,
+        0,
+        900000,
+        333.15,
+        buffer_capacity_per_second=836000,
+        pellet_supply=storage.pellet_supply,
+    )
+    assert rates["network_mass_flow_kg_per_s"] == 8
+    assert rates["network_boiler_request_power_w"] > 500000
+    assert rates["pellet"] == (500000 if enabled else 0)
+    assert rates["network_supply_temperature_k"] < 333.15
+    assert rates["unmet"] == pytest.approx(900000 - rates["pellet"])
+    assert rates["network_supply_deficit_temperature_k"] > 0
+    assert storage.snapshot() == before

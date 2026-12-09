@@ -58,6 +58,10 @@ NETWORK_OBSERVATIONS = tuple(
         "demand_power_w",
         "unmet_power_w",
         "capacity_power_w",
+        "supply_setpoint_temperature_k",
+        "boiler_request_power_w",
+        "boiler_heat_power_w",
+        "supply_deficit_temperature_k",
     )
 )
 
@@ -147,7 +151,11 @@ class RoutedStorage(TwoCircuitStorage):
                 ] = self.scenario.initial_state["ptes"]["temperatures_k"][-1]
 
         if self.has_substation:
-            for quantity in ("supply_temperature_k", "return_temperature_k"):
+            for quantity in (
+                "supply_temperature_k",
+                "return_temperature_k",
+                "supply_setpoint_temperature_k",
+            ):
                 self.observations[
                     self.observation_names.index(f"network_{quantity}")
                 ] = self.forcing(0)[3]

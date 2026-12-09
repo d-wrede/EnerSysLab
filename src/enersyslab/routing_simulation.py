@@ -308,7 +308,18 @@ class RoutingRuntime:
                 names,
                 values,
             )
-            supply, returned, flow, delivered, demand, unmet, capacity = values
+            supply, returned, flow, delivered, demand, unmet, capacity = (
+                values[:7]
+            )
+            deficit = data[
+                channels.index("network_supply_deficit_temperature_k")
+            ]
+            summary["unmet_heat_kwh"] = energy("unmet") / 3.6e6
+            summary["supply_below_setpoint_time_s"] = float(
+                np.sum(
+                    np.diff(times) * ((flow[1:] > 0) & (deficit[1:] > 1e-6))
+                )
+            )
             expected = np.array(
                 [
                     station.evaluate(t, m, cp, d)[1:]
@@ -330,6 +341,21 @@ class RoutingRuntime:
                 tolerance_w=1e-5,
                 within_tolerance=bool(
                     np.all(np.isfinite(residuals)) and maximum <= 1e-5
+                ),
+            )
+            pump = self.storage.plant.components["load_pump"].parameters
+            minimum = pump.get("minimum_mass_flow_kg_per_s")
+            maximum = pump.get("maximum_mass_flow_kg_per_s")
+            if minimum is None:
+                minimum = maximum = pump["mass_flow_kg_per_s"]
+            active = demand[1:] > 0
+            balances["network_pump"] = dict(
+                minimum_mass_flow_kg_per_s=minimum,
+                maximum_mass_flow_kg_per_s=maximum,
+                within_tolerance=bool(
+                    np.all(flow[1:][~active] == 0)
+                    and np.all(flow[1:][active] >= minimum - 1e-10)
+                    and np.all(flow[1:][active] <= maximum + 1e-10)
                 ),
             )
         RATES = self.storage.rate_names

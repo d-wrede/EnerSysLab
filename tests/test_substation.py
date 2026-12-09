@@ -81,6 +81,10 @@ def station_assembly():
             for edge in plant["connections"]
             if edge["to"] != "boiler_2.inlet"
         ]
+    # These legacy valve/return tests deliberately retain fixed circulation.
+    pump = plant["components"]["load_pump"]["parameters"]
+    pump.pop("minimum_mass_flow_kg_per_s")
+    pump.pop("maximum_mass_flow_kg_per_s")
     controls = read_yaml(PROJECT / "controls_tempelhof_solar_70.yaml")
     controls["controllers"]["pellet"] = dict(
         model="boiler_supply",
@@ -298,3 +302,43 @@ def test_same_consumer_ports_in_single_storage_runtime(tmp_path, house):
     runtime = build_simulation(*load_configuration(path))
     balances = runtime.run().export(tmp_path / "run")
     assert all(v["within_tolerance"] for v in balances.values()), balances
+
+
+@pytest.mark.parametrize("demand", [0, 1000, 171255.67633832738, 900000])
+def test_station_selects_bounded_flow_at_setpoint(demand):
+    station = AggregateSubstation(100000, 308.15, 40000)
+    flow = station.operating_flow(333.15, 4180, demand, 0.5, 8)
+    if demand == 0:
+        assert flow == 0
+    elif demand == 1000:
+        assert flow == 0.5
+    elif demand == 900000:
+        assert flow == 8
+        assert station.evaluate(333.15, flow, 4180, demand)[2] > 0
+    else:
+        assert 0.5 < flow < 8
+        assert station.evaluate(333.15, flow, 4180, demand)[
+            3
+        ] == pytest.approx(demand, abs=1e-6)
+        assert station.evaluate(333.15, flow - 0.001, 4180, demand)[2] > 0
+
+
+@pytest.mark.parametrize(
+    "low,high", [(0, 8), (1, 0), (9, 8), (1, 9), (None, 8), (1, None)]
+)
+def test_yaml_rejects_invalid_network_pump_range(low, high):
+    raw = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    raw["components"]["load_pump"]["parameters"].update(
+        minimum_mass_flow_kg_per_s=low, maximum_mass_flow_kg_per_s=high
+    )
+    with pytest.raises(ValueError):
+        Plant.model_validate(raw)
+
+
+def test_yaml_rejects_unsupported_variable_pump():
+    raw = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    raw["components"]["solar_pump"]["parameters"].update(
+        minimum_mass_flow_kg_per_s=1, maximum_mass_flow_kg_per_s=8
+    )
+    with pytest.raises(ValueError, match="routed substation load_pump"):
+        Plant.model_validate(raw)

@@ -47,6 +47,9 @@ components:
     medium: water
     parameters:
       mass_flow_kg_per_s: 8.0
+      # Provisional operating range; no hydraulic pump curve is modeled.
+      minimum_mass_flow_kg_per_s: 0.5
+      maximum_mass_flow_kg_per_s: 8.0
       mixing_bypass: true
       # Only storage injection crosses PTES ports; the house return bypasses
       # a cold PTES so the downstream boiler cannot charge it in house mode.

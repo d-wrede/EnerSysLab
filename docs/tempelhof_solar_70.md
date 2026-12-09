@@ -431,13 +431,27 @@ establish the annual sizing maximum. Pipe diameters remain unspecified.
 Solar-70 now selects `aggregate_heat_substation` on `consumers`, keeping its
 network ports, weather and hourly demand profile. Provisional exchanger design:
 UA = 100 kW/K, secondary return = 35 °C, secondary capacity rate = 40 kW/K.
-Primary circulation uses the existing 8 kg/s load pump while demand is positive.
+Primary circulation now uses a provisional 0.5–8 kg/s active range on the
+existing load pump, with zero flow at zero demand. The station capacity at the
+60 °C setpoint determines the smallest admissible flow. A held boiler request
+covers the remaining temperature lift after solar/storage preheating; startup
+and actual boiler limits determine the resulting supply and return. See
+[the supply investigation and correction](solar70_supply_investigation.md).
 These are uncalibrated assumptions. Actual primary return follows delivered
 heat and flow; the demand CSV's old 45 °C return no longer fixes it.
 `consumers.csv` exposes supply, return, flow, requested/delivered/unmet power and
 finite-UA capacity. Existing routing energy channels retain their meaning.
 The historical annual figures above predate this change and must be rerun
 before drawing annual conclusions for this consumer model.
+
+The original station-feedback acceptance below explicitly retains fixed
+8 kg/s circulation to isolate return feedback. The variable-pump/cascade
+acceptance is reproduced with `uv run --locked --extra tes-1d python
+scripts/check_tempelhof_network_control.py`; its generated YAML scenarios and
+traces are under `results/tempelhof_solar_70/network-control-check/`.
+`consumers.csv` additionally records setpoint, temperature deficit, boiler
+request and actual water heat. `routing_summary.json` separates
+`unmet_heat_kwh` from `supply_below_setpoint_time_s`.
 
 Synthetic acceptance uses the Solar-70 assembly with 48.4 °C uniform initial
 PTES, a 20 °C buffer, zero solar radiation, 600 kW demand, 60 °C supply setpoint

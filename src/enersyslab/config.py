@@ -303,6 +303,18 @@ class StratifiedParameters(Contract):
 class FlowParameters(Contract):
     mass_flow_kg_per_s: Positive
     mixing_bypass: bool = False
+    minimum_mass_flow_kg_per_s: Positive | None = None
+    maximum_mass_flow_kg_per_s: Positive | None = None
+
+    @model_validator(mode="after")
+    def operating_limits(self) -> Self:
+        low = self.minimum_mass_flow_kg_per_s
+        high = self.maximum_mass_flow_kg_per_s
+        if (low is None) != (high is None):
+            raise ValueError("Specify both pump operating flow limits")
+        if low is not None and not low <= high <= self.mass_flow_kg_per_s:
+            raise ValueError("Require 0 < minimum <= maximum <= design flow")
+        return self
 
 
 class SourceParameters(Contract):
@@ -767,6 +779,19 @@ class Plant(VersionedContract):
     def topology(self) -> Self:
         ports: dict[str, tuple[str, str]] = {}
         for name, component in self.components.items():
+            if (
+                component.parameters.get("minimum_mass_flow_kg_per_s")
+                is not None
+            ) and not (
+                self.solar_routing == "direct_buffer_ptes"
+                and name == "load_pump"
+                and self.components.get("consumers") is not None
+                and self.components["consumers"].model
+                == "aggregate_heat_substation"
+            ):
+                raise ValueError(
+                    "Pump operating limits require routed substation load_pump"
+                )
             if component.medium not in self.media:
                 raise ValueError(
                     f"Component {name!r}: unknown medium {component.medium!r}"

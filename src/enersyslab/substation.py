@@ -58,6 +58,29 @@ class AggregateSubstation:
             returned -= delivered / (mass_flow_kg_per_s * cp)
         return returned, delivered, demand_w - delivered, capacity
 
+    def operating_flow(self, supply_temperature_k, cp, demand_w, low, high):
+        """Smallest admissible primary flow meeting duty at the setpoint.
+
+        Saturate at maximum if exchanger capacity is insufficient. Off means
+        zero flow, independent of the positive active-operation minimum.
+        """
+        if demand_w <= 0:
+            return 0.0
+        lift = max(
+            0.0, supply_temperature_k - self.secondary_return_temperature_k
+        )
+        if self.conductance(high, cp) * lift < demand_w:
+            return high
+        if self.conductance(low, cp) * lift >= demand_w:
+            return low
+        for _ in range(60):
+            middle = (low + high) / 2
+            if self.conductance(middle, cp) * lift >= demand_w:
+                high = middle
+            else:
+                low = middle
+        return high
+
 
 def substation(component):
     """Build the pure model from validated canonical component parameters."""

@@ -802,7 +802,7 @@ def route_substation_network(
 ):
     """Close station enthalpy and the reduced supply network algebraically.
 
-    The load pump prescribes primary circulation while demand is positive.
+    The load pump selects bounded primary circulation at the supply setpoint.
     Stores and direct solar precede the temperature/rating-limited boiler.
     A scalar return-temperature solve couples finite exchanger duty to actual
     available heat. This is a stationary balance, not a time integrator.
@@ -816,14 +816,26 @@ def route_substation_network(
         if demand > 0
         else 0.0
     )
+    pump = plant.components["load_pump"].parameters
+    if pump.get("minimum_mass_flow_kg_per_s") is not None:
+        flow = station.operating_flow(
+            supply,
+            cp,
+            demand,
+            pump["minimum_mass_flow_kg_per_s"],
+            pump["maximum_mass_flow_kg_per_s"],
+        )
     primary = flow * cp
     secondary = station.secondary_return_temperature_k
     target_return, target, _, _ = station.evaluate(supply, flow, cp, demand)
     owner = next(
         c for c in controls.controllers.values() if c.actuator == "boiler"
     )
+    request = None
+    available_pellet = None
 
     def evaluate(returned, ptes_discharge_limit=float("inf")):
+        nonlocal request, available_pellet
         rates, streams, left = route_heat(
             plant,
             controls.routing,
@@ -845,29 +857,27 @@ def route_substation_network(
             **options,
         )
         upstream = target - left
-        pellet = (
-            min(
-                left,
-                plant.components["boiler"].parameters["nominal_heat_power_w"],
-                max(
-                    0.0,
-                    primary * (owner.maximum_temperature_k - returned)
-                    - upstream,
-                ),
+        if request is None:
+            # First evaluation is the station operating point at setpoint.
+            # Hold its request through the actual-power return solve, so a
+            # cold boiler's lower supply cannot cancel its own startup.
+            request = max(
+                0.0,
+                primary * (min(supply, owner.maximum_temperature_k) - returned)
+                - upstream,
             )
-            if owner.enabled
-            else 0.0
-        )
-        if pellet_supply is not None:
-            request = min(
-                left,
-                max(
-                    0.0,
-                    primary * (owner.maximum_temperature_k - returned)
-                    - upstream,
-                ),
-            )
-            pellet = pellet_supply(request)
+            if pellet_supply is not None:
+                available_pellet = pellet_supply(request)
+            elif owner.enabled:
+                available_pellet = min(
+                    request,
+                    plant.components["boiler"].parameters[
+                        "nominal_heat_power_w"
+                    ],
+                )
+            else:
+                available_pellet = 0.0
+        pellet = available_pellet
         delivered = upstream + pellet
         actual = returned + delivered / primary if primary else supply
         result = station.evaluate(actual, flow, cp, demand)
@@ -883,6 +893,12 @@ def route_substation_network(
             network_demand_power_w=demand,
             network_unmet_power_w=max(0.0, demand - delivered),
             network_capacity_power_w=result[3],
+            network_supply_setpoint_temperature_k=supply,
+            network_boiler_request_power_w=request,
+            network_boiler_heat_power_w=pellet,
+            network_supply_deficit_temperature_k=(
+                max(0.0, supply - actual) if flow else 0.0
+            ),
         )
         return result[1] - delivered, rates, streams
 

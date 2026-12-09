@@ -1323,35 +1323,62 @@ Constant cp, stationary counterflow, fixed secondary boundaries, no pressure
 solution, exchanger losses or secondary building dynamics are assumed.
 
 Both weather runtimes support the model. In `direct_buffer_ptes`, the load
-pump's prescribed flow circulates while demand is positive (zero at zero
-demand). Solar direct heat and serial buffer/PTES preheating precede the
-rating/temperature-limited network boiler. A bounded stationary return solve
-closes actual available supply heat against exchanger extraction to 1e-6 W.
-It recalculates both the storage temperature lift and PTES inlet stream from
-that return. Buffer extraction also obeys its accepted-interval inventory cap.
-If the return bracket collapses across the PTES minimum-discharge-lift switch,
-the ideal discharge valve modulates flow at that minimum lift. A bounded power
-solve between bypass and full admissible flow closes the same 1e-6 W balance,
-recomputing boiler supply and all streams for every trial. This preserves the
-configured temperature margin without forcing a discontinuous full-flow duty
-or accepting an unbalanced temperature iterate. Other convergence failures
-remain errors and report the return and power-residual brackets.
-The setpoint limits requested network heat; insufficient source heat yields a
-lower actual supply and visible unmet heat. This adds an algebraic physical
-balance, with PathSim retaining all integration and scheduling ownership.
+pump circulates only while demand is positive. Optional paired plant parameters
+`minimum_mass_flow_kg_per_s` and `maximum_mass_flow_kg_per_s` on `load_pump`
+select variable operation; require `0 < minimum <= maximum <= mass_flow_kg_per_s`
+(the existing design/storage-branch limit). These limits are rejected on other
+pumps or assemblies. Without them the existing fixed active circulation remains.
+For variable operation, a bounded monotone solve of the station's epsilon-NTU
+capacity selects the smallest flow transferring requested duty at the supply
+setpoint. It clamps to minimum at low demand and maximum when duty exceeds
+station capacity at that setpoint. Zero demand stops the pump. Solar70 uses a
+provisional 0.5–8 kg/s active range; no hydraulic pump curve or electrical pump
+consumption is modeled. Flow selection assumes ideal stationary modulation,
+without ramp limits or a flow hysteresis.
+
+The initial operating point is the station evaluated at that flow and supply
+setpoint. Its primary return follows the exchanger duty, not the demand CSV's
+reference return. Direct solar and serial buffer/PTES exchangers preheat this
+return first, subject to their existing flow, temperature-margin and accepted-
+interval inventory limits. The boiler request is the remaining enthalpy lift
+`max(0, m_dot*cp*(min(T_setpoint,T_boiler_ceiling)-T_return)-Q_preheat)`.
+The cascade evaluates that request from committed states and returns actual
+interval-mean water heat. The request and boiler candidate are held while a
+bounded stationary return solve closes the station duty against available
+source heat to 1e-6 W. Starting, disabled, minimum-load-limited or rating-limited
+boilers can therefore leave supply below setpoint without canceling a required
+start. Full available boiler heat at the initial point reaches the setpoint;
+insufficient station capacity can still leave unmet duty at that temperature.
+
+The actual-power solve recomputes preheat and PTES inlet/flow at each return
+trial. If the return bracket collapses across the PTES minimum-discharge-lift
+switch, the ideal discharge valve modulates flow at that minimum lift. A
+bounded power solve between bypass and full admissible flow closes the same
+1e-6 W balance while retaining the held boiler request and actual output.
+Other convergence failures remain errors and report return and power-residual
+brackets. This is an algebraic physical balance; PathSim retains integration
+and scheduling ownership. No source or boiler state commits in this solve.
 The single-storage house assembly retains its existing flow controller and
 mixing/bypass ports, replacing the load's extraction law and fallback balance.
 
 Routed `consumers.csv` exports actual `supply_temperature_k`,
 `return_temperature_k`, `mass_flow_kg_per_s`, `delivered_power_w`,
-`demand_power_w`, `unmet_power_w` and `capacity_power_w`. These held accepted
-interval observations are also `network_*` storage channels; the initial row
+`demand_power_w`, `unmet_power_w` and `capacity_power_w`, plus
+`supply_setpoint_temperature_k`, `boiler_request_power_w`, `boiler_heat_power_w`
+and `supply_deficit_temperature_k` (nonnegative, zero without flow). These
+held accepted interval observations are also `network_*` storage channels; the initial row
 is a zero-duty placeholder. Manifest metadata declares K, kg/s and W and
 `interval_end` timing. Delivered/unmet energy remains in existing cumulative
 routing channels. Export independently checks the exchanger law, primary
 enthalpy and demand split to 1e-5 W, alongside storage/interface/network/system
 energy gates. Candidate observations and energies commit only on acceptance;
 rejected attempts and fresh-run reset preserve the established lifecycle.
+`routing_summary.json` additionally reports `unmet_heat_kwh` and
+`supply_below_setpoint_time_s` separately. The latter sums actual accepted
+interval durations with active flow and supply deficit greater than 1e-6 K
+(to exclude roundoff); no-flow placeholders contribute no time. Existing energy
+summary fields keep MWh. An export gate also checks active pump bounds and
+zero flow without demand.
 See `tests/test_substation.py` for full coverage, low supply, standstill,
 YAML selection, integrated PTES response, reset and rollback checks.
 
@@ -1372,8 +1399,9 @@ storage. `pellet_cascade` owns the lead actuator and named follower. Its
 configuration owns enable, maximum water temperature, restart hysteresis above
 minimum power, follower on hysteresis above lead rating, and follower off
 hysteresis below lead rating. These thresholds use kW in schema 0.2 and W in
-canonical configuration. Demand is the residual after actual direct solar and
-both storage contributions, including the optional substation enthalpy solve.
+canonical configuration. In the substation assembly, cascade demand is the
+held setpoint enthalpy lift after direct solar and both storage preheaters, as
+described above. Other routed consumers retain their residual-duty request.
 The follower's minimum stable output can reduce the lead's allocation; both
 remain within their ratings. During follower startup, the lead allocation uses
 the follower's actual interval-mean water heat, including intervals crossing
