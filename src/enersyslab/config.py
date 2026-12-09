@@ -49,6 +49,10 @@ INPUT_UNITS = {
         1.0,
         273.15,
     ),
+    "minimum_heat_power_kw": ("minimum_heat_power_w", 1000.0, 0.0),
+    "restart_hysteresis_kw": ("restart_hysteresis_w", 1000.0, 0.0),
+    "stage_on_hysteresis_kw": ("stage_on_hysteresis_w", 1000.0, 0.0),
+    "stage_off_hysteresis_kw": ("stage_off_hysteresis_w", 1000.0, 0.0),
     "nominal_heat_power_kw": ("nominal_heat_power_w", 1000.0, 0.0),
     "base_demand_kw": ("base_demand_w", 1000.0, 0.0),
     "heat_power_kw": ("heat_power_w", 1000.0, 0.0),
@@ -326,6 +330,31 @@ class BoilerParameters(SourceParameters):
     efficiency: Annotated[float, Field(gt=0, le=1)]
 
 
+class DynamicBoilerParameters(SourceParameters):
+    minimum_heat_power_w: Positive
+    start_duration_s: Positive
+    start_energy_j: NonNegative
+    minimum_load_efficiency: Annotated[float, Field(gt=0, le=1)]
+    nominal_efficiency: Annotated[float, Field(gt=0, le=1)]
+
+    @model_validator(mode="after")
+    def load_range(self) -> Self:
+        if self.minimum_heat_power_w >= self.nominal_heat_power_w:
+            raise ValueError("Minimum boiler power must be below nominal")
+        return self
+
+
+class PelletCascadeController(Contract):
+    model: Literal["pellet_cascade"]
+    actuator: Identifier
+    follower: Identifier
+    maximum_temperature_k: Positive
+    enabled: bool = True
+    restart_hysteresis_w: NonNegative = 5000.0
+    stage_on_hysteresis_w: NonNegative = 10000.0
+    stage_off_hysteresis_w: NonNegative = 20000.0
+
+
 class DemandParameters(Contract):
     heat_loss_w_per_k: Positive
     indoor_temperature_k: Positive
@@ -429,6 +458,7 @@ class Controls(VersionedContract):
         Annotated[
             LocalController
             | BoilerSupplyController
+            | PelletCascadeController
             | SolarPumpController
             | HouseSupplyController,
             Field(discriminator="model"),
@@ -441,6 +471,13 @@ class Controls(VersionedContract):
 
             validate_routing(plant, self)
             return
+        if any(
+            c.model == "pellet_boiler_dynamic"
+            for c in plant.components.values()
+        ):
+            raise ValueError(
+                "Dynamic pellet boilers require direct_buffer_ptes routing"
+            )
         if self.routing is not None:
             raise ValueError("Routing controls require a routing plant")
         owners = set()
@@ -665,6 +702,7 @@ for model, kind, parameters in (
     ("simple_collector", "solar_thermal", SolarParameters),
     ("quadratic_collector", "solar_thermal", QuadraticSolarParameters),
     ("biomass_boiler_simple", "heat_generator", BoilerParameters),
+    ("pellet_boiler_dynamic", "heat_generator", DynamicBoilerParameters),
     ("synthetic_heating_demand", "thermal_load", DemandParameters),
 ):
     register_model(
@@ -813,6 +851,7 @@ class Scenario(VersionedContract):
                 "simple_collector",
                 "quadratic_collector",
                 "biomass_boiler_simple",
+                "pellet_boiler_dynamic",
                 "synthetic_heating_demand",
             )
             for c in plant.components.values()

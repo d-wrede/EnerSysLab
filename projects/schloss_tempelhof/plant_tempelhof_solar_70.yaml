@@ -52,12 +52,28 @@ components:
       # a cold PTES so the downstream boiler cannot charge it in house mode.
   boiler:
     kind: heat_generator
-    model: biomass_boiler_simple
+    model: pellet_boiler_dynamic
     medium: water
     parameters:
-      # Water-side rating of the ideal modulating reheater (no minimum/lag).
-      nominal_heat_power_kw: 500.0
-      efficiency: 0.85
+      # PROVISIONAL operating assumptions; no manufacturer calibration.
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 600.0
+      start_energy_j: 18000000.0  # 5 kWh fuel lost per complete start.
+      minimum_load_efficiency: 0.80
+      nominal_efficiency: 0.88
+  boiler_2:
+    kind: heat_generator
+    model: pellet_boiler_dynamic
+    medium: water
+    parameters:
+      # PROVISIONAL operating assumptions; no manufacturer calibration.
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 600.0
+      start_energy_j: 18000000.0  # 5 kWh fuel lost per complete start.
+      minimum_load_efficiency: 0.80
+      nominal_efficiency: 0.88
   consumers:
     kind: thermal_load
     model: synthetic_heating_demand
@@ -146,6 +162,8 @@ connections:
 - from: load_pump.outlet
   to: boiler.inlet
 - from: boiler.outlet
+  to: boiler_2.inlet
+- from: boiler_2.outlet
   to: consumers.inlet
 - from: consumers.outlet
   to: ptes.discharge_in

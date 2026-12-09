@@ -17,7 +17,12 @@ controllers:
     maximum_temperature_deg_c: 90.0
     proportional_band_k: 2.0
   pellet:
-    model: boiler_supply
+    model: pellet_cascade
     actuator: boiler
+    follower: boiler_2
+    # PROVISIONAL load hysteresis, independently configurable.
+    restart_hysteresis_kw: 5.0
+    stage_on_hysteresis_kw: 10.0
+    stage_off_hysteresis_kw: 20.0
     enabled: true
     maximum_temperature_deg_c: 80.0

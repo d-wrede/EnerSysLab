@@ -66,7 +66,7 @@ PIPE_QUANTITIES = (
 )
 
 
-def routing_loops(plant):
+def _routing_loops(plant):
     if "collectors" in plant.components:
         return (
             (
@@ -106,6 +106,24 @@ def routing_loops(plant):
         ),
         *LOOPS[1:],
     )
+
+
+def routing_loops(plant):
+    loops = _routing_loops(plant)
+    if plant.components["boiler"].model == "pellet_boiler_dynamic":
+        loops = tuple(
+            tuple(
+                port
+                for item in loop
+                for port in (
+                    (item, "boiler_2.inlet", "boiler_2.outlet")
+                    if item == "boiler.outlet"
+                    else (item,)
+                )
+            )
+            for loop in loops
+        )
+    return loops
 
 
 def piped_operating_point(
@@ -345,6 +363,11 @@ def validate_routing(plant, controls):
     if controls.routing is None:
         raise ValueError("Solar routing requires routing controls")
     roles = dict(ROLES)
+    dynamic = plant.components["boiler"].model == "pellet_boiler_dynamic"
+    if dynamic:
+        roles.update(
+            boiler="pellet_boiler_dynamic", boiler_2="pellet_boiler_dynamic"
+        )
     combined = "collectors" in plant.components
     if combined:
         roles.pop("existing_collectors")
@@ -389,6 +412,11 @@ def validate_routing(plant, controls):
             "boiler": "boiler_supply",
         }
     )
+    if dynamic:
+        expected_owners["boiler"] = "pellet_cascade"
+        owner = owners.get("boiler")
+        if owner is None or getattr(owner, "follower", None) != "boiler_2":
+            raise ValueError("Pellet cascade requires boiler_2 as follower")
     if (
         len(owners) != len(controls.controllers)
         or {k: c.model for k, c in owners.items()} != expected_owners

@@ -1,0 +1,13 @@
+{
+  "method": "NOAA-midpoint/isotropic-v1; fixed MEZ; cos floor 0.1",
+  "geometry": {
+    "latitude_deg": 49.0,
+    "longitude_deg": 10.0,
+    "tilt_deg": 0.0,
+    "azimuth_deg": 180.0,
+    "albedo": 0.2
+  },
+  "weather_sha256": "b3415177ab60cbbc5cc5332c581a43a269fea33dc2e53de1fe8ceca858e01e4c",
+  "solar_sha256": "570b55f831ea9ee92777f15a4bc0e4dd76d344f9fa7f8ed10e18bd0481b09509",
+  "radiation_policy": "hourly interval mean held constant"
+}

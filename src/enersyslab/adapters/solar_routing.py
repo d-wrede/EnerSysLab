@@ -1,13 +1,21 @@
 """Transactional two-store assembly using the existing TES-1D adapter."""
 
+from dataclasses import asdict
+
 import numpy as np
 
 from enersyslab.adapters.tes_1d_coupled import (
     CircuitCouplingError,
     TwoCircuitStorage,
 )
+from enersyslab.controllers import pellet_cascade_command
 from enersyslab.models import MixedWaterTank
-from enersyslab.solar_routing import PIPE_NAMES, PIPE_QUANTITIES, route_heat
+from enersyslab.pellet import BoilerState, boiler_interval
+from enersyslab.solar_routing import (
+    PIPE_NAMES,
+    PIPE_QUANTITIES,
+    route_heat,
+)
 
 RATES = (
     "existing_direct",
@@ -50,6 +58,16 @@ class RoutedStorage(TwoCircuitStorage):
 
     def __init__(self, plant, scenario, controls, forcing):
         self.plant, self.scenario, self.controls = plant, scenario, controls
+        self.boiler_names = (
+            ("boiler", "boiler_2")
+            if plant.components["boiler"].model == "pellet_boiler_dynamic"
+            else ()
+        )
+        self.boiler_channels = tuple(
+            f"{name}_{quantity}"
+            for name in self.boiler_names
+            for quantity in (*asdict(BoilerState()), "heat_power_w")
+        )
         self.pipe_names = [n for n in PIPE_NAMES if n in plant.components]
         self.rate_names = RATES + tuple(f"{n}_loss" for n in self.pipe_names)
         if self.pipe_names:
@@ -57,6 +75,7 @@ class RoutedStorage(TwoCircuitStorage):
         self.observation_names = OBSERVATIONS + tuple(
             f"{n}_{q}" for n in self.pipe_names for q in PIPE_QUANTITIES
         )
+        self.observation_names += self.boiler_channels
         self.forcing = forcing
         self.buffer_model = MixedWaterTank(
             **plant.components["buffer"].parameters,
@@ -95,9 +114,11 @@ class RoutedStorage(TwoCircuitStorage):
         ]
         self.routing_energies = np.zeros(len(self.rate_names))
         self.pending_routing = None
+        self.pending_boilers = None
         self.ptes_charge_blocked = False
         self.ptes_charge_attempted = False
         self.running = {}
+        self.boiler_states = tuple(BoilerState() for _ in self.boiler_names)
         self.observations = np.zeros(len(self.observation_names))
         for name in self.pipe_names:
             for quantity in ("inlet_temperature_k", "outlet_temperature_k"):
@@ -109,6 +130,7 @@ class RoutedStorage(TwoCircuitStorage):
         return dict(
             super().snapshot(),
             running=dict(self.running),
+            boilers=[asdict(state) for state in self.boiler_states],
             solar_observations=self.observations.tolist(),
         )
 
@@ -116,6 +138,7 @@ class RoutedStorage(TwoCircuitStorage):
         super().buffer(dt)
         self.interval_dt = dt
         self.pending_routing = None
+        self.pending_boilers = None
         self.ptes_charge_blocked = False
 
     def step(self, t, dt):
@@ -155,7 +178,10 @@ class RoutedStorage(TwoCircuitStorage):
             * max(0, c.maximum_temperature_k - self.buffer_temperature)
             / dt,
             buffer_discharge_limit=capacity
-            * max(0, self.buffer_temperature - returned - c.discharge_margin_k)
+            * max(
+                0,
+                self.buffer_temperature - returned - c.discharge_margin_k,
+            )
             / dt,
             running=self.running,
             ptes_charge_enabled=not self.ptes_charge_blocked,
@@ -179,11 +205,26 @@ class RoutedStorage(TwoCircuitStorage):
             if (owner.enabled and owner.maximum_temperature_k >= supply)
             else 0.0
         )
+        if self.boiler_names:
+            pellet = self.pellet_supply(
+                remaining if owner.maximum_temperature_k >= supply else 0.0
+            )
         rates.update(
             pellet=pellet,
             delivered=demand - remaining + pellet,
             unmet=remaining - pellet,
         )
+        if self.boiler_names:
+            for name, state, power in zip(
+                self.boiler_names,
+                self.pending_boilers[0],
+                self.pending_boilers[1],
+                strict=True,
+            ):
+                rates.update(
+                    {f"{name}_{q}": v for q, v in asdict(state).items()}
+                )
+                rates[f"{name}_heat_power_w"] = power
         net = rates["existing_charge"] - rates["buffer_discharge"]
         tank = self.buffer_model
         surrounding = self.scenario.inputs["buffer"]["ambient_temperature_k"]
@@ -206,6 +247,28 @@ class RoutedStorage(TwoCircuitStorage):
             streams,
             poa,
         )
+
+    def pellet_supply(self, request):
+        owner = next(
+            c
+            for c in self.controls.controllers.values()
+            if c.actuator == "boiler"
+        )
+        parameters = [
+            self.plant.components[n].parameters for n in self.boiler_names
+        ]
+        commands = pellet_cascade_command(
+            parameters, self.boiler_states, request, owner
+        )
+        candidates = [
+            boiler_interval(p, state, command, self.interval_dt)
+            for p, state, command in zip(
+                parameters, self.boiler_states, commands, strict=True
+            )
+        ]
+        states, powers = zip(*candidates, strict=True)
+        self.pending_boilers = states, powers
+        return sum(powers)
 
     def routing_values(self):
         final, rates = self.pending_routing
@@ -239,6 +302,8 @@ class RoutedStorage(TwoCircuitStorage):
 
     def sample(self, t, dt):
         if self.candidate is not None:
+            if self.boiler_names:
+                self.boiler_states = self.pending_boilers[0]
             self.buffer_temperature, self.routing_energies = (
                 self.routing_values()
             )
@@ -257,4 +322,5 @@ class RoutedStorage(TwoCircuitStorage):
     def revert(self):
         super().revert()
         self.pending_routing = None
+        self.pending_boilers = None
         self.ptes_charge_blocked = False

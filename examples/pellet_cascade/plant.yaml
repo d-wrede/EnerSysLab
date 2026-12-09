@@ -1,0 +1,148 @@
+schema_version: '0.2'
+media:
+  water:
+    density_kg_per_m3: 1000.0
+    specific_heat_j_per_kg_k: 4180.0
+components:
+  ptes:
+    kind: thermal_storage
+    model: stratified_water_1d
+    medium: water
+    parameters:
+      geometry: cylinder
+      volume_m3: 10.0
+      height_m: 2.0
+      layers: 10
+      charge_in_height_m: 2.0
+      charge_out_height_m: 0.0
+      discharge_in_height_m: 0.0
+      discharge_out_height_m: 2.0
+      loss_model: constant_ambient
+      ua_w_per_k: 0.0
+      effective_conductivity_w_per_m_k: 0.6
+      advection_scheme: upwind
+  solar_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 15.0
+  load_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 8.0
+      mixing_bypass: true
+  boiler:
+    kind: heat_generator
+    model: pellet_boiler_dynamic
+    medium: water
+    parameters:
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 600.0
+      start_energy_j: 18000000.0
+      minimum_load_efficiency: 0.8
+      nominal_efficiency: 0.88
+  boiler_2:
+    kind: heat_generator
+    model: pellet_boiler_dynamic
+    medium: water
+    parameters:
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 600.0
+      start_energy_j: 18000000.0
+      minimum_load_efficiency: 0.8
+      nominal_efficiency: 0.88
+  consumers:
+    kind: thermal_load
+    model: synthetic_heating_demand
+    medium: water
+    parameters:
+      heat_loss_w_per_k: 20000.0
+      indoor_temperature_deg_c: 20.0
+      heating_limit_deg_c: 15.0
+      base_demand_kw: 30.0
+      return_temperature_deg_c: 45.0
+      design_outdoor_temperature_deg_c: -12.0
+      design_supply_temperature_deg_c: 60.0
+      minimum_supply_temperature_deg_c: 60.0
+  collectors:
+    kind: solar_thermal
+    model: quadratic_collector
+    medium: water
+    parameters:
+      reference_area_m2: 2718.0
+      reference_area_basis: aperture
+      eta_0: 0.78
+      a1_w_per_m2_k: 3.5
+      a2_w_per_m2_k2: 0.015
+      iam_b0: null
+  existing_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 1.0927152317880795
+  buffer_load_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 8.0
+      mixing_bypass: false
+  buffer:
+    kind: thermal_storage
+    model: mixed_water_tank
+    medium: water
+    parameters:
+      volume_m3: 15.0
+      ua_w_per_k: 15.0
+  solar_supply_pipe:
+    kind: thermal_pipe
+    model: stationary_thermal_pipe
+    medium: water
+    parameters:
+      length_m: 400.0
+      linear_loss_w_per_m_k: 0.3
+      ambient_temperature_deg_c: 10.0
+  solar_return_pipe:
+    kind: thermal_pipe
+    model: stationary_thermal_pipe
+    medium: water
+    parameters:
+      length_m: 400.0
+      linear_loss_w_per_m_k: 0.3
+      ambient_temperature_deg_c: 10.0
+connections:
+- from: ptes.charge_out
+  to: solar_pump.inlet
+- from: solar_pump.outlet
+  to: solar_return_pipe.inlet
+- from: solar_return_pipe.outlet
+  to: collectors.inlet
+- from: collectors.outlet
+  to: solar_supply_pipe.inlet
+- from: solar_supply_pipe.outlet
+  to: ptes.charge_in
+- from: buffer.charge_out
+  to: existing_pump.inlet
+- from: existing_pump.outlet
+  to: buffer.charge_in
+- from: ptes.discharge_out
+  to: load_pump.inlet
+- from: load_pump.outlet
+  to: boiler.inlet
+- from: boiler.outlet
+  to: boiler_2.inlet
+- from: boiler_2.outlet
+  to: consumers.inlet
+- from: consumers.outlet
+  to: ptes.discharge_in
+- from: buffer.discharge_out
+  to: buffer_load_pump.inlet
+- from: buffer_load_pump.outlet
+  to: buffer.discharge_in
+solar_routing: direct_buffer_ptes

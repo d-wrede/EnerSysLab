@@ -1,0 +1,220 @@
+"""Dynamic pellet acceptance: startup, staging, low load, fuel and rollback."""
+
+import csv
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from enersyslab.config import Controls, Plant, load_configuration, read_yaml
+from enersyslab.controllers import pellet_cascade_command
+from enersyslab.pellet import BoilerState, boiler_interval
+from enersyslab.simulation import build_simulation
+from enersyslab.solar import Geometry, prepare_solar
+from enersyslab.weather import WeatherHour
+from tests.test_demand_profile import write_demand
+
+PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+
+
+def configuration():
+    plant = Plant.model_validate(
+        read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    )
+    controls = Controls.model_validate(
+        read_yaml(PROJECT / "controls_tempelhof_solar_70.yaml")
+    )
+    return [
+        plant.components[n].parameters for n in ("boiler", "boiler_2")
+    ], controls.controllers["pellet"]
+
+
+def test_start_split_abort_and_efficiency():
+    parameters, _ = configuration()
+    p = parameters[0]
+    initial = BoilerState()
+    starting, heat = boiler_interval(p, initial, 150000, 300)
+    assert initial == BoilerState()
+    assert starting.mode == 1 and starting.starts == 1 and heat == 0
+    assert starting.fuel_energy_j == starting.start_loss_energy_j == 9e6
+    aborted, _ = boiler_interval(p, starting, 0, 100)
+    restarted, _ = boiler_interval(p, aborted, 150000, 100)
+    assert restarted.starts == 2
+    whole, _ = boiler_interval(p, initial, 150000, 1000)
+    split, _ = boiler_interval(p, starting, 150000, 700)
+    assert asdict(whole) == pytest.approx(asdict(split))
+    assert whole.running_time_s == 400
+    for power, eta in ((75000, 0.80), (250000, 0.88)):
+        state, heat = boiler_interval(p, BoilerState(mode=2), power, 10)
+        assert heat == power
+        assert state.fuel_energy_j == pytest.approx(power * 10 / eta)
+
+
+def test_cascade_hysteresis():
+    parameters, control = configuration()
+    off, running = BoilerState(), BoilerState(mode=2)
+    assert pellet_cascade_command(parameters, (off, off), 79000, control) == (
+        0,
+        0,
+    )
+    assert pellet_cascade_command(
+        parameters, (running, off), 79000, control
+    ) == (79000, 0)
+    assert pellet_cascade_command(
+        parameters, (running, off), 259000, control
+    ) == (250000, 0)
+    assert pellet_cascade_command(
+        parameters, (running, off), 260000, control
+    ) == (185000, 75000)
+    assert pellet_cascade_command(
+        parameters, (running, running), 240000, control
+    ) == (165000, 75000)
+    assert pellet_cascade_command(
+        parameters, (running, running), 230000, control
+    ) == (230000, 0)
+    assert pellet_cascade_command(
+        parameters, (running, running), 20000, control
+    ) == (0, 0)
+    assert pellet_cascade_command(
+        parameters, (running, running), 1000000, control
+    ) == (250000, 250000)
+    control.enabled = False
+    assert pellet_cascade_command(
+        parameters, (running, running), 400000, control
+    ) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"minimum_heat_power_w": 250000.0},
+        {"start_duration_s": 0.0},
+        {"start_energy_j": -1.0},
+        {"minimum_load_efficiency": 1.01},
+        {"nominal_efficiency": float("nan")},
+    ],
+)
+def test_invalid_boiler_parameters(overrides):
+    from enersyslab.config import DynamicBoilerParameters
+
+    parameters, _ = configuration()
+    with pytest.raises(ValueError):
+        DynamicBoilerParameters.model_validate(
+            dict(parameters[0], **overrides)
+        )
+
+
+def write_case(directory, max_dt=75.0):
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "weather.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(WeatherHour.__dataclass_fields__)
+        for i in range(6):
+            writer.writerow(
+                [i * 3600, (i + 1) * 3600, i * 3600 + 1800, 273.15, 0.0, 0.0]
+            )
+    prepare_solar(
+        directory / "weather.csv",
+        directory / "solar.csv",
+        Geometry(
+            latitude_deg=49.0,
+            longitude_deg=10.0,
+            tilt_deg=0.0,
+            azimuth_deg=180.0,
+            albedo=0.2,
+        ),
+    )
+    write_demand(
+        directory / "demand.csv",
+        [
+            [i * 3600, power, 333.15, 318.15]
+            for i, power in enumerate(
+                (150000, 400000, 240000, 20000, 150000, 0)
+            )
+        ],
+    )
+    source = read_yaml(PROJECT / "scenarios/tempelhof_solar_70.yaml")
+    source.update(
+        plant=str(PROJECT / "plant_tempelhof_solar_70.yaml"),
+        controls=str(PROJECT / "controls_tempelhof_solar_70.yaml"),
+        duration_s=21600.0,
+        weather={"weather_csv": "weather.csv", "solar_csv": "solar.csv"},
+        demand_csv="demand.csv",
+        initial_state={
+            "ptes": {
+                "temperatures_deg_c": [20.0] * 10,
+                "ground_temperature_deg_c": 10.0,
+            },
+            "buffer": {"temperature_deg_c": 20.0},
+        },
+        solver={"initial_dt_s": max_dt, "max_dt_s": max_dt},
+    )
+    path = directory / "scenario.yaml"
+    path.write_text(yaml.safe_dump(source))
+    return path
+
+
+def test_yaml_acceptance_and_rejected_trials(tmp_path, monkeypatch):
+    pytest.importorskip("thermal_energy_storage_model")
+    from enersyslab.adapters.tes_1d import ProbeSimulation
+
+    plant, scenario = load_configuration(write_case(tmp_path, 5000.0))
+    monkeypatch.chdir(tmp_path)
+    runtime = build_simulation(plant, scenario)
+    old = runtime.simulation
+    runtime.simulation = ProbeSimulation(
+        runtime.storage,
+        old.blocks,
+        old.connections,
+        events=old.events,
+        Solver=type(old.engine),
+        log=False,
+        dt=5000,
+        dt_max=5000,
+    )
+    balances = runtime.run().export(tmp_path / "run")
+    assert all(v["within_tolerance"] for v in balances.values())
+    rejected = [a for a in runtime.simulation.attempts if not a["accepted"]]
+    assert rejected and all(a["before"] == a["after"] for a in rejected)
+    _, first = runtime.scope.read()
+    summary = json.loads((tmp_path / "run/routing_summary.json").read_text())
+    assert summary["boilers"]["boiler"]["starts"] == 2
+    assert summary["boilers"]["boiler_2"]["starts"] == 1
+    assert summary["boilers"]["boiler"]["useful_energy_j"] > 0
+    assert summary["boilers"]["boiler_2"]["useful_energy_j"] > 0
+    runtime.run()
+    np.testing.assert_array_equal(runtime.scope.read()[1], first)
+
+
+def test_resolved_start_states_and_small_load(tmp_path, monkeypatch):
+    pytest.importorskip("thermal_energy_storage_model")
+    plant, scenario = load_configuration(write_case(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    runtime = build_simulation(plant, scenario).run()
+    times, data = runtime.scope.read()
+
+    def values(name):
+        return data[runtime.storage.channels.index(name)]
+
+    lead, follower = values("boiler_mode"), values("boiler_2_mode")
+    assert 1 in lead and 2 in lead and 1 in follower and 2 in follower
+    assert np.all(lead[(times > 10800) & (times <= 14400)] == 0)
+    assert np.all(follower[(times > 10800) & (times <= 14400)] == 0)
+    assert np.all(follower[(times > 600) & (times <= 3600)] == 0)
+    balances = runtime.export(tmp_path / "run")
+    assert all(v["within_tolerance"] for v in balances.values())
+    summary = json.loads((tmp_path / "run/routing_summary.json").read_text())
+    lead_result = summary["boilers"]["boiler"]
+    follower_result = summary["boilers"]["boiler_2"]
+    assert lead_result["starts"] == 2
+    assert follower_result["starts"] == 1
+    assert lead_result["running_time_s"] == 13200
+    assert follower_result["running_time_s"] == 6600
+    assert lead_result["useful_energy_j"] == pytest.approx(665 * 3.6e6)
+    assert follower_result["useful_energy_j"] == pytest.approx(200 * 3.6e6)
+    assert lead_result["fuel_energy_j"] == pytest.approx(2843676461.23233)
+    assert follower_result["fuel_energy_j"] == pytest.approx(894883561.64384)
+    assert summary["unmet"] == pytest.approx(0.095)

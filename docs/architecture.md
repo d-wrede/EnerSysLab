@@ -1290,3 +1290,66 @@ Solar-70 selects this model on 2718 m² aperture with **provisional, uncalibrate
 eta_0=0.78, a1=3.5 W/(m² K), a2=0.015 W/(m² K²); IAM is assumed 1 until a
 collector-specific coefficient is available. Historical yields must not be
 reused as predictions for the changed curve.
+
+### Dynamic pellet boilers and cascade
+
+`pellet_boiler_dynamic` is a selectable heat-generator model with the same
+water ports as the simple boiler. Each component owns its immutable design:
+nominal/minimum water-side power, positive start duration, fuel start energy,
+and efficiencies at minimum/nominal load (linear interpolation between them).
+Schema 0.2 uses `nominal_heat_power_kw` and `minimum_heat_power_kw`; normalized
+runtime quantities are W, s and J. Efficiencies are dimensionless in (0, 1].
+Minimum power must be strictly below nominal power. The existing simple model
+retains its instantaneous behavior.
+
+The implemented runtime is the `direct_buffer_ptes` assembly with separate
+`boiler` and `boiler_2` components, explicitly connected in series downstream of
+storage. `pellet_cascade` owns the lead actuator and named follower. Its
+configuration owns enable, maximum water temperature, restart hysteresis above
+minimum power, follower on hysteresis above lead rating, and follower off
+hysteresis below lead rating. These thresholds use kW in schema 0.2 and W in
+canonical configuration. Demand is the residual after actual direct solar and
+both storage contributions.
+The follower's minimum stable output can reduce the lead's allocation; both
+remain within their ratings. Fixed lead order is intentional; there is no
+runtime-balancing rotation.
+
+`pellet.BoilerState` is immutable and independent of PathSim. Modes are 0 off,
+1 starting, 2 running. A held positive request initiates a start; its fuel is
+consumed uniformly over the start duration and entirely counted as start loss.
+Startup delivers no water heat. A partial/aborted start consumes only its elapsed
+fraction; restarting increments starts and requires the complete start duration
+again. The pure interval candidate splits startup completion exactly, even when
+an accepted interval crosses it. Running time excludes startup. Running fuel
+is useful water heat divided by efficiency; combustion loss is their difference.
+There is no retained metal/water thermal inventory, standby loss, post-purge,
+minimum on/off timer or electrical parasitic demand in this first model.
+
+The controller stops below minimum stable load and restarts above minimum plus
+restart hysteresis. No surplus is dumped into the network or stored implicitly.
+Low-load demand while off and startup shortages are explicitly unmet heat.
+Continuous service below minimum would require an explicit boiler-buffer
+charging circuit and temperature controller; the current solar buffer has no
+boiler charging path. A varying load can switch the boiler off and on through
+these thresholds; this is not a duty-cycle approximation below minimum power.
+
+`RoutedStorage` computes private boiler candidates during each coupled trial,
+always starting from committed states. Only accepted `sample` commits them;
+rejection discards candidates and counters. Reset starts both boilers cold/off
+with zero counters. Temperature-only restart files retain their existing meaning
+and do not resume boiler startup/counters. Native `boiler.csv` and `boiler_2.csv`
+contain mode, remaining startup time, starts, running seconds, useful/fuel/start-
+loss/combustion-loss cumulative J and interval-mean water power. The manifest
+identifies modes and channels; `routing_summary.json.boilers` reports each unit.
+Each fuel balance checks `fuel = useful + start_loss + combustion_loss` using
+1e-3 J + 1e-8 times fuel energy; an additional check equates summed boiler useful
+heat to the independently accumulated network pellet heat. `fuel_system` also
+closes the whole-system balance directly against fuel and both boiler losses.
+Existing network,
+storage and whole-system water balances remain acceptance gates.
+
+The six-hour [synthetic example](../examples/pellet_cascade/README.md) exercises
+startup, single-unit supply, follower staging, hysteresis, low-load shutdown and
+restart. Tests also force PathSim event rejection and compare committed snapshots
+including boiler states/counters, verify exact startup splitting and aborted
+starts, and check deterministic fresh-run replay.

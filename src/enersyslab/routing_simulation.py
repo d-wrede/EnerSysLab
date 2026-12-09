@@ -240,6 +240,60 @@ class RoutingRuntime:
                     and np.all(np.abs(residual) < 1e-5)
                 ),
             )
+        summary["boilers"] = {}
+        for name in self.storage.boiler_names:
+            quantities = [
+                *self.storage.boiler_states[0].__dataclass_fields__,
+                "heat_power_w",
+            ]
+            values = [data[channels.index(f"{name}_{q}")] for q in quantities]
+            write_trace(
+                directory / f"{name}.csv",
+                times,
+                self.scope.step_sizes,
+                quantities,
+                values,
+            )
+            result = {q: value(f"{name}_{q}") for q in quantities}
+            result["starts"] = int(result["starts"])
+            result["mode"] = int(result["mode"])
+            result.update(energy_unit="J", time_unit="s")
+            residual = (
+                result["fuel_energy_j"]
+                - result["useful_energy_j"]
+                - result["start_loss_energy_j"]
+                - result["combustion_loss_energy_j"]
+            )
+            fuel_tolerance = 1e-3 + 1e-8 * result["fuel_energy_j"]
+            balances[name] = dict(
+                residual_j=residual,
+                tolerance_j=fuel_tolerance,
+                within_tolerance=abs(residual) <= fuel_tolerance,
+            )
+            summary["boilers"][name] = result
+        if self.storage.boiler_names:
+            residual = sum(
+                v["useful_energy_j"] for v in summary["boilers"].values()
+            ) - energy("pellet")
+            balances["pellet_water"] = dict(
+                residual_j=residual,
+                tolerance_j=tolerance,
+                within_tolerance=abs(residual) <= tolerance,
+            )
+            fuel = sum(v["fuel_energy_j"] for v in summary["boilers"].values())
+            boiler_losses = sum(
+                v["start_loss_energy_j"] + v["combustion_loss_energy_j"]
+                for v in summary["boilers"].values()
+            )
+            residual = (
+                checks["system"] + energy("pellet") - fuel + boiler_losses
+            )
+            fuel_tolerance = 1e-3 + 1e-8 * max(fuel, energy("demand"))
+            balances["fuel_system"] = dict(
+                residual_j=residual,
+                tolerance_j=fuel_tolerance,
+                within_tolerance=abs(residual) <= fuel_tolerance,
+            )
         RATES = self.storage.rate_names
         from enersyslab.adapters.solar_routing import OBSERVATIONS
 
@@ -414,6 +468,27 @@ def build_routing_simulation(plant, scenario):
                 q: dict(channel_metadata(q), timing="interval_end")
                 for q in names
             },
+        )
+    for name in storage.boiler_names:
+        names = [
+            *storage.boiler_states[0].__dataclass_fields__,
+            "heat_power_w",
+        ]
+        manifest["results"][name] = dict(
+            file=f"{name}.csv",
+            model=plant.components[name].model,
+            channels={
+                q: dict(
+                    channel_metadata(q),
+                    timing=(
+                        "interval_mean"
+                        if q == "heat_power_w"
+                        else "interval_end"
+                    ),
+                )
+                for q in names
+            },
+            modes={"0": "off", "1": "starting", "2": "running"},
         )
     return RoutingRuntime(
         simulation, scope, storage, scenario, manifest, interval

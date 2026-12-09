@@ -65,3 +65,32 @@ def house_supply_command(
         else 0.0
     )
     return flow, fraction
+
+
+def pellet_cascade_command(parameters, states, demand_w, control):
+    """Lead/follower thermal commands with minimum-load and staging hysteresis.
+
+    No surplus heat is forced into network or stores. Below stable load the
+    running unit stops; a higher configurable threshold permits restart.
+    """
+    lead, follower = parameters
+    first, second = states
+    minimum = lead["minimum_heat_power_w"]
+    threshold = minimum + (
+        control.restart_hysteresis_w if first.mode == 0 else 0
+    )
+    if demand_w < threshold or not control.enabled:
+        return (0.0, 0.0)
+    nominal = lead["nominal_heat_power_w"]
+    staged = (
+        demand_w > nominal - control.stage_off_hysteresis_w
+        if second.mode
+        else demand_w >= nominal + control.stage_on_hysteresis_w
+    )
+    if not staged or demand_w < minimum + follower["minimum_heat_power_w"]:
+        return (min(demand_w, nominal), 0.0)
+    following = min(
+        follower["nominal_heat_power_w"],
+        max(follower["minimum_heat_power_w"], demand_w - nominal),
+    )
+    return (min(nominal, demand_w - following), following)

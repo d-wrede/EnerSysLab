@@ -249,10 +249,19 @@ collector specification. Yield is actual admitted heat after the existing
 uncollected potential heat is not included.
 
 Solar nominal flow is 15 kg/s; house maximum flow is 8 kg/s with the existing
-mixing/bypass controller. The ideal modulating pellet heater supplies up to
-**500 kW water-side**, efficiency 0.85 for fuel reporting. It reheats the house
-circuit and is isolated from charging a colder PTES. No heat pump is present.
-Pump electricity, network losses and boiler standby/transient losses are absent.
+supply assembly. The current YAML selects **two separate 250 kW water-side
+pellet boilers** (`boiler`, `boiler_2`) with `pellet_boiler_dynamic` and a
+`pellet_cascade` controller. Provisional assumptions per unit are 75 kW minimum,
+600 s startup, 18 MJ fuel per complete start, and efficiency interpolated from
+0.80 at minimum to 0.88 at nominal load. Restart hysteresis is 5 kW; follower
+on/off hysteresis is +10/−20 kW relative to the lead rating. These operating
+parameters require manufacturer/site calibration. Boilers reheat only the
+network downstream of solar and storage; they cannot charge either store.
+Startup and below-minimum shortages appear as unmet heat. Pump electricity,
+boiler standby loss and post-purge are absent. No heat pump is present.
+See the [six-hour acceptance and per-boiler balances](../examples/pellet_cascade/README.md).
+Historical annual tables below predate these dynamic-boiler parameters and
+must not be treated as results of the updated configuration.
 
 ## Provisional load and temperature boundaries
 

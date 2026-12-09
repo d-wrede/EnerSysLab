@@ -1,0 +1,7 @@
+interval_start_s,interval_end_s,temperature_time_s,temperature_k,direct_horizontal_w_per_m2,diffuse_horizontal_w_per_m2
+0,3600,1800,273.15,0.0,0.0
+3600,7200,5400,273.15,0.0,0.0
+7200,10800,9000,273.15,0.0,0.0
+10800,14400,12600,273.15,0.0,0.0
+14400,18000,16200,273.15,0.0,0.0
+18000,21600,19800,273.15,0.0,0.0

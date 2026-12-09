@@ -1,0 +1,31 @@
+controls: controls.yaml
+demand_csv: demand.csv
+duration_s: 21600.0
+initial_state:
+  buffer:
+    temperature_deg_c: 20.0
+  ptes:
+    temperatures_deg_c:
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+    - 20.0
+inputs:
+  buffer:
+    ambient_temperature_deg_c: 20.0
+  ptes:
+    ambient_temperature_deg_c: 10.0
+plant: plant.yaml
+schema_version: '0.2'
+solver:
+  initial_dt_s: 75.0
+  max_dt_s: 75.0
+weather:
+  solar_csv: solar.csv
+  weather_csv: weather.csv
