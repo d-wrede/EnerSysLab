@@ -4,9 +4,12 @@ import csv
 import json
 from pathlib import Path
 
+import numpy as np
 import yaml
 
-RESULT_VERSION = "1.0"
+from enersyslab.units import convert_document, convert_values, quantity
+
+RESULT_VERSION = "2.0"
 
 
 def channel_metadata(name):
@@ -102,11 +105,29 @@ def result_metadata(components, channels, *, weather=False):
 def write_trace(path, times, steps, channels, data):
     with Path(path).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["time_s", "dt_s", *channels])
-        writer.writerows(zip(times, steps, *data, strict=True))
+        fields = [quantity(c) for c in channels]
+        writer.writerow(["time_s", "dt_s", *[name for name, _ in fields]])
+        values = [
+            convert_values(column, unit)
+            for column, (_, unit) in zip(data, fields, strict=True)
+        ]
+        writer.writerows(zip(times, steps, *values, strict=True))
+
+
+def write_result_json(path, content):
+    """Write portable quantities, leaving the in-memory SI document intact."""
+    Path(path).write_text(
+        json.dumps(convert_document(content), indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def write_manifest(directory, manifest):
+    """Serialize normalized configuration back to schema 0.2 input units."""
+    manifest = convert_document(manifest)
+    for section in ("plant", "controls", "scenario"):
+        if section in manifest:
+            manifest[section]["schema_version"] = "0.2"
     (Path(directory) / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
@@ -142,3 +163,32 @@ def write_restart_state(directory, states):
         ),
         encoding="utf-8",
     )
+
+
+def read_trace(path):
+    """Read legacy SI or display-unit CSV columns into the SI result API."""
+    with Path(path).open(newline="", encoding="utf-8") as stream:
+        fields = next(csv.reader(stream))
+        data = np.loadtxt(stream, delimiter=",", ndmin=2)
+    return convert_document(dict(zip(fields, data.T, strict=True)), to_si=True)
+
+
+def read_result_json(path):
+    """Read result JSON into SI; preserve legacy version 1.0 documents."""
+    path = Path(path)
+    content = json.loads(path.read_text(encoding="utf-8"))
+    manifest_path = path.parent / "manifest.json"
+    manifest = (
+        content
+        if path.name == "manifest.json"
+        else json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.exists()
+        else {}
+    )
+    if manifest.get("result_version") == "2.0":
+        content = convert_document(content, to_si=True)
+        if path.name == "manifest.json":
+            for section in ("plant", "controls", "scenario"):
+                if section in content:
+                    content[section]["schema_version"] = "0.1"
+    return content

@@ -119,12 +119,12 @@ def report(directory):
     ]
     for name, balance in balances.items():
         system_residual = balance.get(
-            "system_residual_j", balance["residual_j"]
+            "system_residual_kwh", balance["residual_kwh"]
         )
         lines.append(
-            f"{name}: storage residual {balance['residual_j']:.6g} J, "
-            f"system residual {system_residual:.6g} J, "
-            f"existing tolerance {balance['tolerance_j']:.6g} J."
+            f"{name}: storage residual {balance['residual_kwh']:.6g} kWh, "
+            f"system residual {system_residual:.6g} kWh, "
+            f"existing tolerance {balance['tolerance_kwh']:.6g} kWh."
         )
     lines += [
         "",

@@ -1,6 +1,5 @@
 """PathSim scheduling and auditable export for the two-field assembly."""
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +16,9 @@ from enersyslab.results import (
     channel_metadata,
     ground_energy_balance,
     result_metadata,
+    write_manifest,
     write_restart_state,
+    write_result_json,
     write_trace,
 )
 from enersyslab.simulation import AcceptedScope
@@ -415,11 +416,9 @@ class RoutingRuntime:
         for name, content in [
             ("energy_balance", balances),
             ("routing_summary", summary),
-            ("manifest", self.manifest),
         ]:
-            (directory / f"{name}.json").write_text(
-                json.dumps(content, indent=2) + "\n"
-            )
+            write_result_json(directory / f"{name}.json", content)
+        write_manifest(directory, self.manifest)
         return balances
 
 
@@ -511,7 +510,7 @@ def build_routing_simulation(plant, scenario):
         controls=controls.model_dump(),
         hashes={str(p.resolve()): sha256(p) for p in files},
         channels={c: channel_metadata(c) for c in storage.channels},
-        timing="Native accepted endpoints; cumulative SI energies; "
+        timing="Native accepted endpoints; cumulative energies in kWh; "
         "buffer control and weather held at interval start",
     )
     manifest.update(

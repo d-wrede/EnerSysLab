@@ -10,6 +10,7 @@ import numpy as np
 import yaml
 
 from enersyslab.config import read_yaml
+from enersyslab.results import read_trace
 from enersyslab.solar import Geometry, prepare_solar
 from enersyslab.weather import WeatherHour
 
@@ -81,9 +82,9 @@ def run_case(output, demands, ptes_temperature, buffer_temperature):
         cwd=ROOT,
         stdout=subprocess.DEVNULL,
     )
-    trace = np.genfromtxt(
-        output / "run/consumers.csv", delimiter=",", names=True
-    )[1:]
+    trace = {
+        k: v[1:] for k, v in read_trace(output / "run/consumers.csv").items()
+    }
     balances = json.loads((output / "run/energy_balance.json").read_text())
     assert all(v["within_tolerance"] for v in balances.values()), balances
     summary = json.loads((output / "run/routing_summary.json").read_text())
@@ -92,9 +93,10 @@ def run_case(output, demands, ptes_temperature, buffer_temperature):
     assert np.all(trace["mass_flow_kg_per_s"][active] <= 8)
     report = []
     for i, demand in enumerate(demands):
-        hour = trace[
-            (trace["time_s"] > i * 3600) & (trace["time_s"] <= (i + 1) * 3600)
-        ]
+        mask = (trace["time_s"] > i * 3600) & (
+            trace["time_s"] <= (i + 1) * 3600
+        )
+        hour = {k: v[mask] for k, v in trace.items()}
         report.append(
             dict(
                 demand_kw=demand / 1000,

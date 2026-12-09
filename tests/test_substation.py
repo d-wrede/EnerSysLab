@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from enersyslab.config import Controls, Plant, load_configuration, read_yaml
+from enersyslab.results import read_trace
 from enersyslab.simulation import build_simulation
 from enersyslab.solar_routing import route_substation_network
 from enersyslab.substation import AggregateSubstation
@@ -199,9 +200,7 @@ def test_yaml_ptes_discharge_threshold_balances_and_replays(tmp_path):
     runtime = build_simulation(*load_configuration(path))
     balances = runtime.run().export(tmp_path / "run")
     assert all(v["within_tolerance"] for v in balances.values()), balances
-    trace = np.genfromtxt(
-        tmp_path / "run/consumers.csv", delimiter=",", names=True
-    )
+    trace = read_trace(tmp_path / "run/consumers.csv")
     assert np.all(trace["delivered_power_w"][1:] > 0)
     assert np.all(trace["unmet_power_w"][1:] > 0)
     first = runtime.scope.read()[1].copy()
@@ -256,9 +255,7 @@ def test_yaml_integrated_return_changes_ptes_discharge_and_balances(tmp_path):
         output = tmp_path / f"run_{secondary}"
         balances = runtime.run().export(output)
         assert all(v["within_tolerance"] for v in balances.values()), balances
-        trace = np.genfromtxt(
-            output / "consumers.csv", delimiter=",", names=True
-        )
+        trace = read_trace(output / "consumers.csv")
         summary = json.loads((output / "routing_summary.json").read_text())
         results[secondary] = summary, trace
         assert np.all(trace["mass_flow_kg_per_s"][1:] == 8)

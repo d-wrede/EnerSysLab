@@ -1,7 +1,6 @@
 """Compare Task 1 and two-field/direct-buffer runs with identical forcing."""
 
 import argparse
-import csv
 import json
 from pathlib import Path
 
@@ -10,10 +9,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from enersyslab.results import read_result_json, read_trace, write_result_json
 from enersyslab.solar import sha256
 
 
 def read_json(path):
+    if path.name in ("manifest.json", "energy_balance.json"):
+        return read_result_json(path)
     return json.loads(path.read_text())
 
 
@@ -91,9 +93,7 @@ def compare(baseline, variant, output):
         },
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "comparison.json").write_text(
-        json.dumps(comparison, indent=2) + "\n"
-    )
+    write_result_json(output / "comparison.json", comparison)
     lines = [
         "# Task 1 versus direct solar supply plus existing buffer",
         "",
@@ -142,10 +142,11 @@ def compare(baseline, variant, output):
         (variant, "Direct + buffer"),
     ):
         rows = []
-        with (directory / "ptes.csv").open() as stream:
-            for i, row in enumerate(csv.DictReader(stream)):
-                if i % 120 == 0:
-                    rows.append(row)
+        data = read_trace(directory / "ptes.csv")
+        rows = [
+            dict(zip(data, row, strict=True))
+            for row in zip(*data.values(), strict=True)
+        ][::120]
         days = [float(r["time_s"]) / 86400 for r in rows]
         axes[0].plot(
             days,

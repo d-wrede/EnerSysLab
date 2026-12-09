@@ -208,3 +208,33 @@ def test_legacy_and_migrated_runs_and_manifest(tmp_path, stratified):
         traces[0][1], traces[1][1], rtol=1e-8, atol=1e-6
     )
     assert balances[0]["ptes"] == pytest.approx(balances[1]["ptes"])
+
+
+def test_boiler_start_energy_kwh_normalizes_once():
+    path = PROJECT / "plant_tempelhof_solar_70.yaml"
+    raw = read_yaml(path)
+    plant = Plant.model_validate(raw)
+    assert raw["components"]["boiler"]["parameters"]["start_energy_kwh"] == 5
+    assert (
+        plant.components["boiler"].parameters["start_energy_j"] == 18_000_000
+    )
+    assert Plant.model_validate(plant.model_dump(by_alias=True)) == plant
+
+
+@pytest.mark.parametrize("value", [True, "5", -1, float("nan"), float("inf")])
+def test_boiler_start_energy_validates_in_display_units(value):
+    raw = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    raw["components"]["boiler"]["parameters"]["start_energy_kwh"] = value
+    with pytest.raises(ValueError):
+        Plant.model_validate(raw)
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_boiler_v02_rejects_joules_and_duplicate_start_energy(duplicate):
+    raw = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
+    fields = raw["components"]["boiler"]["parameters"]
+    fields["start_energy_j"] = 18_000_000
+    if not duplicate:
+        fields.pop("start_energy_kwh")
+    with pytest.raises(ValueError, match="requires start_energy_kwh"):
+        Plant.model_validate(raw)

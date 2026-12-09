@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from enersyslab.demand import DemandHour
 from enersyslab.solar import Geometry, prepare_solar, sha256
 from enersyslab.weather import WeatherProvider
 
@@ -69,13 +68,20 @@ def prepare(weather_csv, assumptions_path, output):
     path = output / "tempelhof_solar_70_demand.csv"
     with path.open("w", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(DemandHour.__dataclass_fields__)
+        writer.writerow(
+            [
+                "interval_start_s",
+                "demand_power_kw",
+                "supply_temperature_deg_c",
+                "return_temperature_deg_c",
+            ]
+        )
         writer.writerows(
             (
                 i * 3600,
-                float(power),
-                assumptions["supply_temperature_deg_c"] + 273.15,
-                float(returns[i]) + 273.15,
+                float(power) / 1000,
+                assumptions["supply_temperature_deg_c"],
+                float(returns[i]),
             )
             for i, power in enumerate(powers)
         )

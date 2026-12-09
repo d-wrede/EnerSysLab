@@ -5,6 +5,8 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from enersyslab.units import convert_document, quantity
+
 
 @dataclass(frozen=True)
 class DemandHour:
@@ -15,13 +17,18 @@ class DemandHour:
 
 
 def load_demand(path: str | Path, hours: int) -> tuple[DemandHour, ...]:
-    """Require matching hourly coverage and explicit SI temperature bounds."""
+    """Read kW/°C (or legacy W/K) and validate hourly coverage in SI."""
     with Path(path).open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames != list(DemandHour.__dataclass_fields__):
+        fields = list(DemandHour.__dataclass_fields__)
+        if reader.fieldnames not in (fields, [quantity(c)[0] for c in fields]):
             raise ValueError("Unsupported demand CSV columns")
         rows = tuple(
-            DemandHour(**{k: float(v) for k, v in row.items()})
+            DemandHour(
+                **convert_document(
+                    {k: float(v) for k, v in row.items()}, to_si=True
+                )
+            )
             for row in reader
         )
     if len(rows) != hours:

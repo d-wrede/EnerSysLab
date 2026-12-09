@@ -7,7 +7,6 @@ All original native traces remain in their run directories.
 
 import argparse
 import contextlib
-import csv
 import json
 from pathlib import Path
 
@@ -16,6 +15,7 @@ import yaml
 
 from enersyslab.cli import main as simulate_cli
 from enersyslab.config import load_configuration
+from enersyslab.results import read_result_json, read_trace, write_result_json
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "projects/schloss_tempelhof"
@@ -30,30 +30,22 @@ ENERGIES = [
 
 
 def trace(path):
-    with path.open() as stream:
-        fields = next(csv.reader(stream))
-    canonical = [
+    canonical = {
         "mean_temperature_k"
         if n == "temperature_k"
-        else n.replace("_port_temperature_k", "_outlet_temperature_k")
-        for n in fields
-    ]
-    names = ["time_s", "mean_temperature_k"]
-    names += [
-        n
-        for n in (
+        else n.replace("_port_temperature_k", "_outlet_temperature_k"): v
+        for n, v in read_trace(path).items()
+    }
+    return {
+        name: canonical[name]
+        for name in (
+            "time_s",
+            "mean_temperature_k",
             "charge_outlet_temperature_k",
             "discharge_outlet_temperature_k",
         )
-        if n in canonical
-    ]
-    data = np.loadtxt(
-        path,
-        delimiter=",",
-        skiprows=1,
-        usecols=[canonical.index(n) for n in names],
-    )
-    return {name: data[:, i] for i, name in enumerate(names)}
+        if name in canonical
+    }
 
 
 def compare(output, duration, steps):
@@ -89,9 +81,9 @@ def compare(output, duration, steps):
                 )
             if status:
                 raise RuntimeError(f"{name} failed: see {directory}")
-            balance = json.loads(
-                (directory / "energy_balance.json").read_text()
-            )["ptes"]
+            balance = read_result_json(directory / "energy_balance.json")[
+                "ptes"
+            ]
             manifest = json.loads((directory / "manifest.json").read_text())
             results[name] = {
                 "balance": balance,
@@ -159,9 +151,7 @@ def compare(output, duration, steps):
             k: stratified[k] - mixed[k] for k in ENERGIES
         },
     }
-    (output / "comparison.json").write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
+    write_result_json(output / "comparison.json", report)
     print(f"Comparison written to {output / 'comparison.json'}", flush=True)
 
 

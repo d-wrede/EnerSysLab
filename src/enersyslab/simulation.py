@@ -1,7 +1,5 @@
 """Build the prescribed-flow water graph from validated SI configuration."""
 
-import csv
-import json
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -18,7 +16,12 @@ from enersyslab.config import (
     load_configuration,
 )
 from enersyslab.models import MixedWaterTank, heated_outlet
-from enersyslab.results import result_metadata, write_manifest, write_trace
+from enersyslab.results import (
+    result_metadata,
+    write_manifest,
+    write_result_json,
+    write_trace,
+)
 
 
 class AcceptedScope(Scope):
@@ -56,19 +59,13 @@ class Runtime:
         balances = {}
         for name, scope in self.scopes.items():
             times, data = scope.read()
-            rows = zip(times, scope.step_sizes, *data, strict=True)
-            with (directory / f"{name}.csv").open("w", newline="") as stream:
-                writer = csv.writer(stream)
-                writer.writerow(
-                    [
-                        "time_s",
-                        "dt_s",
-                        "mean_temperature_k",
-                        "flow_energy_j",
-                        "loss_energy_j",
-                    ]
-                )
-                writer.writerows(rows)
+            write_trace(
+                directory / f"{name}.csv",
+                times,
+                scope.step_sizes,
+                ["mean_temperature_k", "flow_energy_j", "loss_energy_j"],
+                data,
+            )
             delta = self.models[name].capacity_j_per_k * (
                 data[0, -1] - data[0, 0]
             )
@@ -83,9 +80,7 @@ class Runtime:
                 "tolerance_j": float(tolerance),
                 "within_tolerance": bool(abs(residual) <= tolerance),
             }
-        (directory / "energy_balance.json").write_text(
-            json.dumps(balances, indent=2) + "\n", encoding="utf-8"
-        )
+        write_result_json(directory / "energy_balance.json", balances)
         for name, scope in self.component_scopes.items():
             times, data = scope.read()
             constants = self.constants[name]

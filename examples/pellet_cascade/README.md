@@ -36,7 +36,7 @@ Results at 75 s maximum step:
 | `boiler_2` | 1 | 1.833333 | 200 | 248.578767 | 5 |
 
 `boiler.csv` and `boiler_2.csv` expose native accepted times/dt and separate
-cumulative SI quantities; `routing_summary.json.boilers` contains totals.
+cumulative kWh quantities and power in kW; `routing_summary.json.boilers` contains totals.
 Fuel includes startup losses and load-dependent combustion losses.
 `energy_balance.json` gates each boiler's fuel balance and verifies summed
 water heat against network pellet heat. Observed maximum boiler fuel residual

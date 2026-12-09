@@ -1,7 +1,6 @@
 """Dynamic pellet acceptance: startup, staging, low load, fuel and rollback."""
 
 import csv
-import json
 from dataclasses import asdict
 from pathlib import Path
 
@@ -12,6 +11,7 @@ import yaml
 from enersyslab.config import Controls, Plant, load_configuration, read_yaml
 from enersyslab.controllers import pellet_cascade_command
 from enersyslab.pellet import BoilerState, boiler_interval
+from enersyslab.results import read_result_json
 from enersyslab.simulation import build_simulation
 from enersyslab.solar import Geometry, prepare_solar
 from enersyslab.solar_routing import route_substation_network
@@ -329,7 +329,7 @@ def test_yaml_acceptance_and_rejected_trials(tmp_path, monkeypatch):
     rejected = [a for a in runtime.simulation.attempts if not a["accepted"]]
     assert rejected and all(a["before"] == a["after"] for a in rejected)
     _, first = runtime.scope.read()
-    summary = json.loads((tmp_path / "run/routing_summary.json").read_text())
+    summary = read_result_json(tmp_path / "run/routing_summary.json")
     assert summary["boilers"]["boiler"]["starts"] == 2
     assert summary["boilers"]["boiler_2"]["starts"] == 1
     assert summary["boilers"]["boiler"]["useful_energy_j"] > 0
@@ -355,7 +355,7 @@ def test_resolved_start_states_and_small_load(tmp_path, monkeypatch):
     assert np.all(follower[(times > 600) & (times <= 3600)] == 0)
     balances = runtime.export(tmp_path / "run")
     assert all(v["within_tolerance"] for v in balances.values())
-    summary = json.loads((tmp_path / "run/routing_summary.json").read_text())
+    summary = read_result_json(tmp_path / "run/routing_summary.json")
     lead_result = summary["boilers"]["boiler"]
     follower_result = summary["boilers"]["boiler_2"]
     assert lead_result["starts"] == 2

@@ -14,6 +14,7 @@ import yaml
 
 from enersyslab.cli import main as simulate_cli
 from enersyslab.config import Controls, load_configuration, read_yaml
+from enersyslab.results import read_result_json, write_result_json
 from enersyslab.solar import sha256
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,9 +77,7 @@ def compare(entry, output, duration, step):
             )
         if status:
             raise RuntimeError(f"{mode} failed: see {directory}")
-        balance = json.loads((directory / "energy_balance.json").read_text())[
-            "ptes"
-        ]
+        balance = read_result_json(directory / "energy_balance.json")["ptes"]
         on_seconds = balance["solar_pump_running_time_s"]
         with (directory / "solar_pump_switches.csv").open() as stream:
             switches = list(csv.DictReader(stream))
@@ -110,9 +109,7 @@ def compare(entry, output, duration, step):
             for k in energies
         },
     }
-    (output / "comparison.json").write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
+    write_result_json(output / "comparison.json", report)
     print(f"Comparison written to {output / 'comparison.json'}", flush=True)
 
 

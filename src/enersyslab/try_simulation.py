@@ -1,7 +1,6 @@
 """PathSim adapter for weather-driven, reduced prescribed-flow circuits."""
 
 import csv
-import json
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,12 +22,15 @@ from enersyslab.models import MixedWaterTank
 from enersyslab.results import (
     ground_energy_balance,
     result_metadata,
+    write_manifest,
     write_restart_state,
+    write_result_json,
     write_trace,
 )
 from enersyslab.simulation import AcceptedScope, _flows
 from enersyslab.solar import load_solar, sha256
 from enersyslab.thermal import circuit_paths, circuit_powers
+from enersyslab.units import convert_values, quantity
 from enersyslab.validation import physical_checks
 from enersyslab.weather import WeatherProvider
 
@@ -121,29 +123,36 @@ class TryRuntime:
                 channels,
                 values,
             )
-        with (directory / f"{self.tank_id}.csv").open(
-            "w", newline=""
-        ) as stream:
-            writer = csv.writer(stream)
-            writer.writerow(["time_s", "dt_s", *self.channels])
-            writer.writerows(
-                zip(times, self.scope.step_sizes, *data, strict=True)
-            )
+        write_trace(
+            directory / f"{self.tank_id}.csv",
+            times,
+            self.scope.step_sizes,
+            self.channels,
+            data,
+        )
         final = dict(zip(self.channels, map(float, data[:, -1]), strict=True))
         with (directory / "solar_pump_switches.csv").open(
             "w", newline=""
         ) as stream:
             writer = csv.writer(stream)
-            writer.writerow(
-                [
+            fields = [
+                quantity(c)
+                for c in [
                     "time_s",
                     *PUMP_CHANNELS,
                     "potential_useful_power_w",
                     "potential_outlet_temperature_k",
                     "receiving_temperature_k",
                 ]
+            ]
+            writer.writerow([name for name, _ in fields])
+            writer.writerows(
+                [
+                    convert_values(v, u)
+                    for v, (_, u) in zip(row, fields, strict=True)
+                ]
+                for row in self.pump.switches
             )
-            writer.writerows(self.pump.switches)
         solar, boiler, demand, delivered, unmet, loss, incident = (
             final[c] for c in CHANNELS[1:8]
         )
@@ -227,9 +236,7 @@ class TryRuntime:
         self.manifest["annual_assessment"] = (
             "requires integrated validation suite"
         )
-        (directory / "physical_validation.json").write_text(
-            json.dumps(physical, indent=2) + "\n"
-        )
+        write_result_json(directory / "physical_validation.json", physical)
         component = plant.components[self.tank_id]
         water = plant.media[component.medium]
         capacity = (
@@ -247,16 +254,10 @@ class TryRuntime:
                 for c in self.manifest["controls"]["controllers"].values()
             ),
         )
-        (directory / "calendar_energy_report.json").write_text(
-            json.dumps(report, indent=2) + "\n"
-        )
+        write_result_json(directory / "calendar_energy_report.json", report)
         balances = {self.tank_id: balance}
-        (directory / "energy_balance.json").write_text(
-            json.dumps(balances, indent=2) + "\n"
-        )
-        (directory / "manifest.json").write_text(
-            json.dumps(self.manifest, indent=2) + "\n"
-        )
+        write_result_json(directory / "energy_balance.json", balances)
+        write_manifest(directory, self.manifest)
         return balances
 
 

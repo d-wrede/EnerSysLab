@@ -1,5 +1,11 @@
 # Saved-run plots
 
+New simulation exports (result version 2.0) use °C, kW and kWh in CSV and
+balance JSON, with matching manifest metadata. The reader also supports version
+1.0 and unversioned SI files. It normalizes data to SI for analysis, then applies
+the shared `enersyslab.units` presentation conversions; total energy plots use
+MWh. Temperature differences remain K without a Celsius offset.
+
 `uv run --locked enersyslab plot results/my-run` renders saved results without
 loading scenario inputs, importing simulation engines, or rerunning a model.
 One interactive HTML per component and `plot_manifest.json` go to

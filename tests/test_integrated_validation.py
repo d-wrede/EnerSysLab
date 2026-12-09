@@ -156,8 +156,8 @@ def test_saved_audit_detects_changed_integral_without_simulation(tmp_path):
     lines = path.read_text().splitlines()
     names = lines[0].split(",")
     values = lines[-1].split(",")
-    index = names.index("solar_energy_j")
-    values[index] = str(float(values[index]) + 1e6)
+    index = names.index("solar_energy_kwh")
+    values[index] = str(float(values[index]) + 1e6 / 3.6e6)
     lines[-1] = ",".join(values)
     path.write_text("\n".join(lines) + "\n")
     assert not audit(tmp_path, case="simultaneous")["passed"]

@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from enersyslab.units import convert_document, quantity
+
 COLUMNS = [
     "RW",
     "HW",
@@ -128,15 +130,22 @@ class WeatherProvider:
 
     @classmethod
     def from_csv(cls, path: str | Path) -> WeatherProvider:
-        """Load the explicit SI columns; validate their hourly time grid."""
+        """Read °C (or legacy K); validate the hourly grid in SI."""
         with Path(path).open(newline="", encoding="utf-8") as stream:
             reader = csv.DictReader(stream)
-            if reader.fieldnames != list(WeatherHour.__dataclass_fields__):
+            fields = list(WeatherHour.__dataclass_fields__)
+            if reader.fieldnames not in (
+                fields,
+                [quantity(c)[0] for c in fields],
+            ):
                 raise ValueError("Unsupported weather CSV columns")
             return cls(
                 tuple(
                     WeatherHour(
-                        **{key: float(value) for key, value in row.items()}
+                        **convert_document(
+                            {key: float(value) for key, value in row.items()},
+                            to_si=True,
+                        )
                     )
                     for row in reader
                 )
@@ -233,11 +242,13 @@ def import_try(
     output.mkdir(parents=True, exist_ok=True)
     csv_path = output / "weather.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(asdict(hours[0])))
+        writer = csv.DictWriter(
+            stream, fieldnames=list(convert_document(asdict(hours[0])))
+        )
         writer.writeheader()
-        writer.writerows(asdict(hour) for hour in hours)
+        writer.writerows(convert_document(asdict(hour)) for hour in hours)
     metadata = {
-        "schema_version": "0.1",
+        "schema_version": "0.2",
         "source": {
             "provider": "Deutscher Wetterdienst (DWD)",
             "product_url": "https://www.dwd.de/DE/leistungen/"
@@ -256,16 +267,16 @@ def import_try(
         "complete_year": expected_hours == YEAR_HOURS,
         "columns": {
             name: (
-                "K"
-                if name == "temperature_k"
+                "°C"
+                if name == "temperature_deg_c"
                 else "W/m2"
                 if name.endswith("w_per_m2")
                 else "s"
             )
-            for name in asdict(hours[0])
+            for name in convert_document(asdict(hours[0]))
         },
         "conversion": {
-            "temperature": "t + 273.15",
+            "temperature": "t (degrees Celsius); runtime converts to K",
             "direct_horizontal": "B (not DNI)",
             "diffuse_horizontal": "D",
         },

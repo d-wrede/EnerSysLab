@@ -262,9 +262,14 @@ def test_weather_soil_balance_and_exported_warm_state_roundtrip(tmp_path):
     )
     for i, row in enumerate(exported_ground["channels"]):
         for j, channel in enumerate(row):
-            assert channel == f"ground_layer_{i}_cell_{j}_temperature_k"
+            assert channel == f"ground_layer_{i}_cell_{j}_temperature_deg_c"
             np.testing.assert_allclose(
-                data[runtime.channels.index(channel), -1],
+                data[
+                    runtime.channels.index(
+                        f"ground_layer_{i}_cell_{j}_temperature_k"
+                    ),
+                    -1,
+                ],
                 ground[i, j] + 273.15,
                 rtol=0,
                 atol=1e-12,
@@ -308,13 +313,13 @@ def test_weather_soil_balance_and_exported_warm_state_roundtrip(tmp_path):
     with (tmp_path / "second" / "ptes.csv").open() as stream:
         initial = next(csv.DictReader(stream))
     assert float(initial["time_s"]) == float(initial["dt_s"]) == 0
-    assert float(initial["solar_energy_j"]) == 0
-    assert float(initial["layer_0_temperature_k"]) == pytest.approx(
-        saved["initial_state"]["ptes"]["temperatures_deg_c"][0] + 273.15
+    assert float(initial["solar_energy_kwh"]) == 0
+    assert float(initial["layer_0_temperature_deg_c"]) == pytest.approx(
+        saved["initial_state"]["ptes"]["temperatures_deg_c"][0]
     )
     manifest = json.loads((directory / "manifest.json").read_text())
     normalized = copy.deepcopy(manifest["scenario"])
-    assert normalized["inputs"]["ptes"]["far_ground_temperature_k"] == 283.15
+    assert normalized["inputs"]["ptes"]["far_ground_temperature_deg_c"] == 10
 
 
 @pytest.mark.parametrize("grid", ["water", "ground"])

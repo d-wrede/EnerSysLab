@@ -7,7 +7,6 @@ Prepared local weather is required only with --annual.
 import argparse
 import contextlib
 import csv
-import json
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +14,7 @@ import yaml
 
 from enersyslab.cli import main
 from enersyslab.config import Plant, load_configuration
+from enersyslab.results import read_result_json, read_trace, write_result_json
 from enersyslab.solar import Geometry, prepare_solar, sha256
 from enersyslab.validation import physical_checks
 from enersyslab.weather import WeatherHour
@@ -114,10 +114,8 @@ def run(directory, **kwargs):
 
 
 def summarize(directory, *, status=0, **kwargs):
-    balance = json.loads((directory / "energy_balance.json").read_text())[
-        "ptes"
-    ]
-    physical = json.loads((directory / "physical_validation.json").read_text())
+    balance = read_result_json(directory / "energy_balance.json")["ptes"]
+    physical = read_result_json(directory / "physical_validation.json")
     # Native rows are never overwritten by the comparison grid.
     data = read_native(directory / "ptes.csv")
     pumps = {}
@@ -155,7 +153,7 @@ def summarize(directory, *, status=0, **kwargs):
         "balance": balance,
         "pump_running_time_s": pumps,
         "layer_temperature_range_deg_c": {
-            name: [
+            name.removesuffix("_temperature_k"): [
                 float(data[name].min() - 273.15),
                 float(data[name].max() - 273.15),
             ]
@@ -163,28 +161,23 @@ def summarize(directory, *, status=0, **kwargs):
             if name.startswith("layer_")
         },
     }
-    (directory / "summary.json").write_text(
-        json.dumps(result, indent=2) + "\n"
-    )
+    write_result_json(directory / "summary.json", result)
     return result
 
 
 def read_native(path):
-    with path.open() as stream:
-        fields = next(csv.reader(stream))
-    values = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
-    fields = [
+    data = read_trace(path)
+    return {
         "mean_temperature_k"
         if n == "temperature_k"
-        else n.replace("_port_temperature_k", "_outlet_temperature_k")
-        for n in fields
-    ]
-    return dict(zip(fields, values.T, strict=True))
+        else n.replace("_port_temperature_k", "_outlet_temperature_k"): v
+        for n, v in data.items()
+    }
 
 
 def audit_saved(directory, **kwargs):
     """Recheck saved evidence without simulation or source weather files."""
-    manifest = json.loads((directory / "manifest.json").read_text())
+    manifest = read_result_json(directory / "manifest.json")
     plant = Plant.model_validate(manifest["plant"])
     tank = read_native(directory / "ptes.csv")
     observations = {
@@ -208,9 +201,7 @@ def audit_saved(directory, **kwargs):
         for row in observations.values()
         for k in ("time_s", "dt_s")
     )
-    balance = json.loads((directory / "energy_balance.json").read_text())[
-        "ptes"
-    ]
+    balance = read_result_json(directory / "energy_balance.json")["ptes"]
     tolerance = balance["tolerance_j"]
     final = {k: v[-1] for k, v in tank.items()}
     delta = final["stored_energy_j"] - tank["stored_energy_j"][0]
@@ -250,14 +241,12 @@ def audit_saved(directory, **kwargs):
             ROOT / "src/enersyslab/validation.py",
         )
     }
-    (directory / "physical_validation.json").write_text(
-        json.dumps(physical, indent=2) + "\n"
-    )
+    write_result_json(directory / "physical_validation.json", physical)
     return summarize(directory, **kwargs)
 
 
 def comparison_inputs(directory, *, spatial):
-    manifest = json.loads((directory / "manifest.json").read_text())
+    manifest = read_result_json(directory / "manifest.json")
     scenario = manifest["scenario"]
     inputs = {
         "controls": manifest["controls"],
@@ -277,7 +266,7 @@ def comparison_inputs(directory, *, spatial):
 
 def refinement(coarse_directory, fine_directory, *, spatial=False):
     coarse, fine = [
-        json.loads((d / "summary.json").read_text())
+        read_result_json(d / "summary.json")
         for d in (coarse_directory, fine_directory)
     ]
     a, b = [
@@ -308,7 +297,7 @@ def refinement(coarse_directory, fine_directory, *, spatial=False):
     }
     # Spatial differences are a study, not proof of mesh convergence.
     tolerance = {
-        "temperature_k": 0.25,
+        "temperature_difference_k": 0.25,
         "energy_absolute_j": 0.01 * 3.6e9,
         "energy_relative": 0.005,
         "pump_running_time_absolute_s": 300,
@@ -336,7 +325,8 @@ def refinement(coarse_directory, fine_directory, *, spatial=False):
             same_inputs
             and coarse["passed"]
             and fine["passed"]
-            and max(temperatures.values()) <= tolerance["temperature_k"]
+            and max(temperatures.values())
+            <= tolerance["temperature_difference_k"]
             and all(
                 errors[k]
                 <= tolerance["energy_absolute_j"]
@@ -441,7 +431,7 @@ def suite(output, *, annual=False, step=150, existing=False):
     }
     report_path = output / "validation.json"
     # Invalidate previous success before work begins, including interruptions.
-    report_path.write_text(json.dumps(report, indent=2) + "\n")
+    write_result_json(report_path, report)
     for case in CASES:
         directories = [
             output / f"{case}-5layers-{dt:g}s" for dt in (step, step / 2)
@@ -479,7 +469,7 @@ def suite(output, *, annual=False, step=150, existing=False):
         for directory, dt in zip(directories, (step, step / 2), strict=True):
             report["annual"][directory.name] = execute(directory, step=dt)
             # Persist partial evidence after each expensive annual run.
-            report_path.write_text(json.dumps(report, indent=2) + "\n")
+            write_result_json(report_path, report)
         report["temporal"]["annual"] = refinement(*directories)
     report["synthetic_passed"] = all(
         r["passed"] for r in report["synthetic"].values()
@@ -502,7 +492,7 @@ def suite(output, *, annual=False, step=150, existing=False):
         "spatial sensitivity reported separately;"
         " no site calibration or cyclic-year proof"
     )
-    report_path.write_text(json.dumps(report, indent=2) + "\n")
+    write_result_json(report_path, report)
     if annual:
         plot_assessment(output, report)
     print(

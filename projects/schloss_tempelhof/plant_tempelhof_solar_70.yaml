@@ -65,7 +65,7 @@ components:
       nominal_heat_power_kw: 250.0
       minimum_heat_power_kw: 75.0
       start_duration_s: 600.0
-      start_energy_j: 18000000.0  # 5 kWh fuel lost per complete start.
+      start_energy_kwh: 5.0  # 5 kWh fuel lost per complete start.
       minimum_load_efficiency: 0.80
       nominal_efficiency: 0.88
   boiler_2:
@@ -77,7 +77,7 @@ components:
       nominal_heat_power_kw: 250.0
       minimum_heat_power_kw: 75.0
       start_duration_s: 600.0
-      start_energy_j: 18000000.0  # 5 kWh fuel lost per complete start.
+      start_energy_kwh: 5.0  # 5 kWh fuel lost per complete start.
       minimum_load_efficiency: 0.80
       nominal_efficiency: 0.88
   consumers:

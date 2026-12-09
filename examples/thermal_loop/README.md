@@ -27,13 +27,13 @@ The supply circuit is
 well-mixed, constant-mass tank. Prescribed flow is 0.1 kg/s in each circuit.
 
 Synthetic design: a 1 m³ tank, 6 kW ideal heat source and 4 kW demand. The initial
-tank temperature is 323.15 K (50 °C), ambient temperature 293.15 K (20 °C), and
+tank temperature is 50 °C, ambient temperature 20 °C, and
 duration 3600 s. Constant density (1000 kg/m³), specific heat (4180 J/(kg K))
 and tank heat-loss conductance (2 W/K) are explicit approximations.
 
-Units are fixed SI units encoded in field names: `_s`, `_k`, `_w`, `_m3`,
-`_kg_per_s`, `_kg_per_m3`, `_j_per_kg_k`, `_w_per_k`. There is no implicit
-conversion from °C or kW. All numbers must be finite; temperatures, duration,
+Input units are explicit in field names: `_s`, `_deg_c`, `_kw`, `_m3`,
+`_kg_per_s`, `_kg_per_m3`, `_j_per_kg_k`, `_w_per_k`. Conversion to internal SI units happens once during validation.
+All numbers must be finite; absolute temperatures in K, duration,
 volume, fluid properties and flow must be positive; powers and conductance
 must be nonnegative. Extra fields are rejected.
 
@@ -64,8 +64,9 @@ uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.ya
 ```
 
 The command prints the energy balance, writes `energy_balance.json`, and writes
-`tank.csv` with `time_s,dt_s,temperature_k,flow_energy_j,loss_energy_j`.
-The initial row is `0,0,323.15,0,0`. The remaining rows describe accepted adaptive
+`tank.csv` with
+`time_s,dt_s,mean_temperature_deg_c,flow_energy_kwh,loss_energy_kwh`.
+The initial row is `0,0,50.0,0,0`. The remaining rows describe accepted adaptive
 RKBS32 steps. `Scope()` uses its default `sampling_period=None`; the recorder
 also retains the actual step size passed by PathSim. No rejected trial or solver
 stage is emitted. Results are generated locally and are not source fixtures.

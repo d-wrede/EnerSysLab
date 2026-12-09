@@ -8,6 +8,8 @@ from typing import Annotated, Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
+from enersyslab.units import quantity
+
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
@@ -17,52 +19,40 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-# Temperature differences and compound SI units retain their units.
-INPUT_UNITS = {
-    "indoor_temperature_deg_c": ("indoor_temperature_k", 1.0, 273.15),
-    "heating_limit_deg_c": ("heating_limit_k", 1.0, 273.15),
-    "secondary_return_temperature_deg_c": (
-        "secondary_return_temperature_k",
-        1.0,
-        273.15,
-    ),
-    "return_temperature_deg_c": ("return_temperature_k", 1.0, 273.15),
-    "design_outdoor_temperature_deg_c": (
-        "design_outdoor_temperature_k",
-        1.0,
-        273.15,
-    ),
-    "design_supply_temperature_deg_c": (
-        "design_supply_temperature_k",
-        1.0,
-        273.15,
-    ),
-    "minimum_supply_temperature_deg_c": (
-        "minimum_supply_temperature_k",
-        1.0,
-        273.15,
-    ),
-    "maximum_temperature_deg_c": ("maximum_temperature_k", 1.0, 273.15),
-    "temperature_deg_c": ("temperature_k", 1.0, 273.15),
-    "temperatures_deg_c": ("temperatures_k", 1.0, 273.15),
-    "ambient_temperature_deg_c": ("ambient_temperature_k", 1.0, 273.15),
-    "ground_temperature_deg_c": ("ground_temperature_k", 1.0, 273.15),
-    "ground_temperatures_deg_c": ("ground_temperatures_k", 1.0, 273.15),
-    "far_ground_temperature_deg_c": ("far_ground_temperature_k", 1.0, 273.15),
-    "required_supply_temperature_deg_c": (
-        "required_supply_temperature_k",
-        1.0,
-        273.15,
-    ),
-    "minimum_heat_power_kw": ("minimum_heat_power_w", 1000.0, 0.0),
-    "restart_hysteresis_kw": ("restart_hysteresis_w", 1000.0, 0.0),
-    "stage_on_hysteresis_kw": ("stage_on_hysteresis_w", 1000.0, 0.0),
-    "stage_off_hysteresis_kw": ("stage_off_hysteresis_w", 1000.0, 0.0),
-    "nominal_heat_power_kw": ("nominal_heat_power_w", 1000.0, 0.0),
-    "base_demand_kw": ("base_demand_w", 1000.0, 0.0),
-    "heat_power_kw": ("heat_power_w", 1000.0, 0.0),
-    "heat_demand_kw": ("heat_demand_w", 1000.0, 0.0),
-}
+# Explicit config fields share the result boundary's unit definitions.
+INPUT_UNITS = {}
+for _name in (
+    "indoor_temperature_deg_c",
+    "heating_limit_deg_c",
+    "secondary_return_temperature_deg_c",
+    "return_temperature_deg_c",
+    "design_outdoor_temperature_deg_c",
+    "design_supply_temperature_deg_c",
+    "minimum_supply_temperature_deg_c",
+    "maximum_temperature_deg_c",
+    "temperature_deg_c",
+    "temperatures_deg_c",
+    "ambient_temperature_deg_c",
+    "ground_temperature_deg_c",
+    "ground_temperatures_deg_c",
+    "far_ground_temperature_deg_c",
+    "required_supply_temperature_deg_c",
+    "start_energy_kwh",
+    "minimum_heat_power_kw",
+    "restart_hysteresis_kw",
+    "stage_on_hysteresis_kw",
+    "stage_off_hysteresis_kw",
+    "nominal_heat_power_kw",
+    "base_demand_kw",
+    "heat_power_kw",
+    "heat_demand_kw",
+):
+    _canonical, _unit = quantity(_name, display=True)
+    INPUT_UNITS[_name] = (
+        _canonical,
+        _unit.factor,
+        -_unit.offset * _unit.factor,
+    )
 
 
 def _convert_quantity(value, input_name, scale, offset):

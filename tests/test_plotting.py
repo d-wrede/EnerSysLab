@@ -148,7 +148,7 @@ def test_all_thermal_loop_models_export_and_plot(tmp_path):
     run = tmp_path / "result"
     runtime.export(run)
     manifest, _, traces = load_run(run)
-    assert manifest["result_version"] == "1.0"
+    assert manifest["result_version"] == "2.0"
     assert set(manifest["results"]) == set(plant.components)
     assert {t.name for t in traces} == set(plant.components)
     outputs = plot_run(run, format="png")

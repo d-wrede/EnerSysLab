@@ -15,6 +15,7 @@ from enersyslab.config import (
     read_yaml,
 )
 from enersyslab.pipes import ThermalPipe
+from enersyslab.results import read_result_json, read_trace
 from enersyslab.simulation import build_simulation
 from enersyslab.solar_routing import PIPE_NAMES, route_heat
 from tests.test_solar_routing import PROJECT, fixture_scenario
@@ -170,12 +171,10 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
     directory = tmp_path / "run"
     balances = runtime.run().export(directory)
     assert all(v["within_tolerance"] for v in balances.values()), balances
-    summary = json.loads((directory / "routing_summary.json").read_text())
+    summary = read_result_json(directory / "routing_summary.json")
     manifest = json.loads((directory / "manifest.json").read_text())
     for name in PIPE_NAMES:
-        trace = np.genfromtxt(
-            directory / f"{name}.csv", delimiter=",", names=True
-        )
+        trace = read_trace(directory / f"{name}.csv")
         reported = summary["pipes"][name]
         assert reported["maximum_mass_flow_kg_per_s"] == max(
             trace["mass_flow_kg_per_s"]

@@ -1,5 +1,6 @@
 """Synthetic offline weather tests: no external files or downloads."""
 
+import csv
 import hashlib
 import json
 from dataclasses import replace
@@ -17,6 +18,10 @@ FIXTURE = Path(__file__).parent / "fixtures/weather/synthetic_try.dat"
 def test_round_trip_and_time_reference(tmp_path):
     provider = import_try(FIXTURE, tmp_path, expected_hours=3)
     assert WeatherProvider.from_csv(tmp_path / "weather.csv") == provider
+    with (tmp_path / "weather.csv").open() as stream:
+        row = next(csv.DictReader(stream))
+    assert float(row["temperature_deg_c"]) == 0
+    assert "temperature_k" not in row
     first = provider.hours[0]
     assert first.interval_start_s == 0
     assert first.interval_end_s == 3600

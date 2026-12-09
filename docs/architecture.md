@@ -153,18 +153,64 @@ Schema `0.2` expresses absolute temperatures as `*_deg_c` (including
 `heating_limit_deg_c`, controller limits, ambient and initial temperatures,
 and stratified `temperatures_deg_c` profiles) and thermal powers as `*_kw`
 (`nominal_heat_power_kw`, `base_demand_kw`, `heat_power_kw`, `heat_demand_kw`).
-Use exactly one field per quantity; legacy K/W names in these sections are
+Fuel startup energy uses `start_energy_kwh` (e.g. 5 kWh, internally 18 MJ).
+Use exactly one field per quantity; legacy K/W/J names in these sections are
 rejected for `0.2`, including mixed or duplicate unit representations.
 Temperature differences such as `proportional_band_k`, mass flow, volume,
 specific heat, conductances and solver step sizes retain their existing units.
 
 `VersionedContract` normalizes these inputs centrally before physical validation:
-`T_K = T_deg_c + 273.15`, `P_W = 1000 * P_kW`. The validated configuration uses
+`T_K = T_deg_c + 273.15`, `P_W = 1000 * P_kW`, `E_J = 3_600_000 * E_kWh`.
+The validated configuration uses
 the existing canonical `0.1` SI contract, so serialization and repeated runtime
-validation never convert twice. Domain models and simulation outputs keep K/W.
-The weather-run manifest stores normalized plant, controls and scenario plus
-paths and SHA-256 hashes of the original YAML files, preserving input provenance
-and original versions separately from the normalized representation.
+validation never convert twice. Domain models and in-memory result APIs keep SI.
+The saved manifest stores plant, controls and scenario in schema 0.2 input units,
+plus paths and SHA-256 hashes of original files for provenance.
+
+### Units at input and output boundaries
+
+Human-authored configuration, prepared input files and saved simulation results
+use common engineering units. Conversion belongs exclusively at the boundaries;
+physical models, controller calculations, accepted-step recording and conservation
+checks continue using SI. New fields must follow this policy, with explicit unit
+suffixes; do not introduce independent conversion factors in models or renderers.
+
+| Quantity | Configuration / portable output | Internal numerical unit |
+| --- | --- | --- |
+| Absolute temperature, including nested water/soil profiles | °C (`*_deg_c`) | K |
+| Thermal power | kW (`*_kw`) | W |
+| Energy, startup fuel, balance residual and tolerance | kWh (`*_kwh`) | J |
+| Annual energy summaries and energy plot axes | MWh | J |
+| Cumulative irradiation | kWh/m² | J/m² |
+| Temperature difference / deficit | K (no offset) | K |
+| Irradiance, heat-transfer and material coefficients | W/m², W/K, W/(m² K), J/(kg K), etc. | same |
+| Native solver times and accepted step sizes | s | s |
+
+`enersyslab.units` owns reversible factors, absolute-temperature offsets and
+field-name conventions. `config.VersionedContract` uses its explicit input-field
+allowlist and performs strict physical validation after normalization. Schema 0.1
+SI YAML remains readable; schema 0.2 rejects old and duplicate representations,
+including `start_energy_j`. Compound material units remain conventional: a heat
+capacity in J/(kg K) is not an energy inventory in joules.
+
+`results.write_trace`, `write_result_json` and `write_manifest` convert copies
+at export, including channel metadata and nested layer/ground references. New
+result files declare `result_version: "2.0"`; CSVs use °C/kW/kWh and balance JSON
+converts both residuals and tolerances without changing pass/fail decisions.
+Manifests serialize reusable schema 0.2 configuration. Restart YAML uses °C.
+`plotting.load_run`, `results.read_trace` and `read_result_json` expose SI to
+analysis code, accepting version 2.0 and legacy SI results (version 1.0 or
+unversioned). Plots use the same conversion registry; total energy axes may use
+MWh. The replay version 1.0 JSON remains an internal SI transport contract for
+the viewer, which presents °C/kW/MWh. Runtime channel names in the model and
+integration descriptions below refer to the SI API; portable version 2.0 file
+names and values use the boundary mapping above.
+
+Prepared weather CSVs use `temperature_deg_c`, preserving hourly irradiation
+in W/m² and all source/timestamp provenance. Demand CSVs use `demand_power_kw`,
+`supply_temperature_deg_c` and `return_temperature_deg_c`. Both readers still
+accept complete legacy SI column sets; mixed or duplicate unit columns are
+rejected. Existing local inputs/results are not rewritten implicitly.
 
 All required water ports must have exactly one compatible outlet-to-inlet
 connection. Every closed path must have a prescribed flow driver; multiple
@@ -216,8 +262,8 @@ the entire run. Calling `Runtime.run()` starts a fresh run from initial state.
 
 `enersyslab simulate <scenario.yaml> --output <directory>` writes one
 `<tank_id>.csv` per tank and `energy_balance.json`, and prints a compact summary to stdout.
-CSV columns are `time_s`, `dt_s`, `temperature_k`, `flow_energy_j`,
-`loss_energy_j`. The initial condition has `time_s=dt_s=0`; every subsequent row
+CSV columns are `time_s`, `dt_s`, `mean_temperature_deg_c`, `flow_energy_kwh`,
+`loss_energy_kwh`. The initial condition has `time_s=dt_s=0`; every subsequent row
 is a completed accepted step, with its actual dt passed to the recorder.
 There is no uniform resampling. The balance is
 `residual = C*(T_final-T_initial) - E_flow + E_loss`. Acceptance tolerance is
@@ -351,8 +397,8 @@ fixed UTC+01:00 without DST. Source HH=1..24 labels the **end** of the preceding
 radiation hour, represented by explicit half-open `[start, end)` intervals.
 DWD's July 2017 handbook (printed pp. 6, 8, 10) places temperature at HH minus
 30 minutes, so CSV temperature timestamps are interval centres. Temperature is
-converted from °C to K; B and D remain direct and diffuse **horizontal** W/m².
-B is not DNI.
+stored as `temperature_deg_c`; the provider converts °C to K on loading.
+B and D remain direct and diffuse **horizontal** W/m². B is not DNI.
 
 `enersyslab.weather.WeatherProvider.from_csv(path).at(time_s)` returns an immutable
 `Weather` value. The provider has no PathSim imports or advancing runtime state.
@@ -625,7 +671,8 @@ the historical output name `temperature_k`. Physical initial-state keys are
 unchanged. Saved-run plotting accepts both names and translates channel names
 through `plot_labels.CHANNEL_LABELS`, with patterns for water/ground layers
 and readable fallbacks for other signals. Display units belong on axes (°C
-for temperatures); exported temperatures remain in kelvin.
+for temperatures); version 2.0 CSV temperatures use `*_deg_c` and °C.
+The internal trace API continues using kelvin.
 
 Instantaneous outlet-layer channels are `charge_outlet_temperature_k` at
 `charge_out_height_m` and `discharge_outlet_temperature_k` at
@@ -876,15 +923,15 @@ independent reduction. `--start-s`/`--end-s` select the native time
 window before plot reduction, retaining neighbouring samples to cover crossing
 lines/intervals, without rebasing time or cumulative energies.
 
-New exports declare `result_version: "1.0"`, `time_reference` and `results`.
+New exports declare `result_version: "2.0"`, `time_reference` and `results`.
 Each `results[component_id]` declares its relative CSV filename, model, and
-`channels` mapping (SI `unit`, `kind`: continuous/discrete/cumulative or
+`channels` mapping (portable display `unit`, `kind`: continuous/discrete/cumulative or
 interval_mean, and optional `timing`). The initial native row is time=dt=0;
 subsequent dt values describe accepted intervals ending at the row timestamp.
 Weather time zero is January 1 00:00 MEZ of an abstract 365-day year, without DST;
 constant-input runs use scenario start. Layer metadata lists channel names and
 cell-centre `heights_m` above bottom in CSV order (TES-1D is top to bottom).
-The reader supports unversioned older runs by SI suffix conventions and rejects
+The reader supports version 1.0 and unversioned older runs by SI suffix conventions and rejects
 unknown explicit result versions. Missing optional channels omit curves only.
 Layer temperature curves are also plotted for older traces containing
 `layer_<index>_temperature_k` columns without layer metadata. These curves are
@@ -917,7 +964,7 @@ nondecreasing native times may repeat at events if their matching dt is zero.
 Zero-duration energy differences produce NaN rates rather than infinite power.
 No simulation export or balance is modified.
 Presentation converts K to °C, J to MWh, W to kW and seconds to hours on the time
-axis; native CSV stays SI. Each plotting invocation writes `plot_manifest.json`
+axis; native CSV uses °C, kW and kWh. Each plotting invocation writes `plot_manifest.json`
 with result version, time reference, energy balance, view limits, point budget,
 per-curve selection method and source/window/displayed counts, output format,
 renderer/version, local assets and output filenames. Plotting is independent
@@ -981,9 +1028,10 @@ to the physical report. See [policy, tolerances and limitations](integrated_vali
 ### Prescribed hourly demand and calendar reports
 
 A weather scenario may bind `demand_csv` relative to its YAML file. The optional
-CSV has exactly `interval_start_s,demand_power_w,supply_temperature_k,return_temperature_k`
-columns, one finite row per weather hour, nonnegative demand and
-`0 < return < supply`. Validation checks full matching coverage before execution.
+CSV has exactly
+`interval_start_s,demand_power_kw,supply_temperature_deg_c,return_temperature_deg_c`
+columns (the complete legacy W/K set is also accepted), one finite row per weather hour, nonnegative demand and
+`0 K < return < supply` after normalization. Validation checks full matching coverage before execution.
 The pure `demand.load_demand` provider has no PathSim dependency. If omitted,
 the existing synthetic weather demand and heating curve apply. If supplied,
 all three boundaries replace those defaults without changing plant design or
@@ -1213,10 +1261,10 @@ unpiped field retains its ideal field-area split. These are stationary ideal
 exchangers, not a hydraulic network or a collector warmup model.
 
 Pipe observations and signed cumulative losses share the adapter's existing
-accepted-interval commit/revert lifecycle. Each pipe CSV exports inlet/outlet K,
-actual kg/s, signed loss W and cumulative J; metadata declares interval-end
+accepted-interval commit/revert lifecycle. Each pipe CSV exports inlet/outlet °C,
+actual kg/s, signed loss kW and cumulative kWh; metadata declares interval-end
 observations. `routing_summary.json.pipes` reports each native maximum actual
-mass flow in kg/s and cumulative loss in J and MWh. Pipe enthalpy checks use
+mass flow in kg/s and cumulative loss in kWh and MWh. Pipe enthalpy checks use
 1e-5 W, while collector/pipe and whole-system balances use the existing
 1e-3 J + 1e-8 times reference-energy tolerance. `routing_new_collector_energy_j`
 records admitted collector heat before pipe losses, independently of delivered
@@ -1361,13 +1409,13 @@ and scheduling ownership. No source or boiler state commits in this solve.
 The single-storage house assembly retains its existing flow controller and
 mixing/bypass ports, replacing the load's extraction law and fallback balance.
 
-Routed `consumers.csv` exports actual `supply_temperature_k`,
-`return_temperature_k`, `mass_flow_kg_per_s`, `delivered_power_w`,
-`demand_power_w`, `unmet_power_w` and `capacity_power_w`, plus
-`supply_setpoint_temperature_k`, `boiler_request_power_w`, `boiler_heat_power_w`
+Routed `consumers.csv` exports actual `supply_temperature_deg_c`,
+`return_temperature_deg_c`, `mass_flow_kg_per_s`, `delivered_power_kw`,
+`demand_power_kw`, `unmet_power_kw` and `capacity_power_kw`, plus
+`supply_setpoint_temperature_deg_c`, `boiler_request_power_kw`, `boiler_heat_power_kw`
 and `supply_deficit_temperature_k` (nonnegative, zero without flow). These
 held accepted interval observations are also `network_*` storage channels; the initial row
-is a zero-duty placeholder. Manifest metadata declares K, kg/s and W and
+is a zero-duty placeholder. Manifest metadata declares °C (K for the deficit), kg/s and kW and
 `interval_end` timing. Delivered/unmet energy remains in existing cumulative
 routing channels. Export independently checks the exchanger law, primary
 enthalpy and demand split to 1e-5 W, alongside storage/interface/network/system
@@ -1388,7 +1436,8 @@ YAML selection, integrated PTES response, reset and rollback checks.
 water ports as the simple boiler. Each component owns its immutable design:
 nominal/minimum water-side power, positive start duration, fuel start energy,
 and efficiencies at minimum/nominal load (linear interpolation between them).
-Schema 0.2 uses `nominal_heat_power_kw` and `minimum_heat_power_kw`; normalized
+Schema 0.2 uses `nominal_heat_power_kw`, `minimum_heat_power_kw` and
+`start_energy_kwh`; normalized
 runtime quantities are W, s and J. Efficiencies are dimensionless in (0, 1].
 Minimum power must be strictly below nominal power. The existing simple model
 retains its instantaneous behavior.
@@ -1436,7 +1485,7 @@ rejection discards candidates and counters. Reset starts both boilers cold/off
 with zero counters. Temperature-only restart files retain their existing meaning
 and do not resume boiler startup/counters. Native `boiler.csv` and `boiler_2.csv`
 contain mode, remaining startup time, starts, running seconds, useful/fuel/start-
-loss/combustion-loss cumulative J and interval-mean water power. The manifest
+loss/combustion-loss cumulative kWh and interval-mean water power in kW. The manifest
 identifies modes and channels; `routing_summary.json.boilers` reports each unit.
 Each fuel balance checks `fuel = useful + start_loss + combustion_loss` using
 1e-3 J + 1e-8 times fuel energy; an additional check equates summed boiler useful

@@ -18,6 +18,7 @@ from enersyslab.plot_downsampling import (
 )
 from enersyslab.plot_labels import channel_label
 from enersyslab.results import RESULT_VERSION, channel_metadata
+from enersyslab.units import convert_document, display_values
 
 
 @dataclass
@@ -36,8 +37,14 @@ def load_run(directory):
     manifest = json.loads((directory / "manifest.json").read_text())
     balances = json.loads((directory / "energy_balance.json").read_text())
     version = manifest.get("result_version")
-    if version is not None and version != RESULT_VERSION:
+    if version is not None and version not in ("1.0", RESULT_VERSION):
         raise ValueError(f"Unsupported result version: {version}")
+    if version == "2.0":
+        manifest = convert_document(manifest, to_si=True)
+        balances = convert_document(balances, to_si=True)
+        for section in ("plant", "controls", "scenario"):
+            if section in manifest:
+                manifest[section]["schema_version"] = "0.1"
     declared = manifest.get("results")
     entries = (
         declared.items()
@@ -64,6 +71,8 @@ def load_run(directory):
             if matrix.shape[1] != len(columns):
                 raise ValueError(f"Invalid columns in {path.name}")
             data = {c: matrix[:, i] for i, c in enumerate(columns)}
+        if version == "2.0":
+            data = convert_document(data, to_si=True)
         times, steps = data["time_s"], data["dt_s"]
         if (
             len(times) == 0
@@ -94,15 +103,10 @@ def interval_mean(times, energy):
     return times, rates
 
 
-def _display(values, unit):
-    conversions = {
-        "K": (1, -273.15, "°C"),
-        "J": (1 / 3.6e9, 0, "MWh"),
-        "J/m²": (1 / 3.6e6, 0, "kWh/m²"),
-        "W": (1e-3, 0, "kW"),
-    }
-    factor, offset, label = conversions.get(unit, (1, 0, unit))
-    return values * factor + offset, label
+def _display(values, unit, *, temperature_difference=False):
+    if unit == "K" and temperature_difference:
+        return values, "K"
+    return display_values(values, unit)
 
 
 def prepare_curves(
@@ -193,7 +197,11 @@ def prepare_curves(
         kind, unit = spec["kind"], spec["unit"]
         group = "energies" if kind == "cumulative" else "signals"
         key = group + "_" + unit.replace("/", "_per_").replace("²", "2")
-        converted, display_unit = _display(values, unit)
+        converted, display_unit = _display(
+            values,
+            unit,
+            temperature_difference=name.endswith("deficit_temperature_k"),
+        )
         interval = (
             kind == "interval_mean" or spec.get("timing") == "interval_end"
         )

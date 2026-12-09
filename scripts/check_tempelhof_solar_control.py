@@ -15,6 +15,7 @@ import numpy as np
 import yaml
 
 from enersyslab.config import read_yaml
+from enersyslab.results import read_trace
 from enersyslab.solar import Geometry, prepare_solar
 from enersyslab.weather import WeatherHour
 
@@ -81,13 +82,9 @@ def check(output):
         check=True,
         cwd=ROOT,
     )
-    control = np.genfromtxt(
-        output / "run/solar_control.csv", delimiter=",", names=True
-    )
-    dispatch = np.genfromtxt(
-        output / "run/thermal_dispatch.csv", delimiter=",", names=True
-    )
-    ptes = np.genfromtxt(output / "run/ptes.csv", delimiter=",", names=True)
+    control = read_trace(output / "run/solar_control.csv")
+    dispatch = read_trace(output / "run/thermal_dispatch.csv")
+    ptes = read_trace(output / "run/ptes.csv")
     state = source["initial_state"]["ptes"]
     for i, temperature in enumerate(state["temperatures_deg_c"]):
         assert ptes[f"layer_{i}_temperature_k"][0] == temperature + 273.15
