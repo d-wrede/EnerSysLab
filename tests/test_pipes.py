@@ -7,7 +7,13 @@ import numpy as np
 import pytest
 import yaml
 
-from enersyslab.config import Controls, Plant, load_configuration, read_yaml
+from enersyslab.config import (
+    Controls,
+    Plant,
+    Scenario,
+    load_configuration,
+    read_yaml,
+)
 from enersyslab.pipes import ThermalPipe
 from enersyslab.simulation import build_simulation
 from enersyslab.solar_routing import PIPE_NAMES, route_heat
@@ -187,3 +193,94 @@ def test_tempelhof_piped_yaml_run(tmp_path, coefficient):
             manifest["results"][name]["channels"]["mass_flow_kg_per_s"]["unit"]
             == "kg/s"
         )
+
+
+@pytest.mark.parametrize("demand", [0.0, 250000.0])
+@pytest.mark.parametrize("buffer", [293.15, 363.15])
+def test_closed_shared_charge_branch_preserves_direct_heat(demand, buffer):
+    plant, controls = configuration()
+    rates, streams, _ = route_heat(
+        plant,
+        controls.routing,
+        (293.15, 333.15, 313.15, buffer),
+        298.15,
+        1200,
+        demand,
+        333.15,
+        318.15,
+        ptes_charge_enabled=False,
+    )
+    assert rates["new_charge"] == rates["existing_charge"] == 0
+    assert rates["new_charge_mass_flow_kg_per_s"] == 0
+    assert streams[0][0] == 0
+    assert rates["new_direct"] == pytest.approx(demand)
+    assert rates["new_collector"] == pytest.approx(
+        rates["new_direct"] + sum(rates[f"{name}_loss"] for name in PIPE_NAMES)
+    )
+    if not demand:
+        assert rates["new_mass_flow_kg_per_s"] == 0
+
+
+def test_minimum_solar_flow_switch_retries_without_committing_state():
+    pytest.importorskip("thermal_energy_storage_model")
+    from enersyslab.adapters.solar_routing import RoutedStorage
+    from enersyslab.adapters.tes_1d_coupled import (
+        CircuitCouplingError,
+        TwoCircuitStorage,
+    )
+
+    scenario = Scenario.model_validate(
+        read_yaml(PROJECT / "scenarios/tempelhof_solar_70.yaml")
+    )
+    plant, controls = configuration()
+    # Synthetic warm pit with a colder bottom, sharing the return header
+    # with discharge. Irradiance puts charging just above its minimum flow.
+    scenario.initial_state["ptes"] = {
+        "temperatures_k": [327.15, 324.15, 322.15, 321.15] + [320.65] * 6,
+        "ground_temperature_k": 303.15,
+    }
+    scenario.initial_state["buffer"] = {"temperature_k": 324.6}
+    storage = RoutedStorage(
+        plant,
+        scenario,
+        controls,
+        lambda time: (276.0, 258.0, 200000.0, 333.15, 324.0),
+    )
+    initial_energy = storage.model.get_stored_energy(storage.committed)
+    before = storage.snapshot()
+    storage.buffer(75)
+    storage.ptes_charge_attempted = False
+    # The unspecialized Newton solve has no consistent switched branch.
+    with pytest.raises(CircuitCouplingError, match="time_s=0, dt_s=75"):
+        TwoCircuitStorage.step(storage, 0, 75)
+    assert storage.snapshot() == before
+
+    storage.buffer(75)
+    assert storage.step(0, 75)[0]
+    assert storage.ptes_charge_blocked
+    assert storage.pending_routing[1]["new_charge"] == 0
+    assert storage.pending_routing[1]["ptes_discharge"] > 0
+    candidate = storage.candidate.state.temperatures.copy()
+    ground = storage.candidate.state.loss_state.copy()
+    final_energy = storage.trial_model.get_stored_energy(
+        storage.candidate.state
+    )
+    powers = storage.interval_data[0]
+    assert final_energy - initial_energy == pytest.approx(
+        75 * (powers[0] - powers[3] - storage.candidate.Q_loss), abs=1e-3
+    )
+    # Simulate PathSim rejecting this successful local trial: neither water,
+    # soil, buffer, controller state nor energy counters may be committed.
+    storage.revert()
+    assert not storage.ptes_charge_blocked
+    assert storage.snapshot() == before
+    storage.buffer(75)
+    assert storage.step(0, 75)[0]
+    np.testing.assert_array_equal(
+        storage.candidate.state.temperatures, candidate
+    )
+    np.testing.assert_array_equal(storage.candidate.state.loss_state, ground)
+    storage.sample(75, 75)
+    assert storage.committed.time == 75
+    storage.buffer(75)
+    assert not storage.ptes_charge_blocked

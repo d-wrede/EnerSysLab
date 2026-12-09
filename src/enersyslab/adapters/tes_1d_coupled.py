@@ -39,6 +39,10 @@ ENERGIES = [
 ]
 
 
+class CircuitCouplingError(ValueError):
+    """No consistent interval-mean circuit outlet temperatures were found."""
+
+
 class SurfaceAmbientLoss(LossModel):
     """Separate lid, side and floor U-values against one ambient boundary.
 
@@ -340,7 +344,11 @@ class TwoCircuitStorage(TransactionalStorage):
             else:
                 break
         self.revert()
-        raise ValueError("TES-1D circuit coupling did not converge")
+        raise CircuitCouplingError(
+            "TES-1D circuit coupling did not converge "
+            f"at time_s={self.committed.time:g}, dt_s={dt:g} "
+            f"(outlet residual={error:.6g} K)"
+        )
 
     def trial_values(self):
         out = self.candidate

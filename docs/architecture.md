@@ -614,6 +614,8 @@ boiler and consumer calculations use the iterated outlet means. Instantaneous
 port-layer observations remain separate signals and serve as the initial guess.
 Only successful sampling commits the converged candidate and energy integrals;
 rejection discards all pending data. Failure to converge is a simulation error.
+Coupling errors include the committed simulation time, attempted interval and
+outlet-temperature residual to locate the failed operating point.
 PathSim schedules hourly irradiance boundaries and owns interval acceptance;
 TES-1D owns only internal stability substeps. No external LTE estimate is claimed.
 
@@ -1065,6 +1067,19 @@ energies commit only in successful sampling; event rejection restores both.
 The PTES retains its conservative interval-mean outlet solve. This dedicated
 assembly is an ideal hydraulic reduction, not a generic priority-dispatch engine
 or a pressure solver. Its configured 75 s interval needs independent refinement.
+
+A shared inlet/outlet header can move the collector return across a minimum
+flow or temperature admission threshold during outlet iteration. The switched
+residual can then have no consistent root. If a routed solve fails after trying
+PTES charging, the adapter retries once from the same committed state with that
+solar charging branch closed for the entire trial. The combined collector also
+closes its shared buffer charging branch; direct solar supply and both storage
+discharge paths remain available. Independent existing-field buffer charging in
+the two-field variant remains available too. This conservative active-set
+fallback curtails heat for that interval rather than relaxing temperature,
+minimum-flow or conservation tolerances. It resets on rejection and on the next
+interval; no failed candidate, water/soil state, buffer state, control hysteresis
+or energy integral is committed. A second coupling failure is still an error.
 
 Exports separate field direct heat, both stores' charging and discharge,
 pellet/network heat, losses and curtailment. SI cumulative-energy differences

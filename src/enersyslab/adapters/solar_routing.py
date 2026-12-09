@@ -2,7 +2,10 @@
 
 import numpy as np
 
-from enersyslab.adapters.tes_1d_coupled import TwoCircuitStorage
+from enersyslab.adapters.tes_1d_coupled import (
+    CircuitCouplingError,
+    TwoCircuitStorage,
+)
 from enersyslab.models import MixedWaterTank
 from enersyslab.solar_routing import PIPE_NAMES, PIPE_QUANTITIES, route_heat
 
@@ -92,6 +95,8 @@ class RoutedStorage(TwoCircuitStorage):
         ]
         self.routing_energies = np.zeros(len(self.rate_names))
         self.pending_routing = None
+        self.ptes_charge_blocked = False
+        self.ptes_charge_attempted = False
         self.running = {}
         self.observations = np.zeros(len(self.observation_names))
         for name in self.pipe_names:
@@ -111,6 +116,22 @@ class RoutedStorage(TwoCircuitStorage):
         super().buffer(dt)
         self.interval_dt = dt
         self.pending_routing = None
+        self.ptes_charge_blocked = False
+
+    def step(self, t, dt):
+        self.ptes_charge_attempted = False
+        try:
+            return super().step(t, dt)
+        except CircuitCouplingError:
+            if not self.ptes_charge_attempted:
+                raise
+            # Shared headers can move the collector return across a minimum
+            # flow/admission threshold, leaving no root on the switching
+            # branch. Retry once with PTES solar charging closed throughout
+            # the residual solve; direct supply and store discharge remain
+            # available. The combined field also closes buffer charging.
+            self.ptes_charge_blocked = True
+            return super().step(t, dt)
 
     def boundary(self, time, top, outlets):
         ambient, poa, demand, supply, returned = self.forcing(time)
@@ -137,6 +158,10 @@ class RoutedStorage(TwoCircuitStorage):
             * max(0, self.buffer_temperature - returned - c.discharge_margin_k)
             / dt,
             running=self.running,
+            ptes_charge_enabled=not self.ptes_charge_blocked,
+        )
+        self.ptes_charge_attempted = (
+            self.ptes_charge_attempted or streams[0][0] > 0
         )
         owner = next(
             c
@@ -232,3 +257,4 @@ class RoutedStorage(TwoCircuitStorage):
     def revert(self):
         super().revert()
         self.pending_routing = None
+        self.ptes_charge_blocked = False

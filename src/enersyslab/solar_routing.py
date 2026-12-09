@@ -181,6 +181,8 @@ def route_piped_field(
     demand,
     cp,
     running,
+    *,
+    charge_enabled=True,
 ):
     """One shared pipe pair and collector; ideal parallel receiver exchangers.
 
@@ -220,7 +222,8 @@ def route_piped_field(
         mixed_return = returned
         # First try splitting the full stream between network and storage.
         if (
-            outlet >= charge_required
+            charge_enabled
+            and outlet >= charge_required
             and receiving < control.maximum_temperature_k
         ):
             lower, upper = 0.0, 1.0
@@ -285,13 +288,15 @@ def route_piped_field(
                 )
             else:
                 mass = 0.0
-    if not direct and not charge:
+    if not direct and not charge and charge_enabled:
         mass, outlet, net, observations = point(receiver, charge_required)
         mixed_return = receiver
         if mass and receiving < control.maximum_temperature_k:
             charge = net
         else:
             mass = 0.0
+    if not direct and not charge:
+        mass = 0.0
     if not mass:
         observations = (mixed_return,) * 4 + (0.0, 0.0)
         outlet = mixed_return
@@ -426,6 +431,7 @@ def route_combined_field(
     cp,
     running,
     buffer_charge_limit,
+    ptes_charge_enabled=True,
 ):
     """One collector/pipe operating point with parallel storage exchangers.
 
@@ -440,6 +446,10 @@ def route_combined_field(
     ]
     fraction = min(1.0, buffer_flow / nominal)
     if buffer >= control.maximum_temperature_k or buffer_charge_limit <= 0:
+        fraction = 0.0
+    if not ptes_charge_enabled:
+        # The common field has no independently controlled buffer-only
+        # operating point. Close its shared storage branch for this trial.
         fraction = 0.0
 
     def evaluate(share):
@@ -457,6 +467,7 @@ def route_combined_field(
             demand,
             cp,
             running,
+            charge_enabled=ptes_charge_enabled,
         )
         mass = rates["new_charge_mass_flow_kg_per_s"]
         outlet = rates["new_charge_outlet_temperature_k"]
@@ -505,6 +516,7 @@ def route_heat(
     buffer_charge_limit=float("inf"),
     buffer_discharge_limit=float("inf"),
     running=None,
+    ptes_charge_enabled=True,
 ):
     """Return W and PTES inlet streams from SI observations.
 
@@ -533,6 +545,7 @@ def route_heat(
             cp,
             running,
             buffer_charge_limit,
+            ptes_charge_enabled,
         )
         left -= rates["new_direct"]
     for field, pump, receiver, receiving, ceiling in (
@@ -554,6 +567,7 @@ def route_heat(
                 left,
                 cp,
                 running,
+                charge_enabled=ptes_charge_enabled,
             )
             rates.update(field_rates)
             left -= field_rates["new_direct"]
@@ -629,6 +643,7 @@ def route_heat(
             if (
                 charge_outlet >= receiving + control.charge_difference_k
                 and receiving < control.maximum_temperature_k
+                and (field != "new" or ptes_charge_enabled)
             )
             else 0.0
         )
