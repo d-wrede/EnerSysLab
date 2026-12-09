@@ -1,7 +1,6 @@
 """Command-line configuration validation and simulation."""
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -181,17 +180,11 @@ def main(argv: list[str] | None = None) -> int:
             }
             balances = runtime.run().export(args.output)
         if args.command == "simulate":
-            print(json.dumps(balances, indent=2))
-            return (
-                0
-                if all(
-                    item["within_tolerance"]
-                    and item.get("interface_within_tolerance", True)
-                    and item.get("system_within_tolerance", True)
-                    for item in balances.values()
-                )
-                else 1
-            )
+            from enersyslab.run_summary import failed_checks, summary_lines
+
+            print("\n".join(summary_lines(balances, args.output)))
+            return 1 if failed_checks(balances) else 0
+
     except (OSError, ValueError, yaml.YAMLError) as exc:
         kind = {
             "import-try": "TRY input",

@@ -4,6 +4,7 @@ One or two fields serve ideal network and storage exchangers. Heat sent to
 network and storage is divided from collector power, never counted twice.
 """
 
+from enersyslab.component_roles import role_component, role_name
 from enersyslab.models import collector_outlet
 from enersyslab.pipes import ThermalPipe
 
@@ -123,7 +124,15 @@ def routing_loops(plant):
             )
             for loop in loops
         )
-    return loops
+    return tuple(
+        tuple(
+            role_name(plant, endpoint.split(".")[0])
+            + "."
+            + endpoint.split(".")[1]
+            for endpoint in loop
+        )
+        for loop in loops
+    )
 
 
 def piped_operating_point(
@@ -381,6 +390,7 @@ def validate_routing(plant, controls):
         roles.update({n: "stationary_thermal_pipe" for n in PIPE_NAMES})
     if plant.components["consumers"].model == "aggregate_heat_substation":
         roles["consumers"] = "aggregate_heat_substation"
+    roles = {role_name(plant, n): model for n, model in roles.items()}
     actual = {
         n: "simple_collector" if c.model == "quadratic_collector" else c.model
         for n, c in plant.components.items()
@@ -388,7 +398,7 @@ def validate_routing(plant, controls):
     if actual != roles:
         raise ValueError("Solar assembly requires its declared roles")
     if combined and (
-        plant.components["existing_pump"].parameters["mass_flow_kg_per_s"]
+        role_component(plant, "existing_pump").parameters["mass_flow_kg_per_s"]
         >= plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
     ):
         raise ValueError("Buffer branch flow must be below total solar flow")
@@ -436,7 +446,7 @@ def validate_routing(plant, controls):
         if combined and field != "new":
             raise ValueError("Combined field uses only the new flow setting")
         pump = "existing_pump" if field == "existing" else "solar_pump"
-        nominal = plant.components[pump].parameters["mass_flow_kg_per_s"]
+        nominal = role_component(plant, pump).parameters["mass_flow_kg_per_s"]
         if limits.maximum_mass_flow_kg_per_s > nominal:
             raise ValueError("Solar maximum flow exceeds plant pump capacity")
 
@@ -491,7 +501,7 @@ def route_combined_field(
     """
     bottom, _, top, buffer = temperatures
     nominal = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
-    buffer_flow = plant.components["existing_pump"].parameters[
+    buffer_flow = role_component(plant, "existing_pump").parameters[
         "mass_flow_kg_per_s"
     ]
     fraction = min(1.0, buffer_flow / nominal)
@@ -625,7 +635,7 @@ def route_heat(
             left -= field_rates["new_direct"]
             continue
         p = plant.components[f"{field}_collectors"].parameters
-        flow = plant.components[pump].parameters["mass_flow_kg_per_s"]
+        flow = role_component(plant, pump).parameters["mass_flow_kg_per_s"]
         direct_outlet, direct_potential = collector_outlet(
             p, poa, returned, ambient, flow, cp
         )
@@ -746,7 +756,9 @@ def route_heat(
         left,
         network_conductance * max(0, buffer - returned),
         buffer_discharge_limit,
-        plant.components["buffer_load_pump"].parameters["mass_flow_kg_per_s"]
+        role_component(plant, "buffer_load_pump").parameters[
+            "mass_flow_kg_per_s"
+        ]
         * cp
         * max(0, buffer - returned),
     )
@@ -760,7 +772,7 @@ def route_heat(
         left,
         ptes_discharge_limit,
         network_conductance * max(0, hot - ptes_return),
-        plant.components["load_pump"].parameters["mass_flow_kg_per_s"]
+        role_component(plant, "load_pump").parameters["mass_flow_kg_per_s"]
         * cp
         * max(0, hot - ptes_return),
     )
@@ -812,11 +824,11 @@ def route_substation_network(
     station = substation(plant.components["consumers"])
     cp = next(iter(plant.media.values())).specific_heat_j_per_kg_k
     flow = (
-        plant.components["load_pump"].parameters["mass_flow_kg_per_s"]
+        role_component(plant, "load_pump").parameters["mass_flow_kg_per_s"]
         if demand > 0
         else 0.0
     )
-    pump = plant.components["load_pump"].parameters
+    pump = role_component(plant, "load_pump").parameters
     if pump.get("minimum_mass_flow_kg_per_s") is not None:
         flow = station.operating_flow(
             supply,

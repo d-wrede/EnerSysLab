@@ -40,12 +40,15 @@ components:
     model: prescribed_mass_flow
     medium: water
     parameters:
+      # Upper bound and reference flow for the buffer charging fraction.
       mass_flow_kg_per_s: 15.0
-  load_pump:
+  # Network circulation; ideal buffer/PTES preheaters upstream of boilers.
+  network_supply_pump:
     kind: pump
     model: prescribed_mass_flow
     medium: water
     parameters:
+      # Design upper bound; active flow selected within the limits below.
       mass_flow_kg_per_s: 8.0
       # Provisional operating range; no hydraulic pump curve is modeled.
       minimum_mass_flow_kg_per_s: 0.5
@@ -109,13 +112,17 @@ components:
       # No measured IAM coefficient available: assume IAM = 1.
       iam_b0: null
   # Ideal buffer exchanger branch of the common solar circuit.
-  existing_pump:
+  # Only the combined solar field may charge this buffer; no boiler path.
+  buffer_charge_pump:
     kind: pump
     model: prescribed_mass_flow
     medium: water
     parameters:
+      # Branch-fraction reference, NOT fixed actual flow:
+      # buffer share of admitted storage flow = 1.0927152317880795 / 15.
       mass_flow_kg_per_s: 1.0927152317880795
-  buffer_load_pump:
+  # Ideal exchanger preheating network return; upper bound, duty limited.
+  buffer_discharge_pump:
     kind: pump
     model: prescribed_mass_flow
     medium: water
@@ -149,6 +156,10 @@ components:
       # PROVISIONAL: assumed insulation loss, not a measured/design value.
       linear_loss_w_per_m_k: 0.3
       ambient_temperature_deg_c: 10.0
+# Reduced assembly: these closed storage loops declare routing roles.
+# Direct solar -> network, solar -> buffer/PTES and buffer/PTES -> network
+# use idealized heat exchangers (no finite UA or approach losses).
+# consumers uses a separate finite-UA exchanger; boilers heat network only.
 connections:
 - from: ptes.charge_out
   to: solar_pump.inlet
@@ -161,12 +172,12 @@ connections:
 - from: solar_supply_pipe.outlet
   to: ptes.charge_in
 - from: buffer.charge_out
-  to: existing_pump.inlet
-- from: existing_pump.outlet
+  to: buffer_charge_pump.inlet
+- from: buffer_charge_pump.outlet
   to: buffer.charge_in
 - from: ptes.discharge_out
-  to: load_pump.inlet
-- from: load_pump.outlet
+  to: network_supply_pump.inlet
+- from: network_supply_pump.outlet
   to: boiler.inlet
 - from: boiler.outlet
   to: boiler_2.inlet
@@ -175,7 +186,7 @@ connections:
 - from: consumers.outlet
   to: ptes.discharge_in
 - from: buffer.discharge_out
-  to: buffer_load_pump.inlet
-- from: buffer_load_pump.outlet
+  to: buffer_discharge_pump.inlet
+- from: buffer_discharge_pump.outlet
   to: buffer.discharge_in
 solar_routing: direct_buffer_ptes

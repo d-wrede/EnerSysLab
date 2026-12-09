@@ -784,7 +784,7 @@ class Plant(VersionedContract):
                 is not None
             ) and not (
                 self.solar_routing == "direct_buffer_ptes"
-                and name == "load_pump"
+                and name in ("load_pump", "network_supply_pump")
                 and self.components.get("consumers") is not None
                 and self.components["consumers"].model
                 == "aggregate_heat_substation"

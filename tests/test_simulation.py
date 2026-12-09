@@ -152,6 +152,9 @@ def test_simulate_cli(tmp_path, capsys):
         )
         == 0
     )
-    balance = json.loads(capsys.readouterr().out)["tank"]
+    assert "Balance checks: OK" in capsys.readouterr().out
+    balance = json.loads((tmp_path / "energy_balance.json").read_text())[
+        "tank"
+    ]
     assert balance["within_tolerance"]
     assert (tmp_path / "tank.csv").exists()

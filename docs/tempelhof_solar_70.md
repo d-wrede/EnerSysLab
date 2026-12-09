@@ -5,6 +5,40 @@ TRNSYS model or a calibration against measurements. Entry point:
 [`tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml).
 The original operational scenarios and controls remain available unchanged.
 
+## Pump roles and reduced heat paths
+
+| Current component | Legacy alias | Meaning of mass flow |
+| --- | --- | --- |
+| `solar_pump` | unchanged | 15 kg/s upper bound and reference for charging split; active range 2.05–15 kg/s |
+| `buffer_charge_pump` | `existing_pump` | 1.0927152317880795 kg/s reference for buffer share: divide by 15, about 7.285%; actual branch flow follows admitted storage flow |
+| `buffer_discharge_pump` | `buffer_load_pump` | 8 kg/s upper bound for buffer discharge, limited by available heat and duty |
+| `network_supply_pump` | `load_pump` | 8 kg/s design upper bound; active network circulation 0.5–8 kg/s, stopped without demand |
+
+None of these Solar70 values prescribe constant actual circulation.
+The routing controls' legacy `field_flows.new` key addresses the single
+combined field. The plant loops declare the reduced assembly, rather than a
+complete hydraulic pipe diagram. Solar-to-network, solar-to-buffer/PTES and
+buffer/PTES-to-network transfers use ideal exchangers. The consumer exchanger
+alone uses finite UA. Only the combined solar field charges the buffer;
+network return, PTES and pellet boilers have no buffer charging connection.
+Boilers reheat the network downstream of both store preheaters. Boiler-buffer
+charging requires a separate model task with an explicit hydraulic connection
+and its own charging enable.
+
+Old component aliases remain accepted; a role cannot declare both names.
+Saved native `existing_*`/`new_*` channels remain readable. New
+`routing_summary.json` aliases state receiver/function directly:
+`solar_buffer_charge`, `solar_ptes_charge`, `solar_direct`, `solar_network`
+(all MWh). The last includes initial store heat and equals delivered minus
+pellet heat. Legacy summary keys remain for existing reports.
+`simulate` prints compact consumption totals and balance status; the complete
+JSON checks remain in the output directory. Solar coverage divides this
+network heat by requested heat, not delivered heat or collector yield.
+`solar_thermal_demand_coverage_percent` stores this ratio; legacy
+`solar_share_percent` keeps its delivered-heat denominator.
+PV coverage requires PV consumption and electrical demand; this scenario
+provides neither. Missing metrics and zero-denominator coverage are omitted.
+
 ## Active configuration: existing buffers and one combined solar field
 
 The `tempelhof_solar_70` entry point now uses the existing

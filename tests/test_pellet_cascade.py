@@ -375,7 +375,7 @@ def test_actual_cascade_rating_and_enable_limit(tmp_path, variable, enabled):
     pytest.importorskip("thermal_energy_storage_model")
     plant, scenario = load_configuration(write_case(tmp_path))
     if not variable:
-        pump = plant.components["load_pump"].parameters
+        pump = plant.components["network_supply_pump"].parameters
         pump["minimum_mass_flow_kg_per_s"] = None
         pump["maximum_mass_flow_kg_per_s"] = None
     storage = build_simulation(plant, scenario).storage

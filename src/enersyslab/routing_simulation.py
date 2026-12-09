@@ -9,6 +9,7 @@ from pathsim import Connection, Simulation
 from pathsim.events import Schedule
 from pathsim.solvers import RKBS32
 
+from enersyslab.component_roles import role_component
 from enersyslab.config import Controls, read_yaml
 from enersyslab.demand import load_demand
 from enersyslab.models import heating_demand
@@ -206,6 +207,17 @@ class RoutingRuntime:
             accepted_intervals=len(times) - 1,
             final_time_s=float(times[-1]),
         )
+        # Explicit receiver/function names alongside legacy result keys.
+        summary.update(
+            solar_network=summary["non_boiler_network"],
+            solar_buffer_charge=summary["existing_charge"],
+            solar_ptes_charge=summary["new_charge"],
+            solar_direct=summary["existing_direct"] + summary["new_direct"],
+        )
+        if energy("demand") > 0:
+            summary["solar_thermal_demand_coverage_percent"] = (
+                100 * summary["solar_network"] / summary["demand"]
+            )
         summary["pipes"] = {}
         cp = self.storage.buffer_model.specific_heat_j_per_kg_k
         for name in self.storage.pipe_names:
@@ -343,7 +355,7 @@ class RoutingRuntime:
                     np.all(np.isfinite(residuals)) and maximum <= 1e-5
                 ),
             )
-            pump = self.storage.plant.components["load_pump"].parameters
+            pump = role_component(self.storage.plant, "load_pump").parameters
             minimum = pump.get("minimum_mass_flow_kg_per_s")
             maximum = pump.get("maximum_mass_flow_kg_per_s")
             if minimum is None:

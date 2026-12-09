@@ -215,7 +215,7 @@ The initial step is capped at maximum step and duration. Inputs are constant for
 the entire run. Calling `Runtime.run()` starts a fresh run from initial state.
 
 `enersyslab simulate <scenario.yaml> --output <directory>` writes one
-`<tank_id>.csv` per tank and `energy_balance.json`, and prints balances to stdout.
+`<tank_id>.csv` per tank and `energy_balance.json`, and prints a compact summary to stdout.
 CSV columns are `time_s`, `dt_s`, `temperature_k`, `flow_energy_j`,
 `loss_energy_j`. The initial condition has `time_s=dt_s=0`; every subsequent row
 is a completed accepted step, with its actual dt passed to the recorder.
@@ -1450,3 +1450,32 @@ startup, single-unit supply, follower staging, hysteresis, low-load shutdown and
 restart. Tests also force PathSim event rejection and compare committed snapshots
 including boiler states/counters, verify exact startup splitting and aborted
 starts, and check deterministic fresh-run replay.
+
+### Functional routing names and terminal summary
+
+The routed assembly accepts `buffer_charge_pump`, `buffer_discharge_pump`
+and `network_supply_pump` for the legacy roles `existing_pump`,
+`buffer_load_pump` and `load_pump`. Original IDs are preserved in validated
+configuration and manifests; declaring both aliases for one role is rejected.
+Legacy YAML and saved results remain readable without migration.
+In the common field, buffer charging flow is a fraction relative to
+`solar_pump.mass_flow_kg_per_s`, not a fixed pump operating point.
+
+Routing summaries add receiver-based MWh aliases `solar_buffer_charge`,
+`solar_ptes_charge`, `solar_direct` and `solar_network`; legacy fields and
+native channels remain available. `solar_thermal_demand_coverage_percent`
+uses requested heat; legacy `solar_share_percent` retains delivered heat as
+its denominator. `solar_network` is delivered minus pellet
+heat and includes initial storage inventory, without an origin tracer.
+The CLI shows only available totals, hours below setpoint and balance status;
+failed tolerance gates retain exit status 1 and are named in the summary.
+Machine-readable checks remain in `energy_balance.json`.
+Solar thermal coverage uses consumed non-boiler network heat / requested heat,
+including initial storage heat. Collector production is not this numerator.
+Optional `pv_consumed_mwh` / `electricity_demand_mwh` routing totals enable PV
+coverage only with explicit consumption allocation; generation alone does not.
+Missing quantities and zero demand omit coverage. Current thermal scenarios
+have no electrical consumption allocation and therefore show no PV coverage.
+The same summary is used for profiled runs. Single-store weather runs use
+available cumulative J totals from the balance, converted to MWh; unassigned
+solar production does not yield a coverage percentage.

@@ -82,7 +82,7 @@ def station_assembly():
             if edge["to"] != "boiler_2.inlet"
         ]
     # These legacy valve/return tests deliberately retain fixed circulation.
-    pump = plant["components"]["load_pump"]["parameters"]
+    pump = plant["components"]["network_supply_pump"]["parameters"]
     pump.pop("minimum_mass_flow_kg_per_s")
     pump.pop("maximum_mass_flow_kg_per_s")
     controls = read_yaml(PROJECT / "controls_tempelhof_solar_70.yaml")
@@ -328,7 +328,7 @@ def test_station_selects_bounded_flow_at_setpoint(demand):
 )
 def test_yaml_rejects_invalid_network_pump_range(low, high):
     raw = read_yaml(PROJECT / "plant_tempelhof_solar_70.yaml")
-    raw["components"]["load_pump"]["parameters"].update(
+    raw["components"]["network_supply_pump"]["parameters"].update(
         minimum_mass_flow_kg_per_s=low, maximum_mass_flow_kg_per_s=high
     )
     with pytest.raises(ValueError):
