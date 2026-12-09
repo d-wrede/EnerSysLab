@@ -1107,6 +1107,13 @@ solar delivery plus charging of both stores, and retain separate PTES/buffer
 exchange paths. Biomass/delivery/unmet counters come from the routing integrals,
 not the PTES-only parent counters. Source IDs remain in the graph and each
 aggregate names its source channels; saved routing-summary endpoints are checked.
+The routed Solar-70 common quadratic field, aggregate substation and pellet
+cascade use the same layout. Optional `roles.boilers` lists the aggregated
+generators; `roles.boiler` selects the unit connected immediately upstream of
+the load for the shared outlet. The flame uses summed nominal water power;
+displayed biomass heat retains the conservative routing useful-heat integral,
+excluding fuel losses. Missing boiler outlet observations fall back to the
+load's actual `supply_temperature_k`; older single-boiler JSON remains supported.
 Buffer inventory uses its saved SI heat capacity and temperature; historical
 runs without a buffer show an explicitly unmodelled 15-m³ placeholder.
 No runtime or controller contracts are changed.

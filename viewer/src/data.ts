@@ -11,7 +11,7 @@ export interface Replay {
   replay_version: string; title: string; time_s: number[];
   calendar: string; inventory_reference_deg_c: number;
   time_reference: { origin?: string } | null;
-  roles: Record<'storage' | 'solar' | 'boiler' | 'load', string> & {buffer?: string; solar_fields?: string[]};
+  roles: Record<'storage' | 'solar' | 'boiler' | 'load', string> & {buffer?: string; solar_fields?: string[]; boilers?: string[]};
   routing?: string | null;
   metrics?: Record<string, Channel>;
   buffer?: {component_id: string; volume_m3: number; capacity_j_per_k: Value} | null;

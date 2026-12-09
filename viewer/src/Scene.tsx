@@ -69,7 +69,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     return channel ? value(data, storage, channel, time) : null;
   }
   const maxSolar = useMemo(() => (data.metrics?.['solar_energy_j:mean'] ?? data.traces[storage].channels['solar_energy_j:mean']).values.reduce<number>((m, v) => Math.max(m, v ?? 0), 1), [data, storage]);
-  const nominal = data.graph.components[data.roles.boiler].parameters.nominal_heat_power_w as number | undefined;
+  const nominal = (data.roles.boilers ?? [data.roles.boiler]).reduce((sum, id) => sum + ((data.graph.components[id].parameters.nominal_heat_power_w as number | undefined) ?? 0), 0);
   const flame = Math.max(0, Math.min(1, (boiler ?? 0) / (nominal || 500000)));
   const fill = Math.max(0, Math.min(1, (solar ?? 0) / maxSolar));
   const cumulative = (c: string) => {
@@ -148,12 +148,12 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
       {flame > 0 && <path transform={`translate(41 90) scale(${.3 + .7 * flame})`} d="M0 0C-40-5-26-35-15-44C-14-25 3-37 0-64C42-27 35-2 0 0" fill="#ffb34b"/>}
     </g>
     <Label x={850} y={242} title="Biomassekessel" detail={`${format(scale(boiler, .001), 0)} kW Wärme`}/>
-    <text x="855" y="437" className="small">Vorlauf {format(celsius(value(data, data.roles.boiler, 'outlet_temperature_k', time)))} °C</text>
+    <text x="855" y="437" className="small">Vorlauf {format(celsius(value(data, data.roles.boiler, 'outlet_temperature_k', time) ?? value(data, data.roles.load, 'supply_temperature_k', time)))} °C</text>
     <g transform={`translate(${layout.houses.x} ${layout.houses.y})`}>
       {[0, 65].map((x, i) => <g key={i} transform={`translate(${x} ${i * -20})`}><path d="M0 25 30 0 60 25V83H0Z" fill="#d5c8a9" stroke="#f2e3bf" strokeWidth="2"/><path d="M-5 25 30-5 65 25" fill="#8a5145" stroke="#a1715b" strokeWidth="5"/><rect x="12" y="38" width="12" height="15" fill="#efbe62"/><rect x="37" y="38" width="12" height="15" fill="#efbe62"/><rect x="24" y="63" width="14" height="20" fill="#6c776e"/></g>)}
     </g>
     <Label x={1010} y={485} title="Häuser & Warmwasser" detail={`${format(scale(delivered, .001), 0)} kW geliefert`}/>
-    <text x="1010" y="535" className="small">Vorlauf {format(celsius(value(data, data.roles.load, 'supply_actual_temperature_k', time)))} °C</text>
+    <text x="1010" y="535" className="small">Vorlauf {format(celsius(value(data, data.roles.load, 'supply_actual_temperature_k', time) ?? value(data, data.roles.load, 'supply_temperature_k', time)))} °C</text>
     {unmet !== null && unmet > 1 && <text x="990" y="546" className="unmet">Ungedeckt: {format(scale(unmet, .001))} kW</text>}
     <g transform="translate(930 565)">
       <rect width="270" height="160" rx="12" fill="#102831" stroke="#56716d"/>

@@ -264,11 +264,33 @@ def build_replay(
         ("load", "thermal_load"),
     ):
         matches = [c for c, spec in components.items() if spec["kind"] == kind]
-        if not matches or (role != "solar" and len(matches) != 1):
+        aggregate_boilers = (
+            role == "boiler" and routing == "direct_buffer_ptes"
+        )
+        if not matches or (
+            role != "solar" and not aggregate_boilers and len(matches) != 1
+        ):
             raise ValueError(f"Unsupported Tempelhof layout role: {kind}")
         roles[role] = matches[0]
         if role == "solar":
             roles["solar_fields"] = matches
+        if role == "boiler":
+            roles["boilers"] = matches
+            if len(matches) > 1:
+                # The shared symbol's outlet belongs to the final series unit.
+                outlets = [
+                    c
+                    for c in matches
+                    if any(
+                        edge["from"] == f"{c}.outlet"
+                        and components[edge["to"].split(".")[0]]["kind"]
+                        == "thermal_load"
+                        for edge in plant.get("connections", [])
+                    )
+                ]
+                if len(outlets) != 1:
+                    raise ValueError("Unsupported Tempelhof boiler outlet")
+                roles["boiler"] = outlets[0]
     if len(roles["solar_fields"]) > 1 and routing != "direct_buffer_ptes":
         raise ValueError(
             "Multiple solar fields require saved routing integrals"

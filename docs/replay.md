@@ -7,6 +7,12 @@ sowie `direct_buffer_ptes` mit zwei Solarfeldern und dem 15-m³-Bestandspuffer.
 Die Solarfelder erscheinen gemeinsam; ihre direkten Wärmelieferungen und
 Ladungen der beiden Speicher bleiben im Export getrennt nachvollziehbar.
 Andere Schaltungen und mehr als ein Zusatzpuffer werden abgewiesen.
+Auch Solar-70 mit gemeinsamem quadratischem Solarfeld, Wärmeübergabestation
+und zwei dynamischen Pelletkesseln wird unterstützt. Beide Kessel erscheinen
+als ein gemeinsames Symbol: Wärmeleistung und Wärmesumme stammen aus dem
+gesamten Routingintegral, die Flammenauslastung aus der summierten Nennleistung.
+Anfahr- und Verbrennungsverluste sind keine gelieferte Wärme.
+Für geänderte Simulationsergebnisse die HTML-Datei erneut exportieren.
 
 ## HTML exportieren
 
@@ -114,6 +120,11 @@ Das JSON enthält:
   deren `sources` die ursprünglichen Routingintegrale benennen; `roles.solar_fields`
   erhält beide Komponenten-IDs. `roles.buffer` und `buffer` beschreiben den
   tatsächlichen Puffer einschließlich Volumen und Wärmekapazität.
+- optional `roles.boilers` mit allen gemeinsam dargestellten Kessel-IDs;
+  `roles.boiler` bezeichnet bei der Kaskade den letzten Kessel vor der Last
+  und damit den gemeinsamen Vorlauf. Ältere Exporte mit nur `roles.boiler`
+  bleiben darstellbar. Fehlende Kesseltemperaturen nutzen die gespeicherte
+  tatsächliche Netzvorlauftemperatur der Last.
 
 Alle Arrays teilen `time_s` einschließlich Anfang und exaktem Laufende.
 Kontinuierliche Zustände und kumulierte Integrale werden linear interpoliert;

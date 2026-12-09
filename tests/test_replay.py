@@ -88,6 +88,40 @@ def test_conservative_nonuniform_steps_duplicates_and_final_partial_bin(
     assert data["inventory_reference_deg_c"] == 0
 
 
+def test_pellet_cascade_replay_aggregates_useful_heat(tmp_path):
+    pytest.importorskip("thermal_energy_storage_model")
+    from enersyslab.config import load_configuration
+    from enersyslab.simulation import build_simulation
+    from tests.test_pellet_cascade import write_case
+
+    runtime = build_simulation(*load_configuration(write_case(tmp_path))).run()
+    directory = tmp_path / "saved"
+    runtime.export(directory)
+    data = build_replay(directory)
+    assert data["roles"]["boilers"] == ["boiler", "boiler_2"]
+    assert data["roles"]["boiler"] == "boiler_2"
+    assert data["roles"]["solar_fields"] == ["collectors"]
+    # The representative outlet must follow topology, not manifest order.
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    components = manifest["plant"]["components"]
+    manifest["plant"]["components"] = dict(reversed(list(components.items())))
+    manifest_path.write_text(json.dumps(manifest))
+    assert build_replay(directory)["roles"]["boiler"] == "boiler_2"
+    useful = [
+        data["traces"][name]["channels"]["useful_energy_j"]["values"][-1]
+        for name in ("boiler", "boiler_2")
+    ]
+    assert all(energy > 0 for energy in useful)
+    total = sum(useful)
+    channel = data["metrics"]["boiler_energy_j"]
+    assert channel["sources"] == ["routing_pellet_energy_j"]
+    assert channel["values"][-1] == pytest.approx(total)
+    rates = data["metrics"]["boiler_energy_j:mean"]["values"]
+    assert np.dot(rates[:-1], np.diff(data["time_s"])) == pytest.approx(total)
+    assert "supply_temperature_k" in data["traces"]["consumers"]["channels"]
+
+
 def test_html_is_self_contained_and_escapes_saved_content(tmp_path):
     directory = saved_replay(tmp_path)
     path = export_replay(directory)
