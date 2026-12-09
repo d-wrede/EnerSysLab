@@ -238,6 +238,15 @@ def test_minimum_solar_flow_switch_retries_without_committing_state():
     collector.parameters = dict(
         aperture_area_m2=2718.0, optical_efficiency=0.78, loss_w_per_m2_k=3.5
     )
+    # Keep the prescribed return boundary of this switching regression.
+    consumer = plant.components["consumers"]
+    consumer.model = "synthetic_heating_demand"
+    for name in (
+        "ua_w_per_k",
+        "secondary_return_temperature_k",
+        "secondary_capacity_rate_w_per_k",
+    ):
+        consumer.parameters.pop(name)
     # Synthetic warm pit with a colder bottom, sharing the return header
     # with discharge. Irradiance puts charging just above its minimum flow.
     scenario.initial_state["ptes"] = {

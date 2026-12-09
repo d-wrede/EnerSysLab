@@ -102,7 +102,7 @@ def physical_checks(plant, times, steps, observations, temperatures, duration):
                 1e-7,
                 "W",
             )
-        if component.model == "synthetic_heating_demand":
+        if component.kind == "thermal_load":
             demand = column(name, "demand_power_w")
             if "bypass_mass_flow_kg_per_s" in first[name]:
                 required = column(name, "supply_setpoint_temperature_k")
@@ -129,6 +129,22 @@ def physical_checks(plant, times, steps, observations, temperatures, duration):
                 1e-5,
                 "W",
             )
+        if component.model == "aggregate_heat_substation":
+            from enersyslab.substation import substation
+
+            station = substation(component)
+            expected = np.array(
+                [
+                    station.evaluate(t, m, cp, d)[1]
+                    for t, m, d in zip(
+                        inlet,
+                        flow,
+                        column(name, "demand_power_w"),
+                        strict=True,
+                    )
+                ]
+            )
+            check(f"{name}.finite_ua_transfer", -power - expected, 1e-5, "W")
         if component.kind == "solar_thermal":
             check(f"{name}.nonnegative_yield", np.minimum(power, 0), 1e-7, "W")
             if "receiving_temperature_k" in first[name]:

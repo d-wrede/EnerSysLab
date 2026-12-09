@@ -294,6 +294,44 @@ class RoutingRuntime:
                 tolerance_j=fuel_tolerance,
                 within_tolerance=abs(residual) <= fuel_tolerance,
             )
+        if self.storage.has_substation:
+            from enersyslab.adapters.solar_routing import NETWORK_OBSERVATIONS
+            from enersyslab.substation import substation
+
+            station = substation(self.storage.plant.components["consumers"])
+            names = [n.removeprefix("network_") for n in NETWORK_OBSERVATIONS]
+            values = [data[channels.index(n)] for n in NETWORK_OBSERVATIONS]
+            write_trace(
+                directory / "consumers.csv",
+                times,
+                self.scope.step_sizes,
+                names,
+                values,
+            )
+            supply, returned, flow, delivered, demand, unmet, capacity = values
+            expected = np.array(
+                [
+                    station.evaluate(t, m, cp, d)[1:]
+                    for t, m, d in zip(supply, flow, demand, strict=True)
+                ]
+            )
+            residuals = np.array(
+                [
+                    flow * cp * (supply - returned) - delivered,
+                    delivered - expected[:, 0],
+                    unmet - expected[:, 1],
+                    capacity - expected[:, 2],
+                    demand - delivered - unmet,
+                ]
+            )
+            maximum = float(np.max(np.abs(residuals[:, 1:])))
+            balances["substation"] = dict(
+                maximum_residual_w=maximum,
+                tolerance_w=1e-5,
+                within_tolerance=bool(
+                    np.all(np.isfinite(residuals)) and maximum <= 1e-5
+                ),
+            )
         RATES = self.storage.rate_names
         from enersyslab.adapters.solar_routing import OBSERVATIONS
 
@@ -467,6 +505,19 @@ def build_routing_simulation(plant, scenario):
             channels={
                 q: dict(channel_metadata(q), timing="interval_end")
                 for q in names
+            },
+        )
+    if storage.has_substation:
+        from enersyslab.adapters.solar_routing import NETWORK_OBSERVATIONS
+
+        manifest["results"]["consumers"] = dict(
+            file="consumers.csv",
+            model=plant.components["consumers"].model,
+            channels={
+                n.removeprefix("network_"): dict(
+                    channel_metadata(n), timing="interval_end"
+                )
+                for n in NETWORK_OBSERVATIONS
             },
         )
     for name in storage.boiler_names:

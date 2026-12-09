@@ -76,9 +76,13 @@ components:
       nominal_efficiency: 0.88
   consumers:
     kind: thermal_load
-    model: synthetic_heating_demand
+    model: aggregate_heat_substation
     medium: water
     parameters:
+      # Provisional aggregate counterflow exchanger, not site calibration.
+      ua_w_per_k: 100000.0
+      secondary_return_temperature_deg_c: 35.0
+      secondary_capacity_rate_w_per_k: 40000.0
       heat_loss_w_per_k: 20000.0
       indoor_temperature_deg_c: 20.0
       heating_limit_deg_c: 15.0

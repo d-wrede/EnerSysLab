@@ -15,6 +15,7 @@ from enersyslab.solar_routing import (
     PIPE_NAMES,
     PIPE_QUANTITIES,
     route_heat,
+    route_substation_network,
 )
 
 RATES = (
@@ -47,6 +48,20 @@ OBSERVATIONS = tuple(
 )
 
 
+NETWORK_OBSERVATIONS = tuple(
+    f"network_{q}"
+    for q in (
+        "supply_temperature_k",
+        "return_temperature_k",
+        "mass_flow_kg_per_s",
+        "delivered_power_w",
+        "demand_power_w",
+        "unmet_power_w",
+        "capacity_power_w",
+    )
+)
+
+
 class RoutedStorage(TwoCircuitStorage):
     """Freeze control observations per attempted interval, commit both stores.
 
@@ -75,6 +90,11 @@ class RoutedStorage(TwoCircuitStorage):
         self.observation_names = OBSERVATIONS + tuple(
             f"{n}_{q}" for n in self.pipe_names for q in PIPE_QUANTITIES
         )
+        self.has_substation = (
+            plant.components["consumers"].model == "aggregate_heat_substation"
+        )
+        if self.has_substation:
+            self.observation_names += NETWORK_OBSERVATIONS
         self.observation_names += self.boiler_channels
         self.forcing = forcing
         self.buffer_model = MixedWaterTank(
@@ -126,6 +146,12 @@ class RoutedStorage(TwoCircuitStorage):
                     self.observation_names.index(f"{name}_{quantity}")
                 ] = self.scenario.initial_state["ptes"]["temperatures_k"][-1]
 
+        if self.has_substation:
+            for quantity in ("supply_temperature_k", "return_temperature_k"):
+                self.observations[
+                    self.observation_names.index(f"network_{quantity}")
+                ] = self.forcing(0)[3]
+
     def snapshot(self):
         return dict(
             super().snapshot(),
@@ -161,59 +187,84 @@ class RoutedStorage(TwoCircuitStorage):
         c = self.controls.routing
         capacity = self.buffer_model.capacity_j_per_k
         dt = self.interval_dt
-        rates, streams, remaining = route_heat(
-            self.plant,
-            c,
-            (
-                *outlets,
-                self.charge_in_temperature(self.committed),
-                self.buffer_temperature,
-            ),
-            ambient,
-            poa,
-            demand,
-            supply,
-            returned,
-            buffer_charge_limit=capacity
-            * max(0, c.maximum_temperature_k - self.buffer_temperature)
-            / dt,
-            buffer_discharge_limit=capacity
-            * max(
-                0,
-                self.buffer_temperature - returned - c.discharge_margin_k,
+        if self.has_substation:
+            rates, streams = route_substation_network(
+                self.plant,
+                self.controls,
+                (
+                    *outlets,
+                    self.charge_in_temperature(self.committed),
+                    self.buffer_temperature,
+                ),
+                ambient,
+                poa,
+                demand,
+                supply,
+                buffer_capacity_per_second=capacity / dt,
+                pellet_supply=self.pellet_supply
+                if self.boiler_names
+                else None,
+                buffer_charge_limit=capacity
+                * max(0, c.maximum_temperature_k - self.buffer_temperature)
+                / dt,
+                running=self.running,
+                ptes_charge_enabled=not self.ptes_charge_blocked,
             )
-            / dt,
-            running=self.running,
-            ptes_charge_enabled=not self.ptes_charge_blocked,
-        )
-        self.ptes_charge_attempted = (
-            self.ptes_charge_attempted or streams[0][0] > 0
-        )
-        owner = next(
-            c
-            for c in self.controls.controllers.values()
-            if c.actuator == "boiler"
-        )
-        # Boiler is network-only, and cannot heat either store.
-        pellet = (
-            min(
-                remaining,
-                self.plant.components["boiler"].parameters[
-                    "nominal_heat_power_w"
-                ],
+            self.ptes_charge_attempted |= streams[0][0] > 0
+        else:
+            rates, streams, remaining = route_heat(
+                self.plant,
+                c,
+                (
+                    *outlets,
+                    self.charge_in_temperature(self.committed),
+                    self.buffer_temperature,
+                ),
+                ambient,
+                poa,
+                demand,
+                supply,
+                returned,
+                buffer_charge_limit=capacity
+                * max(0, c.maximum_temperature_k - self.buffer_temperature)
+                / dt,
+                buffer_discharge_limit=capacity
+                * max(
+                    0,
+                    self.buffer_temperature - returned - c.discharge_margin_k,
+                )
+                / dt,
+                running=self.running,
+                ptes_charge_enabled=not self.ptes_charge_blocked,
             )
-            if (owner.enabled and owner.maximum_temperature_k >= supply)
-            else 0.0
-        )
-        if self.boiler_names:
-            pellet = self.pellet_supply(
-                remaining if owner.maximum_temperature_k >= supply else 0.0
+            self.ptes_charge_attempted = (
+                self.ptes_charge_attempted or streams[0][0] > 0
             )
-        rates.update(
-            pellet=pellet,
-            delivered=demand - remaining + pellet,
-            unmet=remaining - pellet,
-        )
+            owner = next(
+                c
+                for c in self.controls.controllers.values()
+                if c.actuator == "boiler"
+            )
+            # Boiler is network-only, and cannot heat either store.
+            pellet = (
+                min(
+                    remaining,
+                    self.plant.components["boiler"].parameters[
+                        "nominal_heat_power_w"
+                    ],
+                )
+                if (owner.enabled and owner.maximum_temperature_k >= supply)
+                else 0.0
+            )
+            if self.boiler_names:
+                pellet = self.pellet_supply(
+                    remaining if owner.maximum_temperature_k >= supply else 0.0
+                )
+            rates.update(
+                pellet=pellet,
+                delivered=demand - remaining + pellet,
+                unmet=remaining - pellet,
+            )
         if self.boiler_names:
             for name, state, power in zip(
                 self.boiler_names,

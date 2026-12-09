@@ -379,6 +379,8 @@ def validate_routing(plant, controls):
             raise ValueError("Combined field requires the shared pipe pair")
     if any(n in plant.components for n in PIPE_NAMES):
         roles.update({n: "stationary_thermal_pipe" for n in PIPE_NAMES})
+    if plant.components["consumers"].model == "aggregate_heat_substation":
+        roles["consumers"] = "aggregate_heat_substation"
     actual = {
         n: "simple_collector" if c.model == "quadratic_collector" else c.model
         for n, c in plant.components.items()
@@ -565,6 +567,7 @@ def route_heat(
     buffer_discharge_limit=float("inf"),
     running=None,
     ptes_charge_enabled=True,
+    network_capacity_rate_w_per_k=None,
 ):
     """Return W and PTES inlet streams from SI observations.
 
@@ -731,7 +734,13 @@ def route_heat(
     # Remaining network flow is heated in series by buffer, PTES and pellet.
     # Limit each exchanger by this flow's available temperature lift. Merely
     # capping heat by demand could otherwise serve 60 C load from 50 C water.
-    network_conductance = left / (supply - returned)
+    network_conductance = (
+        left / (supply - returned)
+        if network_capacity_rate_w_per_k is None
+        else network_capacity_rate_w_per_k * left / demand
+        if demand
+        else 0.0
+    )
     buffer_power = min(
         left,
         network_conductance * max(0, buffer - returned),
@@ -774,3 +783,127 @@ def route_heat(
         ptes_power / (cp * (hot - ptes_return)) if ptes_power else 0.0
     )
     return rates, ((charge_flow, inlet), (discharge_flow, ptes_return)), left
+
+
+def route_substation_network(
+    plant,
+    controls,
+    temperatures,
+    ambient,
+    poa,
+    demand,
+    supply,
+    *,
+    buffer_capacity_per_second,
+    pellet_supply=None,
+    **options,
+):
+    """Close station enthalpy and the reduced supply network algebraically.
+
+    The load pump prescribes primary circulation while demand is positive.
+    Stores and direct solar precede the temperature/rating-limited boiler.
+    A scalar return-temperature solve couples finite exchanger duty to actual
+    available heat. This is a stationary balance, not a time integrator.
+    """
+    from enersyslab.substation import substation
+
+    station = substation(plant.components["consumers"])
+    cp = next(iter(plant.media.values())).specific_heat_j_per_kg_k
+    flow = (
+        plant.components["load_pump"].parameters["mass_flow_kg_per_s"]
+        if demand > 0
+        else 0.0
+    )
+    primary = flow * cp
+    secondary = station.secondary_return_temperature_k
+    target_return, target, _, _ = station.evaluate(supply, flow, cp, demand)
+    owner = next(
+        c for c in controls.controllers.values() if c.actuator == "boiler"
+    )
+
+    def evaluate(returned):
+        rates, streams, left = route_heat(
+            plant,
+            controls.routing,
+            temperatures,
+            ambient,
+            poa,
+            target,
+            max(supply, returned + 1e-9),
+            returned,
+            network_capacity_rate_w_per_k=primary,
+            buffer_discharge_limit=buffer_capacity_per_second
+            * max(
+                0.0,
+                temperatures[3]
+                - returned
+                - controls.routing.discharge_margin_k,
+            ),
+            **options,
+        )
+        upstream = target - left
+        pellet = (
+            min(
+                left,
+                plant.components["boiler"].parameters["nominal_heat_power_w"],
+                max(
+                    0.0,
+                    primary * (owner.maximum_temperature_k - returned)
+                    - upstream,
+                ),
+            )
+            if owner.enabled
+            else 0.0
+        )
+        if pellet_supply is not None:
+            request = min(
+                left,
+                max(
+                    0.0,
+                    primary * (owner.maximum_temperature_k - returned)
+                    - upstream,
+                ),
+            )
+            pellet = pellet_supply(request)
+        delivered = upstream + pellet
+        actual = returned + delivered / primary if primary else supply
+        result = station.evaluate(actual, flow, cp, demand)
+        rates.update(
+            pellet=pellet,
+            demand=demand,
+            delivered=delivered,
+            unmet=max(0.0, demand - delivered),
+            network_supply_temperature_k=actual,
+            network_return_temperature_k=returned,
+            network_mass_flow_kg_per_s=flow,
+            network_delivered_power_w=delivered,
+            network_demand_power_w=demand,
+            network_unmet_power_w=max(0.0, demand - delivered),
+            network_capacity_power_w=result[3],
+        )
+        return result[1] - delivered, rates, streams
+
+    if target == 0:
+        _, rates, streams = evaluate(supply)
+        return rates, streams
+    low, high = secondary, target_return
+    residual, rates, streams = evaluate(high)
+    if abs(residual) <= 1e-6:
+        return rates, streams
+    if residual < 0:
+        raise ValueError("Invalid upper substation return bracket")
+    residual, rates, streams = evaluate(low)
+    if abs(residual) <= 1e-6:
+        return rates, streams
+    if residual > 0:
+        raise ValueError("Invalid lower substation return bracket")
+    for _ in range(70):
+        returned = (low + high) / 2
+        residual, rates, streams = evaluate(returned)
+        if abs(residual) <= 1e-6:
+            return rates, streams
+        if residual > 0:
+            high = returned
+        else:
+            low = returned
+    raise ValueError("Substation/network return balance did not converge")

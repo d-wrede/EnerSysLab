@@ -1291,6 +1291,56 @@ eta_0=0.78, a1=3.5 W/(m² K), a2=0.015 W/(m² K²); IAM is assumed 1 until a
 collector-specific coefficient is available. Historical yields must not be
 reused as predictions for the changed curve.
 
+### Aggregate finite-UA heat substation
+
+`kind: thermal_load`, `model: aggregate_heat_substation` selects the pure
+counterflow model in `substation.py`. It keeps the consumer's `inlet`/`outlet`
+water ports and existing demand/heating-curve parameters. Additional positive,
+finite design parameters are `ua_w_per_k`,
+`secondary_return_temperature_deg_c` (canonical K), and
+`secondary_capacity_rate_w_per_k`. The secondary return is the exchanger's cold
+inlet, not the primary network return. Existing demand CSVs remain unchanged:
+they provide requested heat and the supply setpoint; their prescribed return
+column is retained for compatibility but does not impose this model's return.
+Without a demand CSV the existing synthetic demand/heating curve is used.
+
+For primary capacity rate `Cp = m_dot * cp`, secondary rate `Cs`,
+`Cmin = min(Cp,Cs)`, `Cr = Cmin/max(Cp,Cs)`, and `NTU = UA/Cmin`, counterflow
+uses `epsilon = (1-exp(-NTU*(1-Cr)))/(1-Cr*exp(-NTU*(1-Cr)))`, with the equal-rate
+limit `epsilon = NTU/(1+NTU)`. Delivered heat is
+`min(demand, epsilon*Cmin*max(T_supply-T_secondary_return,0))`.
+The primary return is `T_supply-Q_delivered/Cp`; at zero flow, duty is zero
+and the return proxy equals supply. Unmet heat is `demand-Q_delivered`.
+Demand modulation assumes ideal duty throttling/bypass without heat inventory.
+Constant cp, stationary counterflow, fixed secondary boundaries, no pressure
+solution, exchanger losses or secondary building dynamics are assumed.
+
+Both weather runtimes support the model. In `direct_buffer_ptes`, the load
+pump's prescribed flow circulates while demand is positive (zero at zero
+demand). Solar direct heat and serial buffer/PTES preheating precede the
+rating/temperature-limited network boiler. A bounded stationary return solve
+closes actual available supply heat against exchanger extraction to 1e-6 W.
+It recalculates both the storage temperature lift and PTES inlet stream from
+that return. Buffer extraction also obeys its accepted-interval inventory cap.
+The setpoint limits requested network heat; insufficient source heat yields a
+lower actual supply and visible unmet heat. This adds an algebraic physical
+balance, with PathSim retaining all integration and scheduling ownership.
+The single-storage house assembly retains its existing flow controller and
+mixing/bypass ports, replacing the load's extraction law and fallback balance.
+
+Routed `consumers.csv` exports actual `supply_temperature_k`,
+`return_temperature_k`, `mass_flow_kg_per_s`, `delivered_power_w`,
+`demand_power_w`, `unmet_power_w` and `capacity_power_w`. These held accepted
+interval observations are also `network_*` storage channels; the initial row
+is a zero-duty placeholder. Manifest metadata declares K, kg/s and W and
+`interval_end` timing. Delivered/unmet energy remains in existing cumulative
+routing channels. Export independently checks the exchanger law, primary
+enthalpy and demand split to 1e-5 W, alongside storage/interface/network/system
+energy gates. Candidate observations and energies commit only on acceptance;
+rejected attempts and fresh-run reset preserve the established lifecycle.
+See `tests/test_substation.py` for full coverage, low supply, standstill,
+YAML selection, integrated PTES response, reset and rollback checks.
+
 ### Dynamic pellet boilers and cascade
 
 `pellet_boiler_dynamic` is a selectable heat-generator model with the same
@@ -1309,7 +1359,7 @@ configuration owns enable, maximum water temperature, restart hysteresis above
 minimum power, follower on hysteresis above lead rating, and follower off
 hysteresis below lead rating. These thresholds use kW in schema 0.2 and W in
 canonical configuration. Demand is the residual after actual direct solar and
-both storage contributions.
+both storage contributions, including the optional substation enthalpy solve.
 The follower's minimum stable output can reduce the lead's allocation; both
 remain within their ratings. Fixed lead order is intentional; there is no
 runtime-balancing rotation.
@@ -1346,7 +1396,7 @@ Each fuel balance checks `fuel = useful + start_loss + combustion_loss` using
 heat to the independently accumulated network pellet heat. `fuel_system` also
 closes the whole-system balance directly against fuel and both boiler losses.
 Existing network,
-storage and whole-system water balances remain acceptance gates.
+storage, substation and whole-system water balances remain acceptance gates.
 
 The six-hour [synthetic example](../examples/pellet_cascade/README.md) exercises
 startup, single-unit supply, follower staging, hysteresis, low-load shutdown and

@@ -21,6 +21,11 @@ class Contract(BaseModel):
 INPUT_UNITS = {
     "indoor_temperature_deg_c": ("indoor_temperature_k", 1.0, 273.15),
     "heating_limit_deg_c": ("heating_limit_k", 1.0, 273.15),
+    "secondary_return_temperature_deg_c": (
+        "secondary_return_temperature_k",
+        1.0,
+        273.15,
+    ),
     "return_temperature_deg_c": ("return_temperature_k", 1.0, 273.15),
     "design_outdoor_temperature_deg_c": (
         "design_outdoor_temperature_k",
@@ -377,6 +382,12 @@ class DemandParameters(Contract):
         return self
 
 
+class SubstationParameters(DemandParameters):
+    ua_w_per_k: Positive
+    secondary_return_temperature_k: Positive
+    secondary_capacity_rate_w_per_k: Positive
+
+
 class LocalController(Contract):
     model: Literal["solar_proportional"]
     actuator: Identifier
@@ -537,7 +548,12 @@ class Controls(VersionedContract):
             _, paths, _ = circuit_paths(plant)
             if (
                 len(house) != 1
-                or [plant.components[n].model for n in paths[1]]
+                or [
+                    "synthetic_heating_demand"
+                    if plant.components[n].model == "aggregate_heat_substation"
+                    else plant.components[n].model
+                    for n in paths[1]
+                ]
                 != [
                     "prescribed_mass_flow",
                     "biomass_boiler_simple",
@@ -704,6 +720,7 @@ for model, kind, parameters in (
     ("biomass_boiler_simple", "heat_generator", BoilerParameters),
     ("pellet_boiler_dynamic", "heat_generator", DynamicBoilerParameters),
     ("synthetic_heating_demand", "thermal_load", DemandParameters),
+    ("aggregate_heat_substation", "thermal_load", SubstationParameters),
 ):
     register_model(
         model,
@@ -853,6 +870,7 @@ class Scenario(VersionedContract):
                 "biomass_boiler_simple",
                 "pellet_boiler_dynamic",
                 "synthetic_heating_demand",
+                "aggregate_heat_substation",
             )
             for c in plant.components.values()
         )

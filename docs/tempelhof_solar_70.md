@@ -425,3 +425,46 @@ Each run writes `solar_supply_pipe.csv` and `solar_return_pipe.csv` with
 `cumulative_loss_j` and `cumulative_loss_mwh`. These maxima describe the actual
 run and duration, rather than nominal pump capacity; a short run does not
 establish the annual sizing maximum. Pipe diameters remain unspecified.
+
+### Calculated network return with an aggregate substation
+
+Solar-70 now selects `aggregate_heat_substation` on `consumers`, keeping its
+network ports, weather and hourly demand profile. Provisional exchanger design:
+UA = 100 kW/K, secondary return = 35 °C, secondary capacity rate = 40 kW/K.
+Primary circulation uses the existing 8 kg/s load pump while demand is positive.
+These are uncalibrated assumptions. Actual primary return follows delivered
+heat and flow; the demand CSV's old 45 °C return no longer fixes it.
+`consumers.csv` exposes supply, return, flow, requested/delivered/unmet power and
+finite-UA capacity. Existing routing energy channels retain their meaning.
+The historical annual figures above predate this change and must be rerun
+before drawing annual conclusions for this consumer model.
+
+Synthetic acceptance uses the Solar-70 assembly with 48.4 °C uniform initial
+PTES, a 20 °C buffer, zero solar radiation, 600 kW demand, 60 °C supply setpoint
+and 75 s accepted intervals over 900 s. A fixed ideal 500 kW network boiler
+is used to isolate the station feedback from generator startup dynamics.
+Only secondary return changes:
+
+| Secondary return | Primary return at first accepted interval | PTES heat | Delivered heat | Unmet heat |
+| --- | ---: | ---: | ---: | ---: |
+| 35 °C | 42.0574 °C | 53.0143 kWh | 150.0000 kWh | 0.0000 kWh |
+| 45 °C | 48.0865 °C | 0.0000 kWh | 99.5969 kWh | 50.4031 kWh |
+
+The higher calculated return closes the PTES discharge path through the existing
+2 K admission margin. The bottom PTES layer ends at 48.2291 °C versus
+48.3481 °C. Both runs pass PTES, buffer, network, system, interface and station
+checks. Absolute system residuals are below 0.001 J; station enthalpy/transfer
+residuals are below 1e-5 W. This demonstrates operational feedback and
+conservation, without claiming annual calibration or discretization convergence.
+
+Reproduce the synthetic YAML runs and exported evidence with:
+
+```bash
+uv run --locked pytest tests/test_substation.py --basetemp=/tmp/enersyslab-substation-acceptance
+```
+
+The integrated test generates both plant YAMLs, a scenario and small synthetic
+weather/demand inputs under `test_yaml_integrated_return_ch0`, with separate
+`run_35.0` and `run_45.0` output directories. It also checks repeated-run reset
+and trial rollback. Independent unit cases verify a 50 kW fully served load,
+a transfer-limited low supply, supply below the secondary return, and zero flow.

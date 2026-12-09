@@ -13,6 +13,7 @@ from enersyslab.models import (
     heating_demand,
 )
 from enersyslab.solar import potential_collector_outlet
+from enersyslab.substation import substation
 
 
 def circuit_paths(plant):
@@ -27,11 +28,16 @@ def circuit_paths(plant):
         "prescribed_mass_flow",
     }
     for name, component in plant.components.items():
-        if component.model not in supported | {"quadratic_collector"}:
+        if component.model not in supported | {
+            "quadratic_collector",
+            "aggregate_heat_substation",
+        }:
             raise ValueError("Unsupported model in weather-driven circuit")
         roles.setdefault(
             "simple_collector"
             if component.model == "quadratic_collector"
+            else "synthetic_heating_demand"
+            if component.model == "aggregate_heat_substation"
             else component.model,
             [],
         ).append(name)
@@ -95,7 +101,7 @@ def circuit_powers(
     load = next(
         c
         for c in plant.components.values()
-        if c.model == "synthetic_heating_demand"
+        if c.model in {"synthetic_heating_demand", "aggregate_heat_substation"}
     )
     demand, required = heating_demand(load.parameters, ambient)
     reference = load.parameters["return_temperature_k"]
@@ -103,6 +109,8 @@ def circuit_powers(
         demand = demand_boundary.demand_power_w
         required = demand_boundary.supply_temperature_k
         reference = demand_boundary.return_temperature_k
+    if load.model == "aggregate_heat_substation":
+        reference = substation(load).secondary_return_temperature_k
     solar = boiler = delivered = 0.0
     streams = []
     if outlet_temperatures is None:
@@ -197,20 +205,18 @@ def circuit_powers(
                     boiler_enable_command=float(enabled),
                     heat_power_command=requested,
                 )
-            elif component.model == "synthetic_heating_demand":
-                delivered = delivered_heat(
-                    demand,
-                    inlet,
-                    required,
-                    reference,
-                    flow,
-                    cp,
+            elif component.kind == "thermal_load":
+                delivered = consumer_heat(
+                    component, demand, inlet, required, reference, flow, cp
                 )
                 power = -delivered
                 observed.update(
                     supply_setpoint_temperature_k=required,
                     supply_actual_temperature_k=inlet,
                     demand_power_w=demand,
+                    delivered_power_w=delivered,
+                    unmet_power_w=max(0.0, demand - delivered),
+                    return_reference_temperature_k=reference,
                 )
             elif component.model == "prescribed_mass_flow":
                 observed["mass_flow_command"] = flow
@@ -281,19 +287,36 @@ def house_circuit(
             flow,
         )
         supply = mixed + boiler / (flow * cp)
-        delivered = delivered_heat(
-            demand, supply, required, reference, flow, cp
+        delivered = consumer_heat(
+            plant.components[consumer],
+            demand,
+            supply,
+            required,
+            reference,
+            flow,
+            cp,
         )
         returned = supply - delivered / (flow * cp)
         if hot <= returned:
             # With no usable storage heat, boiler power equals load extraction.
             # Linear emitter derating gives an exact closed-loop solution.
-            conductance = min(demand / (required - reference), flow * cp)
+            conductance = (
+                substation(plant.components[consumer]).conductance(flow, cp)
+                if plant.components[consumer].model
+                == "aggregate_heat_substation"
+                else min(demand / (required - reference), flow * cp)
+            )
             supply = max(
                 reference,
-                min(required, maximum, reference + capacity / conductance),
+                min(
+                    required,
+                    maximum,
+                    reference + min(demand, capacity) / conductance,
+                ),
             )
-            delivered = min(capacity, conductance * (supply - reference))
+            delivered = min(
+                demand, capacity, conductance * (supply - reference)
+            )
             boiler = delivered
             returned = supply - delivered / (flow * cp)
             fraction = 0.0
@@ -350,3 +373,10 @@ def house_circuit(
             heat_power_w=-delivered,
         )
     return boiler, delivered, (storage_flow, returned)
+
+
+def consumer_heat(component, demand, supply, required, reference, flow, cp):
+    """Select extraction through the common network ports."""
+    if component.model == "aggregate_heat_substation":
+        return substation(component).evaluate(supply, flow, cp, demand)[1]
+    return delivered_heat(demand, supply, required, reference, flow, cp)
