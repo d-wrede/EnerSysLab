@@ -255,7 +255,11 @@ def instrument_runtime(runtime, plant, timings, patches):
                     if c.model == "stratified_water_1d"
                 ]
                 instance = candidates[0] if len(candidates) == 1 else "shared"
-            model = plant.components[instance].model
+            model = (
+                plant.components[instance].model
+                if instance in plant.components
+                else type(block).__name__
+            )
         else:
             instance, model = f"block:{index}", type(block).__name__
         recording = hasattr(block, "step_sizes")

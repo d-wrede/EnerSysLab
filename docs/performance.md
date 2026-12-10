@@ -1,5 +1,9 @@
 # Simulation performance diagnostics
 
+The [2026-12-09 Solar70 investigation](performance_2026-12-09.md) compares
+`21d3ca3` with the current working configuration, profiles solar-active
+coupling and measures control/parameter alternatives and isolated prototypes.
+
 Use any validated scenario through the normal YAML entry point:
 
 ```bash

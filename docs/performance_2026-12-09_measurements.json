@@ -1,0 +1,5651 @@
+{
+  "groups": {
+    "july-final": {
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.013467030999890994,
+        "construction_s": 0.012408447000780143,
+        "simulation_s": 5.566956187998585,
+        "export_s": 0.30390989299849025,
+        "measured_phase_total_s": 5.905281190000096,
+        "minimum_simulation_s": 5.450786611996591,
+        "maximum_simulation_s": 5.572683017999225,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.11254163800000001,
+            "cumulative_s": 14.681078155000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.123566857,
+            "cumulative_s": 14.422080603000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.027326799000000002,
+            "cumulative_s": 6.114938459
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.12212673,
+            "cumulative_s": 5.903863441
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.062356863000000005,
+            "cumulative_s": 5.517899947
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.048045564000000006,
+            "cumulative_s": 5.261377304000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.06518407600000001,
+            "cumulative_s": 4.963090446000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.020879195,
+            "cumulative_s": 4.820409839
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.23769846600000002,
+            "cumulative_s": 4.626447607
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.550894053,
+            "cumulative_s": 4.203359159000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.015167083000000001,
+            "cumulative_s": 2.02270883
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.27758992800000004,
+            "cumulative_s": 1.4403394420000002
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.042521539,
+            "cumulative_s": 1.267805097
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.045511223,
+            "cumulative_s": 0.415123703
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.009386990000000001,
+            "cumulative_s": 0.116322955
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28540,
+            "primitive": 28540,
+            "self_s": 0.049528015,
+            "cumulative_s": 0.107243687
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.008879333000000001,
+            "cumulative_s": 0.067702118
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.003812596,
+            "cumulative_s": 0.003812596
+          }
+        ],
+        "cprofile_simulation_s": 16.136216921997402,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.450786611996591,
+          5.566956187998585,
+          5.572683017999225
+        ],
+        "effective_configuration_sha256": "b892f0b75849023cc9ca10b3fd571c672a2843ea54f53a4c099aed75aafee508"
+      },
+      "dt150": {
+        "repeats": 3,
+        "loading_s": 0.013783264999801759,
+        "construction_s": 0.014626953998231329,
+        "simulation_s": 2.785401319000812,
+        "export_s": 0.15180945899919607,
+        "measured_phase_total_s": 2.9670212429991807,
+        "minimum_simulation_s": 2.779880066998885,
+        "maximum_simulation_s": 2.796921918001317,
+        "accepted_steps": 576,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 96.96923259655347,
+          "below_setpoint_h": 8.458333333333334,
+          "delivered_mwh": 0.8197040246571625,
+          "demand_mwh": 0.9166732572537204,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10420860476885738,
+          "solar_buffer_charge_mwh": 0.6726041762129867,
+          "solar_ptes_charge_mwh": 7.253543313138387,
+          "buffer_discharge_mwh": 0.7051878746003347,
+          "ptes_discharge_mwh": 0.010307545287965418,
+          "buffer_final_deg_c": 47.47416583595441,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 14,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 14,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 2772716
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 3498,
+            "primitive": 3498,
+            "self_s": 0.08768689,
+            "cumulative_s": 8.199859834
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.076972316,
+            "cumulative_s": 8.006674629
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.016934943,
+            "cumulative_s": 3.3176341070000004
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 3498,
+            "primitive": 3498,
+            "self_s": 0.078926644,
+            "cumulative_s": 3.247428777
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 3498,
+            "primitive": 3498,
+            "self_s": 0.042847407000000004,
+            "cumulative_s": 3.01759776
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 3746,
+            "primitive": 3746,
+            "self_s": 0.029266252000000003,
+            "cumulative_s": 2.8589491390000004
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 3746,
+            "primitive": 3746,
+            "self_s": 0.039334301,
+            "cumulative_s": 2.672117515
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 4309,
+            "primitive": 4309,
+            "self_s": 0.014169336000000001,
+            "cumulative_s": 2.5885012080000003
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 11723,
+            "primitive": 11723,
+            "self_s": 0.13169714500000002,
+            "cumulative_s": 2.4715545740000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 276781,
+            "primitive": 276781,
+            "self_s": 0.296220605,
+            "cumulative_s": 2.241870924
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.009779033000000001,
+            "cumulative_s": 1.213688034
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.159573495,
+            "cumulative_s": 0.854822567
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 281090,
+            "primitive": 281090,
+            "self_s": 0.5685662960000001,
+            "cumulative_s": 0.687920513
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.028111019,
+            "cumulative_s": 0.255989739
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 6996,
+            "primitive": 6996,
+            "self_s": 0.007092394,
+            "cumulative_s": 0.07274786700000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 14240,
+            "primitive": 14240,
+            "self_s": 0.026861809,
+            "cumulative_s": 0.058616323000000005
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 3498,
+            "primitive": 3498,
+            "self_s": 0.005161789,
+            "cumulative_s": 0.038262484
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 3498,
+            "primitive": 3498,
+            "self_s": 0.0028438720000000003,
+            "cumulative_s": 0.0028438720000000003
+          }
+        ],
+        "cprofile_simulation_s": 8.998029805999977,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -49.965452844668235,
+        "max_final_ptes_temperature_difference_k": 0.0012397112245139397,
+        "unprofiled_individual_simulation_s": [
+          2.796921918001317,
+          2.779880066998885,
+          2.785401319000812
+        ],
+        "effective_configuration_sha256": "57596f45f96300d707ec39dcca118c82601a8a3995134f92bd500421dd358de3"
+      },
+      "dt300": {
+        "repeats": 3,
+        "loading_s": 0.013976531001389958,
+        "construction_s": 0.012847076999605633,
+        "simulation_s": 1.4134406080011104,
+        "export_s": 0.07878350499959197,
+        "measured_phase_total_s": 1.519047721001698,
+        "minimum_simulation_s": 1.3607081279988051,
+        "maximum_simulation_s": 1.420137799999793,
+        "accepted_steps": 288,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 96.56872684478701,
+          "below_setpoint_h": 8.416666666666666,
+          "delivered_mwh": 0.8201045304089192,
+          "demand_mwh": 0.9166732572537061,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10269833513452611,
+          "solar_buffer_charge_mwh": 0.6746314549161377,
+          "solar_ptes_charge_mwh": 7.253253741682933,
+          "buffer_discharge_mwh": 0.707243875264879,
+          "ptes_discharge_mwh": 0.010162320009514168,
+          "buffer_final_deg_c": 47.47279551489629,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 8,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 8,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 1390824
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1758,
+            "primitive": 1758,
+            "self_s": 0.028507919000000003,
+            "cumulative_s": 3.735246194
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.031389417,
+            "cumulative_s": 3.670292068
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.007093357000000001,
+            "cumulative_s": 1.561642317
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1758,
+            "primitive": 1758,
+            "self_s": 0.031139758000000003,
+            "cumulative_s": 1.499306594
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1758,
+            "primitive": 1758,
+            "self_s": 0.015961184,
+            "cumulative_s": 1.4023156410000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1884,
+            "primitive": 1884,
+            "self_s": 0.012368182,
+            "cumulative_s": 1.3364292260000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1884,
+            "primitive": 1884,
+            "self_s": 0.016442049,
+            "cumulative_s": 1.259535831
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2165,
+            "primitive": 2165,
+            "self_s": 0.005453563000000001,
+            "cumulative_s": 1.2232457300000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5860,
+            "primitive": 5860,
+            "self_s": 0.060574416000000006,
+            "cumulative_s": 1.1739121080000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 138660,
+            "primitive": 138660,
+            "self_s": 0.14062385200000002,
+            "cumulative_s": 1.0684608070000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.0037479910000000004,
+            "cumulative_s": 0.513256201
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.07005029900000001,
+            "cumulative_s": 0.364280747
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 140825,
+            "primitive": 140825,
+            "self_s": 0.26511048600000003,
+            "cumulative_s": 0.322906265
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.011408631,
+            "cumulative_s": 0.10622886200000001
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 3516,
+            "primitive": 3516,
+            "self_s": 0.002633926,
+            "cumulative_s": 0.030421590000000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 7158,
+            "primitive": 7158,
+            "self_s": 0.012307936,
+            "cumulative_s": 0.027005834000000003
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1758,
+            "primitive": 1758,
+            "self_s": 0.002347327,
+            "cumulative_s": 0.017242286000000002
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1758,
+            "primitive": 1758,
+            "self_s": 0.000971479,
+            "cumulative_s": 0.000971479
+          }
+        ],
+        "cprofile_simulation_s": 4.09838372500235,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -74.61017187366681,
+        "max_final_ptes_temperature_difference_k": 0.0019413238945844569,
+        "unprofiled_individual_simulation_s": [
+          1.3607081279988051,
+          1.420137799999793,
+          1.4134406080011104
+        ],
+        "effective_configuration_sha256": "4eb998aa485d32a83ab4954a6ec7ff3ac637f7f2a37fa488c60afbf6bbc5e72a"
+      },
+      "fixed-network": {
+        "repeats": 3,
+        "loading_s": 0.013795388000289677,
+        "construction_s": 0.012800519001757493,
+        "simulation_s": 1.3902172289999726,
+        "export_s": 0.30813661299907835,
+        "measured_phase_total_s": 1.7232432990022062,
+        "minimum_simulation_s": 1.3775355699981446,
+        "maximum_simulation_s": 1.3974114220000047,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 0.0,
+          "below_setpoint_h": 12.6875,
+          "delivered_mwh": 0.916673257253733,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.3624647122395067,
+          "solar_buffer_charge_mwh": 0.33077151122073833,
+          "solar_ptes_charge_mwh": 7.381749305582178,
+          "buffer_discharge_mwh": 0.3614377288881622,
+          "ptes_discharge_mwh": 0.19277081612604308,
+          "buffer_final_deg_c": 47.58961140778996,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 2,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 3,
+            "ptes_discharge": 3,
+            "pellet": 0
+          },
+          "active_network_flow_min": 8.0,
+          "active_network_flow_max": 8.0,
+          "csv_total_bytes": 5545736
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.013098744,
+            "cumulative_s": 2.234964777
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.019054242000000002,
+            "cumulative_s": 2.1999545200000004
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0044697980000000005,
+            "cumulative_s": 0.975288872
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.019007885000000002,
+            "cumulative_s": 0.873636552
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.011414353,
+            "cumulative_s": 0.815177114
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 2656,
+            "primitive": 2656,
+            "self_s": 0.012792935,
+            "cumulative_s": 0.7806581
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 2656,
+            "primitive": 2656,
+            "self_s": 0.018999973,
+            "cumulative_s": 0.718397245
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 5093,
+            "primitive": 5093,
+            "self_s": 0.008718011000000001,
+            "cumulative_s": 0.675210571
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 31786,
+            "primitive": 31786,
+            "self_s": 0.055300486,
+            "cumulative_s": 0.564276719
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 40532,
+            "primitive": 40532,
+            "self_s": 0.044447694,
+            "cumulative_s": 0.30181865700000005
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0024009920000000002,
+            "cumulative_s": 0.29625597200000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042701837,
+            "cumulative_s": 0.216611293
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 45625,
+            "primitive": 45625,
+            "self_s": 0.06272116700000001,
+            "cumulative_s": 0.076974048
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007365944,
+            "cumulative_s": 0.054871023000000005
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.001486085,
+            "cumulative_s": 0.018452963000000003
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 3808,
+            "primitive": 3808,
+            "self_s": 0.007015528,
+            "cumulative_s": 0.014579106000000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.0005303770000000001,
+            "cumulative_s": 0.0005303770000000001
+          }
+        ],
+        "cprofile_simulation_s": 3.4309515380009543,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -75.02733662612532,
+        "max_final_ptes_temperature_difference_k": 0.10297161416690415,
+        "unprofiled_individual_simulation_s": [
+          1.3775355699981446,
+          1.3902172289999726,
+          1.3974114220000047
+        ],
+        "effective_configuration_sha256": "743ec148b072d208fb7e803bbdd4f4d9e18b4ccbba559c272c4a3bca6bc979d3"
+      },
+      "fixed-solar": {
+        "repeats": 3,
+        "loading_s": 0.01504872800069279,
+        "construction_s": 0.013578392001363682,
+        "simulation_s": 3.288912233998417,
+        "export_s": 0.3133378329985135,
+        "measured_phase_total_s": 3.630651706997014,
+        "minimum_simulation_s": 3.0592433320016426,
+        "maximum_simulation_s": 3.449321127998701,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 130.2175864755907,
+          "below_setpoint_h": 20.166666666666668,
+          "delivered_mwh": 0.7864556707781263,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.4188381186234373,
+          "solar_ptes_charge_mwh": 6.772673757603452,
+          "buffer_discharge_mwh": 0.6562371341270533,
+          "ptes_discharge_mwh": 0.1302185366510718,
+          "buffer_final_deg_c": 35.88926843732264,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 20,
+            "existing_charge": 88,
+            "buffer_discharge": 0,
+            "ptes_discharge": 3,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5471778
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 4894,
+            "primitive": 4894,
+            "self_s": 0.07173692200000001,
+            "cumulative_s": 7.346367152000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.08224843700000001,
+            "cumulative_s": 7.177184445000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.018382464,
+            "cumulative_s": 4.216676249
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.010410953,
+            "cumulative_s": 1.354760991
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 4894,
+            "primitive": 4894,
+            "self_s": 0.08182056,
+            "cumulative_s": 1.352172922
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 4894,
+            "primitive": 4894,
+            "self_s": 0.045162128,
+            "cumulative_s": 1.0902013210000001
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.18821490100000002,
+            "cumulative_s": 0.966697588
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7248,
+            "primitive": 7248,
+            "self_s": 0.041657314,
+            "cumulative_s": 0.9104614790000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7248,
+            "primitive": 7248,
+            "self_s": 0.06047634600000001,
+            "cumulative_s": 0.680075871
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 9423,
+            "primitive": 9423,
+            "self_s": 0.021651160000000003,
+            "cumulative_s": 0.549843482
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 18828,
+            "primitive": 18828,
+            "self_s": 0.045146353,
+            "cumulative_s": 0.378065103
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.03196479,
+            "cumulative_s": 0.276134048
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 18828,
+            "primitive": 18828,
+            "self_s": 0.029653948000000003,
+            "cumulative_s": 0.190834847
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 9788,
+            "primitive": 9788,
+            "self_s": 0.006436308000000001,
+            "cumulative_s": 0.08130849700000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 21930,
+            "primitive": 21930,
+            "self_s": 0.036961317,
+            "cumulative_s": 0.080949532
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 28251,
+            "primitive": 28251,
+            "self_s": 0.067684362,
+            "cumulative_s": 0.080518217
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 4894,
+            "primitive": 4894,
+            "self_s": 0.006113345,
+            "cumulative_s": 0.046837899
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 4894,
+            "primitive": 4894,
+            "self_s": 0.0027241500000000003,
+            "cumulative_s": 0.0027241500000000003
+          }
+        ],
+        "cprofile_simulation_s": 8.67170506599723,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -40.920816997109576,
+        "max_final_ptes_temperature_difference_k": 0.3270095849863992,
+        "unprofiled_individual_simulation_s": [
+          3.288912233998417,
+          3.449321127998701,
+          3.0592433320016426
+        ],
+        "effective_configuration_sha256": "5861716a3461a0b8a2eb208f02b96cde75710579b260c39a8e98e33a7e46e1d4"
+      },
+      "mixed-buffer": {
+        "repeats": 3,
+        "loading_s": 0.013012596999033121,
+        "construction_s": 0.011878322999109514,
+        "simulation_s": 0.9874281240008713,
+        "export_s": 0.2578690300033486,
+        "measured_phase_total_s": 1.2846336820002762,
+        "minimum_simulation_s": 0.9763786590010568,
+        "maximum_simulation_s": 1.0165980830024637,
+        "accepted_steps": 1152,
+        "channels": 213,
+        "physical": {
+          "unmet_heat_kwh": 119.11127013381534,
+          "below_setpoint_h": 16.541666666666668,
+          "delivered_mwh": 0.7975619871199068,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.27033826454529664,
+          "solar_buffer_charge_mwh": 0.3829706957834816,
+          "solar_ptes_charge_mwh": 7.672548556530654,
+          "buffer_discharge_mwh": 0.45725969570769304,
+          "ptes_discharge_mwh": 0.0699640268669028,
+          "buffer_final_deg_c": 45.106713068348085,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 238,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 238,
+            "ptes_discharge": 3,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 4631080
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001204282,
+            "cumulative_s": 1.7166230290000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.010627729,
+            "cumulative_s": 1.7154187470000002
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.019729065,
+            "cumulative_s": 0.9065940570000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.011756197000000001,
+            "cumulative_s": 0.846030602
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1946,
+            "primitive": 1946,
+            "self_s": 0.011388457000000001,
+            "cumulative_s": 0.8010245770000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1946,
+            "primitive": 1946,
+            "self_s": 0.016070228000000002,
+            "cumulative_s": 0.74280281
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 3290,
+            "primitive": 3290,
+            "self_s": 0.006335187000000001,
+            "cumulative_s": 0.7073199870000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 22690,
+            "primitive": 22690,
+            "self_s": 0.050898288,
+            "cumulative_s": 0.62525244
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.002562506,
+            "cumulative_s": 0.5739794450000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 55534,
+            "primitive": 55534,
+            "self_s": 0.059029104000000006,
+            "cumulative_s": 0.421915547
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.0014245360000000001,
+            "cumulative_s": 0.199476025
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.025069564000000003,
+            "cumulative_s": 0.150643553
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 58824,
+            "primitive": 58824,
+            "self_s": 0.096702408,
+            "cumulative_s": 0.118133262
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.004136505,
+            "cumulative_s": 0.033283382
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 5402,
+            "primitive": 5402,
+            "self_s": 0.009431537,
+            "cumulative_s": 0.020365074
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.00159022,
+            "cumulative_s": 0.019321789000000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001484085,
+            "cumulative_s": 0.011175365000000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.0006502680000000001,
+            "cumulative_s": 0.0006502680000000001
+          }
+        ],
+        "cprofile_simulation_s": 2.419689701000607,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -82.26269274168891,
+        "max_final_ptes_temperature_difference_k": 0.10054850433232332,
+        "unprofiled_individual_simulation_s": [
+          1.0165980830024637,
+          0.9874281240008713,
+          0.9763786590010568
+        ],
+        "effective_configuration_sha256": "18b2456fcf5fc00b6c9ab8f9686285bd47a7dbf223635fe425f7e591110db5ca"
+      },
+      "warm-ptes": {
+        "repeats": 3,
+        "loading_s": 0.013395236001088051,
+        "construction_s": 0.012838606002333108,
+        "simulation_s": 5.498346323998703,
+        "export_s": 0.29163415000220994,
+        "measured_phase_total_s": 5.829371073999937,
+        "minimum_simulation_s": 5.438770921999094,
+        "maximum_simulation_s": 5.588438807000784,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 0.0,
+          "below_setpoint_h": 0.0,
+          "delivered_mwh": 0.916673257253733,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.7366087385197558,
+          "solar_ptes_charge_mwh": 4.685922988093028,
+          "buffer_discharge_mwh": 0.7333189506732464,
+          "ptes_discharge_mwh": 0.18335430658047827,
+          "buffer_final_deg_c": 49.45869375698766,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 48,
+            "existing_charge": 190,
+            "buffer_discharge": 4,
+            "ptes_discharge": 12,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5459865
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.20090512400000002,
+            "cumulative_s": 16.959835990000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.16746017100000002,
+            "cumulative_s": 16.509402685
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.036846258,
+            "cumulative_s": 6.9670435930000005
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.181300081,
+            "cumulative_s": 6.343402337000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.105633025,
+            "cumulative_s": 5.834584391
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.065824424,
+            "cumulative_s": 5.469213838
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.081057554,
+            "cumulative_s": 5.060693655000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8076,
+            "primitive": 8076,
+            "self_s": 0.024763216,
+            "cumulative_s": 4.886038449
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 16127,
+            "primitive": 16127,
+            "self_s": 0.253983654,
+            "cumulative_s": 4.653790561
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 509675,
+            "primitive": 509675,
+            "self_s": 0.563790935,
+            "cumulative_s": 4.2461004550000006
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.022452516000000002,
+            "cumulative_s": 2.691184423
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.34581725100000005,
+            "cumulative_s": 1.905035134
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 517751,
+            "primitive": 517751,
+            "self_s": 1.080068875,
+            "cumulative_s": 1.309874677
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.061107487,
+            "cumulative_s": 0.550886475
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14364,
+            "primitive": 14364,
+            "self_s": 0.015949103000000003,
+            "cumulative_s": 0.16450621
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28728,
+            "primitive": 28728,
+            "self_s": 0.055931017000000006,
+            "cumulative_s": 0.122652485
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.012572781000000002,
+            "cumulative_s": 0.08423628300000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7182,
+            "primitive": 7182,
+            "self_s": 0.0067761620000000005,
+            "cumulative_s": 0.0067761620000000005
+          }
+        ],
+        "cprofile_simulation_s": 18.803479513997445,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -1.2324484275229808,
+        "max_final_ptes_temperature_difference_k": 26.18855356159446,
+        "unprofiled_individual_simulation_s": [
+          5.498346323998703,
+          5.588438807000784,
+          5.438770921999094
+        ],
+        "effective_configuration_sha256": "627b0f226ed0be38bf3401eb9067f92a33d95f1d872d244367a969cc5f54bf96"
+      },
+      "wide-hysteresis": {
+        "repeats": 3,
+        "loading_s": 0.013500887998816324,
+        "construction_s": 0.012924176997330505,
+        "simulation_s": 5.533198225999513,
+        "export_s": 0.30760736299998825,
+        "measured_phase_total_s": 5.875278384999547,
+        "minimum_simulation_s": 5.492815221998171,
+        "maximum_simulation_s": 5.797727776000102,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.123938087,
+            "cumulative_s": 15.215439159
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.131901619,
+            "cumulative_s": 14.931395907
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.029328024,
+            "cumulative_s": 6.276854439
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.132113908,
+            "cumulative_s": 6.135222991
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.068689574,
+            "cumulative_s": 5.731856693
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.050935881,
+            "cumulative_s": 5.462449071
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.070193115,
+            "cumulative_s": 5.144745885000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.024961373000000002,
+            "cumulative_s": 4.9934188100000005
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.24854239900000002,
+            "cumulative_s": 4.789021838
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.5758569570000001,
+            "cumulative_s": 4.358785856
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.017470479,
+            "cumulative_s": 2.11734074
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.28972362700000004,
+            "cumulative_s": 1.5110529140000002
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.090824607,
+            "cumulative_s": 1.3213113220000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.047911854000000004,
+            "cumulative_s": 0.43106958500000003
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.010666701,
+            "cumulative_s": 0.125706326
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28540,
+            "primitive": 28540,
+            "self_s": 0.049563225,
+            "cumulative_s": 0.108460912
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.009070787,
+            "cumulative_s": 0.069102836
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.0043946110000000005,
+            "cumulative_s": 0.0043946110000000005
+          }
+        ],
+        "cprofile_simulation_s": 16.670133515999623,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -0.6063989163745953,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.533198225999513,
+          5.797727776000102,
+          5.492815221998171
+        ],
+        "effective_configuration_sha256": "1f43e8f5ee1a4834250dfa355cae8ec7d9fb2ea27ed7119b2a476fabf32077d4"
+      }
+    },
+    "winter-alternatives": {
+      "cached-flow": {
+        "repeats": 3,
+        "loading_s": 0.013509283999155741,
+        "construction_s": 0.012618251999811037,
+        "simulation_s": 1.1689155749991187,
+        "export_s": 0.28911370299829287,
+        "measured_phase_total_s": 1.4843762860000425,
+        "minimum_simulation_s": 1.1632981999973708,
+        "maximum_simulation_s": 1.1710997510017478,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 19.636774462626214,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.408992013394402,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.989668126356714,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24827083768604474,
+          "ptes_discharge_mwh": 3.171053049351574,
+          "buffer_final_deg_c": 35.41199241575168,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 5447150
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012643589,
+            "cumulative_s": 1.689146185
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.018685361,
+            "cumulative_s": 1.654971068
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004161579,
+            "cumulative_s": 0.954290666
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.01672191,
+            "cumulative_s": 0.359205318
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002387011,
+            "cumulative_s": 0.288128808
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.011244656,
+            "cumulative_s": 0.283088289
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.008398752,
+            "cumulative_s": 0.24526628600000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042312235000000004,
+            "cumulative_s": 0.212213852
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.010780308,
+            "cumulative_s": 0.192586321
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2750,
+            "primitive": 2750,
+            "self_s": 0.004617528,
+            "cumulative_s": 0.168755663
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5500,
+            "primitive": 5500,
+            "self_s": 0.014316553000000001,
+            "cumulative_s": 0.126494295
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11000,
+            "primitive": 11000,
+            "self_s": 0.012904892000000001,
+            "cumulative_s": 0.072236664
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.00716719,
+            "cumulative_s": 0.051975723
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004886632,
+            "cumulative_s": 0.021657509000000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 3705,
+            "primitive": 3705,
+            "self_s": 0.006173754,
+            "cumulative_s": 0.01288534
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13750,
+            "primitive": 13750,
+            "self_s": 0.007239026000000001,
+            "cumulative_s": 0.008818705000000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 19,
+            "primitive": 19,
+            "self_s": 0.00029416,
+            "cumulative_s": 0.003191474
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001316206,
+            "cumulative_s": 0.0015538420000000002
+          }
+        ],
+        "cprofile_simulation_s": 2.871341786998528,
+        "flow_cache": {
+          "hits": 1133,
+          "misses": 19,
+          "maxsize": 256,
+          "currsize": 19
+        },
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -3.953403301671221,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.1710997510017478,
+          1.1689155749991187,
+          1.1632981999973708
+        ],
+        "effective_configuration_sha256": "6909dddfa5c7384f8a855fc38649775ff16b902a73163f3d639f17d485f4465a"
+      },
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.013453915002173744,
+        "construction_s": 0.012725281001621624,
+        "simulation_s": 1.2170296659969608,
+        "export_s": 0.2907201880007051,
+        "measured_phase_total_s": 1.542186913000478,
+        "minimum_simulation_s": 1.2130732779987738,
+        "maximum_simulation_s": 1.2515953840011207,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 19.636774462626214,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.408992013394402,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.989668126356714,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24827083768604474,
+          "ptes_discharge_mwh": 3.171053049351574,
+          "buffer_final_deg_c": 35.41199241575168,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 5447150
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012704299,
+            "cumulative_s": 1.883879542
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.018813161000000002,
+            "cumulative_s": 1.8497273850000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004227701,
+            "cumulative_s": 0.9616108520000001
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017086649000000002,
+            "cumulative_s": 0.542957789
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.009706551,
+            "cumulative_s": 0.465987415
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002462367,
+            "cumulative_s": 0.29143406
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.008573449,
+            "cumulative_s": 0.24214568300000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042322049,
+            "cumulative_s": 0.214567432
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017154297000000002,
+            "cumulative_s": 0.19455455200000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.010791586,
+            "cumulative_s": 0.188934812
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73951,
+            "primitive": 73951,
+            "self_s": 0.08184579700000001,
+            "cumulative_s": 0.18456861500000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2750,
+            "primitive": 2750,
+            "self_s": 0.004712162000000001,
+            "cumulative_s": 0.164864701
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5500,
+            "primitive": 5500,
+            "self_s": 0.014372621,
+            "cumulative_s": 0.122653831
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11000,
+            "primitive": 11000,
+            "self_s": 0.012650030000000001,
+            "cumulative_s": 0.06931071400000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007288378000000001,
+            "cumulative_s": 0.052694617000000006
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004919929,
+            "cumulative_s": 0.022299485
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13750,
+            "primitive": 13750,
+            "self_s": 0.007254213000000001,
+            "cumulative_s": 0.008670506
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001281707,
+            "cumulative_s": 0.0015210940000000002
+          }
+        ],
+        "cprofile_simulation_s": 3.076728161999199,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.2170296659969608,
+          1.2515953840011207,
+          1.2130732779987738
+        ],
+        "effective_configuration_sha256": "dba24e3d3f1a842ca4c1885d14149b2c794e28fe383ee6352a7bda4ad0c4f4ee"
+      },
+      "fixed-network": {
+        "repeats": 3,
+        "loading_s": 0.013342431000637589,
+        "construction_s": 0.012598594999872148,
+        "simulation_s": 1.1395076420012629,
+        "export_s": 0.28412789899812196,
+        "measured_phase_total_s": 1.4471089690050576,
+        "minimum_simulation_s": 1.1352903010010778,
+        "maximum_simulation_s": 1.1466206559998682,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 6.742387389143308e-12,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.428628787857028,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 6.379547526302153,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.04908126155487007,
+          "ptes_discharge_mwh": 0.0,
+          "buffer_final_deg_c": 46.6340761380568,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 1
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 0,
+            "pellet": 1
+          },
+          "active_network_flow_min": 8.0,
+          "active_network_flow_max": 8.0,
+          "csv_total_bytes": 5331554
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012443837000000001,
+            "cumulative_s": 1.661934712
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.018182047,
+            "cumulative_s": 1.627433066
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0040089520000000005,
+            "cumulative_s": 0.966850329
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.016978467,
+            "cumulative_s": 0.347848417
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002423516,
+            "cumulative_s": 0.26400801900000004
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.008949823,
+            "cumulative_s": 0.25516872900000004
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1176,
+            "primitive": 1176,
+            "self_s": 0.007779081,
+            "cumulative_s": 0.22327833700000002
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.039643999,
+            "cumulative_s": 0.20283784500000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1176,
+            "primitive": 1176,
+            "self_s": 0.008849961,
+            "cumulative_s": 0.17043111500000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2352,
+            "primitive": 2352,
+            "self_s": 0.004360356,
+            "cumulative_s": 0.149993511
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 4704,
+            "primitive": 4704,
+            "self_s": 0.012714539,
+            "cumulative_s": 0.11100961000000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 9408,
+            "primitive": 9408,
+            "self_s": 0.01130677,
+            "cumulative_s": 0.06344843800000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0067111340000000005,
+            "cumulative_s": 0.039307179000000005
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007077934,
+            "cumulative_s": 0.022769630000000003
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 2328,
+            "primitive": 2328,
+            "self_s": 0.004624765,
+            "cumulative_s": 0.009432216
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 11760,
+            "primitive": 11760,
+            "self_s": 0.007084731,
+            "cumulative_s": 0.008645813
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001774982,
+            "cumulative_s": 0.002217077
+          }
+        ],
+        "cprofile_simulation_s": 2.830942861000949,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -6.369772747667069,
+        "max_final_ptes_temperature_difference_k": 4.4122758411388645,
+        "unprofiled_individual_simulation_s": [
+          1.1466206559998682,
+          1.1352903010010778,
+          1.1395076420012629
+        ],
+        "effective_configuration_sha256": "a81aa616959b186aa93eb466c241ae5cc17697eabc04d83fbd542b296107658f"
+      },
+      "mixed-buffer": {
+        "repeats": 3,
+        "loading_s": 0.012996527999348473,
+        "construction_s": 0.012224897000123747,
+        "simulation_s": 0.8272465679983725,
+        "export_s": 0.24733959399964078,
+        "measured_phase_total_s": 1.0998075869974855,
+        "minimum_simulation_s": 0.8212414310000895,
+        "maximum_simulation_s": 0.8814854049996939,
+        "accepted_steps": 1152,
+        "channels": 213,
+        "physical": {
+          "unmet_heat_kwh": 21.048122078587408,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.40758066577844,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.998001725569413,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.2243133547648692,
+          "ptes_discharge_mwh": 3.1852655854441,
+          "buffer_final_deg_c": 36.75976886032112,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 3,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 4588349
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001053798,
+            "cumulative_s": 1.290683467
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.009591896,
+            "cumulative_s": 1.289629669
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.016542273,
+            "cumulative_s": 0.538313732
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.002106763,
+            "cumulative_s": 0.532279103
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.009599978,
+            "cumulative_s": 0.46364772200000004
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1378,
+            "primitive": 1378,
+            "self_s": 0.008398574,
+            "cumulative_s": 0.23843000900000003
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017653667,
+            "cumulative_s": 0.19613533800000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1378,
+            "primitive": 1378,
+            "self_s": 0.010459507,
+            "cumulative_s": 0.18656092200000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001276246,
+            "cumulative_s": 0.185813737
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73954,
+            "primitive": 73954,
+            "self_s": 0.082705263,
+            "cumulative_s": 0.18564006700000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2756,
+            "primitive": 2756,
+            "self_s": 0.004446670000000001,
+            "cumulative_s": 0.16318110500000002
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.02304116,
+            "cumulative_s": 0.13896743
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5512,
+            "primitive": 5512,
+            "self_s": 0.014346122000000001,
+            "cumulative_s": 0.121984224
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11024,
+            "primitive": 11024,
+            "self_s": 0.012447484,
+            "cumulative_s": 0.06907825000000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.004009913,
+            "cumulative_s": 0.033133551000000004
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004869987,
+            "cumulative_s": 0.021655812
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13780,
+            "primitive": 13780,
+            "self_s": 0.007242845,
+            "cumulative_s": 0.008661991
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001314529,
+            "cumulative_s": 0.0015458090000000002
+          }
+        ],
+        "cprofile_simulation_s": 1.9355486500026018,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -32.02741140079668,
+        "max_final_ptes_temperature_difference_k": 0.008782769488561826,
+        "unprofiled_individual_simulation_s": [
+          0.8272465679983725,
+          0.8814854049996939,
+          0.8212414310000895
+        ],
+        "effective_configuration_sha256": "288abf05eb790c367685b7947ce4349a719891aae770398591dfad780bea4ce6"
+      },
+      "wide-hysteresis": {
+        "repeats": 3,
+        "loading_s": 0.01353319699774147,
+        "construction_s": 0.012521524000476347,
+        "simulation_s": 1.2211117919978278,
+        "export_s": 0.29191384699879563,
+        "measured_phase_total_s": 1.5384139479938312,
+        "minimum_simulation_s": 1.2042817330002435,
+        "maximum_simulation_s": 1.2897262240003329,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 19.636774462626214,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.408992013394402,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.989668126356714,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24827083768604474,
+          "ptes_discharge_mwh": 3.171053049351574,
+          "buffer_final_deg_c": 35.41199241575168,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 5447150
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012988516,
+            "cumulative_s": 1.9209688960000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.019559753000000003,
+            "cumulative_s": 1.885761059
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004234385,
+            "cumulative_s": 0.9778727610000001
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017306523,
+            "cumulative_s": 0.5558605560000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.010327215,
+            "cumulative_s": 0.477456168
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002553876,
+            "cumulative_s": 0.296800369
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.008939715,
+            "cumulative_s": 0.24663906600000002
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.043626693,
+            "cumulative_s": 0.218139395
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.01837141,
+            "cumulative_s": 0.20031537400000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.010982101000000001,
+            "cumulative_s": 0.19244850400000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73951,
+            "primitive": 73951,
+            "self_s": 0.084101433,
+            "cumulative_s": 0.189388847
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2750,
+            "primitive": 2750,
+            "self_s": 0.00481272,
+            "cumulative_s": 0.16802311
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5500,
+            "primitive": 5500,
+            "self_s": 0.015303419,
+            "cumulative_s": 0.125621428
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11000,
+            "primitive": 11000,
+            "self_s": 0.012631320000000001,
+            "cumulative_s": 0.070761855
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007339385,
+            "cumulative_s": 0.054174911000000006
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0049184070000000005,
+            "cumulative_s": 0.022369967
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13750,
+            "primitive": 13750,
+            "self_s": 0.007474154,
+            "cumulative_s": 0.008990437
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.0013143060000000001,
+            "cumulative_s": 0.0015570260000000002
+          }
+        ],
+        "cprofile_simulation_s": 3.1320636670025124,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.3354171319663868,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.2211117919978278,
+          1.2897262240003329,
+          1.2042817330002435
+        ],
+        "effective_configuration_sha256": "9be50bbc61c18a28cf27d4d99dea044aca642f961fc635e5df74ec34caf11906"
+      }
+    },
+    "july-refinement": {
+      "cached-flow": {
+        "repeats": 3,
+        "loading_s": 0.014111279000644572,
+        "construction_s": 0.012721213999611791,
+        "simulation_s": 5.459981693998998,
+        "export_s": 0.29399034100060817,
+        "measured_phase_total_s": 5.789084234998882,
+        "minimum_simulation_s": 5.402834921998874,
+        "maximum_simulation_s": 5.6019966749991,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.107724421,
+            "cumulative_s": 14.641056663
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.12179387400000001,
+            "cumulative_s": 14.389152709000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.027612638000000002,
+            "cumulative_s": 6.031715129
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.11896302900000001,
+            "cumulative_s": 5.962051647
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.069290708,
+            "cumulative_s": 5.5813503220000005
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.047307076,
+            "cumulative_s": 5.3627754670000005
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.064049152,
+            "cumulative_s": 5.067646622000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.021163973000000003,
+            "cumulative_s": 4.928695116
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.23937343900000002,
+            "cumulative_s": 4.736227166
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.5677687060000001,
+            "cumulative_s": 4.315816511
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.015545688,
+            "cumulative_s": 2.0173945580000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.27512853000000004,
+            "cumulative_s": 1.433295589
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.0780414660000002,
+            "cumulative_s": 1.305392141
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.045750188000000004,
+            "cumulative_s": 0.41461902700000003
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.009499036,
+            "cumulative_s": 0.11666386000000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 14532,
+            "primitive": 14532,
+            "self_s": 0.029765377000000003,
+            "cumulative_s": 0.061007455
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.003562445,
+            "cumulative_s": 0.003562445
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 4,
+            "primitive": 4,
+            "self_s": 8.375e-06,
+            "cumulative_s": 5.1151000000000005e-05
+          }
+        ],
+        "cprofile_simulation_s": 16.02017625499866,
+        "flow_cache": {
+          "hits": 7004,
+          "misses": 4,
+          "maxsize": 256,
+          "currsize": 4
+        },
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -1.816363003888155,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.459981693998998,
+          5.6019966749991,
+          5.402834921998874
+        ],
+        "effective_configuration_sha256": "4d9af89ba04bca3e827581b44af982502c9dc69df3d4a4d739c74f478ef831e4"
+      },
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.013226741000835318,
+        "construction_s": 0.012222440000186907,
+        "simulation_s": 5.560989449000772,
+        "export_s": 0.2945668979991751,
+        "measured_phase_total_s": 5.881215084002179,
+        "minimum_simulation_s": 5.502009044997976,
+        "maximum_simulation_s": 5.585062389000086,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.10186096500000001,
+            "cumulative_s": 14.216080452000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.11639068000000001,
+            "cumulative_s": 13.978190238000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.025363575000000003,
+            "cumulative_s": 5.869396837
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.116250722,
+            "cumulative_s": 5.820385804000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.05806105,
+            "cumulative_s": 5.452104927000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.046518416,
+            "cumulative_s": 5.207332814
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.06393481000000001,
+            "cumulative_s": 4.918149822
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.022423978,
+            "cumulative_s": 4.777741356
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.234963564,
+            "cumulative_s": 4.590732765
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.552002247,
+            "cumulative_s": 4.178292391
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.01422837,
+            "cumulative_s": 1.9256027820000001
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.26468736600000004,
+            "cumulative_s": 1.373356476
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.039118272,
+            "cumulative_s": 1.261006894
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.043582418000000005,
+            "cumulative_s": 0.39277035200000004
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.009507421,
+            "cumulative_s": 0.11616710000000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28540,
+            "primitive": 28540,
+            "self_s": 0.04769472,
+            "cumulative_s": 0.104065345
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.008502812,
+            "cumulative_s": 0.06549458000000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.003447898,
+            "cumulative_s": 0.003447898
+          }
+        ],
+        "cprofile_simulation_s": 15.537516803997278,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.585062389000086,
+          5.502009044997976,
+          5.560989449000772
+        ],
+        "effective_configuration_sha256": "df3f662eb1dd5cdeab0ddd7cc22a3c7f46a2b74125b7d02d87cd63a2df51f51f"
+      },
+      "dt37.5": {
+        "repeats": 3,
+        "loading_s": 0.013772915001027286,
+        "construction_s": 0.012323803999606753,
+        "simulation_s": 10.999389365999377,
+        "export_s": 0.5804807389977213,
+        "measured_phase_total_s": 11.603079419997812,
+        "minimum_simulation_s": 10.865249319002032,
+        "maximum_simulation_s": 11.507433113001753,
+        "accepted_steps": 2304,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.18004529201131,
+          "below_setpoint_h": 8.510416666666666,
+          "delivered_mwh": 0.819493211961683,
+          "demand_mwh": 0.916673257253679,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6721254140497758,
+          "solar_ptes_charge_mwh": 7.259486623278845,
+          "buffer_discharge_mwh": 0.7055386338335792,
+          "ptes_discharge_mwh": 0.010501108176427259,
+          "buffer_final_deg_c": 47.42705371352679,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 42,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 42,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 11034504
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 14022,
+            "primitive": 14022,
+            "self_s": 0.20629596800000002,
+            "cumulative_s": 28.493800252000003
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.23200328,
+            "cumulative_s": 28.009607885
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.051351959,
+            "cumulative_s": 11.821786787
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 14022,
+            "primitive": 14022,
+            "self_s": 0.23009569500000002,
+            "cumulative_s": 11.581577153000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 14022,
+            "primitive": 14022,
+            "self_s": 0.113936753,
+            "cumulative_s": 10.842120145
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 15039,
+            "primitive": 15039,
+            "self_s": 0.091164958,
+            "cumulative_s": 10.353440173000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 15039,
+            "primitive": 15039,
+            "self_s": 0.128971208,
+            "cumulative_s": 9.779121424000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 17296,
+            "primitive": 17296,
+            "self_s": 0.040569656,
+            "cumulative_s": 9.506181869
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 46922,
+            "primitive": 46922,
+            "self_s": 0.46089976200000005,
+            "cumulative_s": 9.137849872
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 1109610,
+            "primitive": 1109610,
+            "self_s": 1.096515076,
+            "cumulative_s": 8.33083238
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.029723865000000002,
+            "cumulative_s": 3.881207503
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.531946714,
+            "cumulative_s": 2.767870518
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 1126906,
+            "primitive": 1126906,
+            "self_s": 2.0658044110000002,
+            "cumulative_s": 2.507497237
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.086695438,
+            "cumulative_s": 0.7923408000000001
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 28044,
+            "primitive": 28044,
+            "self_s": 0.018620022,
+            "cumulative_s": 0.22844735300000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 57105,
+            "primitive": 57105,
+            "self_s": 0.096694926,
+            "cumulative_s": 0.20803927300000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 14022,
+            "primitive": 14022,
+            "self_s": 0.017147428000000003,
+            "cumulative_s": 0.13126089300000002
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 14022,
+            "primitive": 14022,
+            "self_s": 0.007007921,
+            "cumulative_s": 0.007007921
+          }
+        ],
+        "cprofile_simulation_s": 31.139276797999628,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 97.79554460359219,
+        "max_final_ptes_temperature_difference_k": 0.0003520745995615471,
+        "unprofiled_individual_simulation_s": [
+          10.999389365999377,
+          10.865249319002032,
+          11.507433113001753
+        ],
+        "effective_configuration_sha256": "e6f917b1acc4d4686a717fe9008d8b92193be78bacdfad52ab0c919b7e40995f"
+      }
+    },
+    "april": {
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.013522907000151463,
+        "construction_s": 0.012644251000892837,
+        "simulation_s": 1.2320734789973358,
+        "export_s": 0.29253167099886923,
+        "measured_phase_total_s": 1.5521664279949619,
+        "minimum_simulation_s": 1.2187698309971893,
+        "maximum_simulation_s": 1.2458209070027806,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 13.960790392294632,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 5.7030313722373815,
+          "demand_mwh": 5.7169921626296745,
+          "pellet_mwh": 2.6579708091245,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24904318617208304,
+          "ptes_discharge_mwh": 2.7960173769407626,
+          "buffer_final_deg_c": 35.364630604396496,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.003656615687836,
+          "active_network_flow_max": 2.3984485483486924,
+          "csv_total_bytes": 5454104
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.013951046000000002,
+            "cumulative_s": 2.033530856
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.020010954,
+            "cumulative_s": 1.9957683350000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004441413,
+            "cumulative_s": 1.0448398
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017801241000000002,
+            "cumulative_s": 0.5801590050000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.010851504000000001,
+            "cumulative_s": 0.498615419
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002612876,
+            "cumulative_s": 0.313685831
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1331,
+            "primitive": 1331,
+            "self_s": 0.008790398000000001,
+            "cumulative_s": 0.257862468
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.045675406,
+            "cumulative_s": 0.230966675
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.018422292,
+            "cumulative_s": 0.20884096200000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1331,
+            "primitive": 1331,
+            "self_s": 0.011637442000000001,
+            "cumulative_s": 0.201810772
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73907,
+            "primitive": 73907,
+            "self_s": 0.08663297,
+            "cumulative_s": 0.19805464
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2662,
+            "primitive": 2662,
+            "self_s": 0.004908697,
+            "cumulative_s": 0.17663524500000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5324,
+            "primitive": 5324,
+            "self_s": 0.014963373,
+            "cumulative_s": 0.131791593
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 10648,
+            "primitive": 10648,
+            "self_s": 0.013079452,
+            "cumulative_s": 0.075903046
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007595144000000001,
+            "cumulative_s": 0.056638032000000005
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.005187678,
+            "cumulative_s": 0.023631642
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13310,
+            "primitive": 13310,
+            "self_s": 0.010440063000000001,
+            "cumulative_s": 0.012984465
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.00143939,
+            "cumulative_s": 0.0016969320000000002
+          }
+        ],
+        "cprofile_simulation_s": 3.3108065050000732,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.2458209070027806,
+          1.2320734789973358,
+          1.2187698309971893
+        ],
+        "effective_configuration_sha256": "ffc7f2f62bb390e1ca242dae2b46c8455855d78f47be98fcd935419eab952375"
+      },
+      "wide-hysteresis": {
+        "repeats": 3,
+        "loading_s": 0.013725380002142629,
+        "construction_s": 0.01350219799860497,
+        "simulation_s": 1.2854653359972872,
+        "export_s": 0.300223759997607,
+        "measured_phase_total_s": 1.6104802100016968,
+        "minimum_simulation_s": 1.2824242490023607,
+        "maximum_simulation_s": 1.3412678860004235,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 102.60545662255996,
+          "below_setpoint_h": 1.1666666666666667,
+          "delivered_mwh": 5.61438670600712,
+          "demand_mwh": 5.7169921626296745,
+          "pellet_mwh": 2.5693208241357413,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24904503634664552,
+          "ptes_discharge_mwh": 2.796020845524692,
+          "buffer_final_deg_c": 35.364526823281324,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.003656615687836,
+          "active_network_flow_max": 2.3984485483486924,
+          "csv_total_bytes": 5440319
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.013239967,
+            "cumulative_s": 2.029524222
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.01917222,
+            "cumulative_s": 1.9939234540000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004188725,
+            "cumulative_s": 0.961372596
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017120482,
+            "cumulative_s": 0.683835068
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012003856,
+            "cumulative_s": 0.607099493
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 2404,
+            "primitive": 2404,
+            "self_s": 0.012538492,
+            "cumulative_s": 0.37963199000000003
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 2404,
+            "primitive": 2404,
+            "self_s": 0.017639412,
+            "cumulative_s": 0.31402154000000004
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0027199290000000003,
+            "cumulative_s": 0.294331451
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 4808,
+            "primitive": 4808,
+            "self_s": 0.007376499000000001,
+            "cumulative_s": 0.27479383500000004
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042755230000000005,
+            "cumulative_s": 0.216386927
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 9616,
+            "primitive": 9616,
+            "self_s": 0.023721705000000003,
+            "cumulative_s": 0.20912000600000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017110057,
+            "cumulative_s": 0.195085473
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 74980,
+            "primitive": 74980,
+            "self_s": 0.082407747,
+            "cumulative_s": 0.18875578
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 19232,
+            "primitive": 19232,
+            "self_s": 0.021130885000000002,
+            "cumulative_s": 0.11872884800000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0071525830000000006,
+            "cumulative_s": 0.053349265
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004889177000000001,
+            "cumulative_s": 0.022257059000000003
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 24040,
+            "primitive": 24040,
+            "self_s": 0.011776135,
+            "cumulative_s": 0.014192651
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.001307938,
+            "cumulative_s": 0.001534039
+          }
+        ],
+        "cprofile_simulation_s": 3.2349273639993044,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 4.3334961680533635,
+        "max_final_ptes_temperature_difference_k": 4.001430909283954e-06,
+        "unprofiled_individual_simulation_s": [
+          1.3412678860004235,
+          1.2854653359972872,
+          1.2824242490023607
+        ],
+        "effective_configuration_sha256": "acef629f343884df9d175bb4dcdb2ebedf3c18e8f35a30998f911b5954241a1c"
+      }
+    },
+    "winter-bulk": {
+      "bulk-buffer": {
+        "repeats": 3,
+        "loading_s": 0.013765695999609306,
+        "construction_s": 0.014359549000801053,
+        "simulation_s": 1.1964513760030968,
+        "export_s": 0.2925691109994659,
+        "measured_phase_total_s": 1.5332368930030498,
+        "minimum_simulation_s": 1.1776869140012423,
+        "maximum_simulation_s": 1.2102824239991605,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 19.636774462626214,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.408992013394402,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.989668126356714,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24827083768604474,
+          "ptes_discharge_mwh": 3.171053049351574,
+          "buffer_final_deg_c": 35.41199241575168,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 5447150
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.012864105,
+            "cumulative_s": 1.885303619
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.018933154,
+            "cumulative_s": 1.8505340110000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0041313750000000005,
+            "cumulative_s": 0.9597620600000001
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017279046000000003,
+            "cumulative_s": 0.54721028
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.010123710000000001,
+            "cumulative_s": 0.46966986600000005
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.0024496360000000003,
+            "cumulative_s": 0.289364428
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.008554093,
+            "cumulative_s": 0.24600411100000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042360534000000005,
+            "cumulative_s": 0.212948182
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017339413,
+            "cumulative_s": 0.193802528
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.010986431000000001,
+            "cumulative_s": 0.19268542200000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73951,
+            "primitive": 73951,
+            "self_s": 0.081886201,
+            "cumulative_s": 0.18370607500000002
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2750,
+            "primitive": 2750,
+            "self_s": 0.006785158,
+            "cumulative_s": 0.168019377
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5500,
+            "primitive": 5500,
+            "self_s": 0.014456135,
+            "cumulative_s": 0.12535345
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11000,
+            "primitive": 11000,
+            "self_s": 0.012979001,
+            "cumulative_s": 0.07128688600000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007164862,
+            "cumulative_s": 0.052379087000000005
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004818089,
+            "cumulative_s": 0.022284434000000002
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13750,
+            "primitive": 13750,
+            "self_s": 0.007514570000000001,
+            "cumulative_s": 0.009010902000000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.00136053,
+            "cumulative_s": 0.001613232
+          }
+        ],
+        "cprofile_simulation_s": 2.791047083999729,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -3.5975550263572686,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.2102824239991605,
+          1.1964513760030968,
+          1.1776869140012423
+        ],
+        "effective_configuration_sha256": "a36703c50f3f65cdb8104f95501549b3b7368b413bb05a26a112108c6dac0f76"
+      },
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.014464323998254258,
+        "construction_s": 0.013785809998807963,
+        "simulation_s": 1.2411006549991725,
+        "export_s": 0.29368548700222163,
+        "measured_phase_total_s": 1.5639049189994694,
+        "minimum_simulation_s": 1.2300827100007155,
+        "maximum_simulation_s": 1.2432699890014192,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 19.636774462626214,
+          "below_setpoint_h": 0.16666666666666666,
+          "delivered_mwh": 6.408992013394402,
+          "demand_mwh": 6.428628787857028,
+          "pellet_mwh": 2.989668126356714,
+          "solar_direct_mwh": 0.0,
+          "solar_buffer_charge_mwh": 0.0,
+          "solar_ptes_charge_mwh": 0.0,
+          "buffer_discharge_mwh": 0.24827083768604474,
+          "ptes_discharge_mwh": 3.171053049351574,
+          "buffer_final_deg_c": 35.41199241575168,
+          "starts": {
+            "boiler": 1,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 0,
+            "new_charge": 0,
+            "existing_charge": 0,
+            "buffer_discharge": 1,
+            "ptes_discharge": 1,
+            "pellet": 1
+          },
+          "active_network_flow_min": 2.255804631643646,
+          "active_network_flow_max": 3.014667765484116,
+          "csv_total_bytes": 5447150
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.013360178,
+            "cumulative_s": 1.9338369620000002
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.019000401,
+            "cumulative_s": 1.897731679
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004217196,
+            "cumulative_s": 0.9938711800000001
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.017529009,
+            "cumulative_s": 0.55575162
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.010730001000000001,
+            "cumulative_s": 0.47644799000000004
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.002493673,
+            "cumulative_s": 0.293957259
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.008640216000000001,
+            "cumulative_s": 0.24900057900000003
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.042614415,
+            "cumulative_s": 0.21534434100000002
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.01759188,
+            "cumulative_s": 0.196338315
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 1375,
+            "primitive": 1375,
+            "self_s": 0.010990612,
+            "cumulative_s": 0.194211722
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 73951,
+            "primitive": 73951,
+            "self_s": 0.082619679,
+            "cumulative_s": 0.18614155500000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 2750,
+            "primitive": 2750,
+            "self_s": 0.004777649,
+            "cumulative_s": 0.1696571
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 5500,
+            "primitive": 5500,
+            "self_s": 0.014930758,
+            "cumulative_s": 0.126298367
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 11000,
+            "primitive": 11000,
+            "self_s": 0.012906173,
+            "cumulative_s": 0.07129128300000001
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.007353316,
+            "cumulative_s": 0.054034024
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 2304,
+            "primitive": 2304,
+            "self_s": 0.004974594000000001,
+            "cumulative_s": 0.023005443
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 13750,
+            "primitive": 13750,
+            "self_s": 0.007508077,
+            "cumulative_s": 0.009013841
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 1152,
+            "primitive": 1152,
+            "self_s": 0.0013920100000000002,
+            "cumulative_s": 0.0016318270000000002
+          }
+        ],
+        "cprofile_simulation_s": 3.1468262239977776,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          1.2432699890014192,
+          1.2411006549991725,
+          1.2300827100007155
+        ],
+        "effective_configuration_sha256": "bfb41c8fe2f73bb14f7fc0a91e7394edd1c053d0186409bd17036a7a0734af44"
+      }
+    },
+    "july-bulk": {
+      "bulk-buffer": {
+        "repeats": 3,
+        "loading_s": 0.01412070099831908,
+        "construction_s": 0.013741127000685083,
+        "simulation_s": 5.507776218000799,
+        "export_s": 0.29910414299956756,
+        "measured_phase_total_s": 5.835973654000554,
+        "minimum_simulation_s": 5.406434897999134,
+        "maximum_simulation_s": 5.547450034002395,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.101759551,
+            "cumulative_s": 14.070310119
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.11524129300000001,
+            "cumulative_s": 13.833989321
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.025125165,
+            "cumulative_s": 5.777162583
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.11481158200000001,
+            "cumulative_s": 5.762645706000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.056927357000000005,
+            "cumulative_s": 5.398421259
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.045402912000000004,
+            "cumulative_s": 5.157100038
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.061194569000000004,
+            "cumulative_s": 4.873585617000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.022368103,
+            "cumulative_s": 4.739809462
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.23512022700000001,
+            "cumulative_s": 4.556378155
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.5441726,
+            "cumulative_s": 4.148765254000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.015473255000000002,
+            "cumulative_s": 1.932814035
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.26611807600000004,
+            "cumulative_s": 1.3779472130000001
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.02048281,
+            "cumulative_s": 1.2423852590000002
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.043697933,
+            "cumulative_s": 0.393648371
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.009240059,
+            "cumulative_s": 0.11144165800000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28540,
+            "primitive": 28540,
+            "self_s": 0.047969266,
+            "cumulative_s": 0.102772476
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.008411579,
+            "cumulative_s": 0.06456025700000001
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.003213379,
+            "cumulative_s": 0.003213379
+          }
+        ],
+        "cprofile_simulation_s": 15.121611891001521,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": -3.0593905367967245,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.406434897999134,
+          5.547450034002395,
+          5.507776218000799
+        ],
+        "effective_configuration_sha256": "5475da9443782fd46fcb55acf9bd8fdc9adb246711108e0b014965ba968593d0"
+      },
+      "current": {
+        "repeats": 3,
+        "loading_s": 0.013605741001811111,
+        "construction_s": 0.012243499997566687,
+        "simulation_s": 5.6815985050016025,
+        "export_s": 0.2980830270025763,
+        "measured_phase_total_s": 6.0024023369951465,
+        "minimum_simulation_s": 5.592762051001046,
+        "maximum_simulation_s": 5.876130117001594,
+        "accepted_steps": 1152,
+        "channels": 240,
+        "physical": {
+          "unmet_heat_kwh": 97.08128661914735,
+          "below_setpoint_h": 8.5,
+          "delivered_mwh": 0.8195919706345816,
+          "demand_mwh": 0.916673257253733,
+          "pellet_mwh": 0.0,
+          "solar_direct_mwh": 0.10345346995169175,
+          "solar_buffer_charge_mwh": 0.6724227671018383,
+          "solar_ptes_charge_mwh": 7.258415979635022,
+          "buffer_discharge_mwh": 0.7056729648909493,
+          "ptes_discharge_mwh": 0.010465535791935465,
+          "buffer_final_deg_c": 47.436335814572374,
+          "starts": {
+            "boiler": 0,
+            "boiler_2": 0
+          },
+          "accepted_control_transitions": {
+            "new_direct": 22,
+            "new_charge": 2,
+            "existing_charge": 2,
+            "buffer_discharge": 22,
+            "ptes_discharge": 2,
+            "pellet": 0
+          },
+          "active_network_flow_min": 0.5,
+          "active_network_flow_max": 0.5,
+          "csv_total_bytes": 5524195
+        },
+        "cprofile": [
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 235,
+            "function": "evaluate_interval",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.101788163,
+            "cumulative_s": 14.200581380000001
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 261,
+            "function": "evaluate_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.11570087600000001,
+            "cumulative_s": 13.961587673
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 253,
+            "function": "copy_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.025778998,
+            "cumulative_s": 5.8546988
+          },
+          {
+            "file": "enersyslab/adapters/solar_routing.py",
+            "line": 277,
+            "function": "boundary",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.11647381100000001,
+            "cumulative_s": 5.815324636000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 825,
+            "function": "route_substation_network",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.05823516200000001,
+            "cumulative_s": 5.4441457
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 872,
+            "function": "evaluate",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.045665428,
+            "cumulative_s": 5.198919543000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 579,
+            "function": "route_heat",
+            "calls": 7516,
+            "primitive": 7516,
+            "self_s": 0.062335,
+            "cumulative_s": 4.911702523000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 526,
+            "function": "evaluate",
+            "calls": 8644,
+            "primitive": 8644,
+            "self_s": 0.022293582000000003,
+            "cumulative_s": 4.775239192
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 138,
+            "function": "piped_operating_point",
+            "calls": 23453,
+            "primitive": 23453,
+            "self_s": 0.22927908600000002,
+            "cumulative_s": 4.587693976000001
+          },
+          {
+            "file": "enersyslab/solar_routing.py",
+            "line": 158,
+            "function": "evaluate",
+            "calls": 554039,
+            "primitive": 554039,
+            "self_s": 0.5454301530000001,
+            "cumulative_s": 4.1836500050000005
+          },
+          {
+            "file": "enersyslab/adapters/tes_1d_coupled.py",
+            "line": 257,
+            "function": "advance_trial_model",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.014373385,
+            "cumulative_s": 1.9291201910000002
+          },
+          {
+            "file": "solver.py",
+            "line": 894,
+            "function": "_step_single",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.26433322200000003,
+            "cumulative_s": 1.370770714
+          },
+          {
+            "file": "enersyslab/models.py",
+            "line": 119,
+            "function": "collector_outlet",
+            "calls": 562683,
+            "primitive": 562683,
+            "self_s": 1.036925831,
+            "cumulative_s": 1.2603225880000002
+          },
+          {
+            "file": "solver.py",
+            "line": 827,
+            "function": "_required_substeps",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.042968786,
+            "cumulative_s": 0.399125699
+          },
+          {
+            "file": "enersyslab/pellet.py",
+            "line": 18,
+            "function": "boiler_interval",
+            "calls": 14016,
+            "primitive": 14016,
+            "self_s": 0.008942962,
+            "cumulative_s": 0.11425338800000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 25,
+            "function": "conductance",
+            "calls": 28540,
+            "primitive": 28540,
+            "self_s": 0.047583597000000005,
+            "cumulative_s": 0.10384059500000001
+          },
+          {
+            "file": "enersyslab/substation.py",
+            "line": 61,
+            "function": "operating_flow",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.008778776,
+            "cumulative_s": 0.064995838
+          },
+          {
+            "file": "enersyslab/controllers.py",
+            "line": 70,
+            "function": "pellet_cascade_command",
+            "calls": 7008,
+            "primitive": 7008,
+            "self_s": 0.00364781,
+            "cumulative_s": 0.00364781
+          }
+        ],
+        "cprofile_simulation_s": 15.539124560997152,
+        "flow_cache": null,
+        "native_csv_identical_across_repetitions_and_profile": true,
+        "simulation_change_percent": 0.0,
+        "max_final_ptes_temperature_difference_k": 0.0,
+        "unprofiled_individual_simulation_s": [
+          5.6815985050016025,
+          5.876130117001594,
+          5.592762051001046
+        ],
+        "effective_configuration_sha256": "61468ec5cbaa21dfe134d49c67f1d43618704d5378b5ff5bf5376cbb707f8d7d"
+      }
+    }
+  },
+  "cli_modes": [
+    {
+      "duration": "1d",
+      "mode": "plain",
+      "repeats": 3,
+      "wall_s": 1.8571258260017203,
+      "simulation_s": 1.2246415980007441,
+      "export_s": 0.291412942999159,
+      "fixed_and_other_s": 0.33921800700045424
+    },
+    {
+      "duration": "1d",
+      "mode": "lightweight",
+      "repeats": 3,
+      "wall_s": 2.0899742910005443,
+      "simulation_s": 1.3948906650002755,
+      "export_s": 0.2992846710003505,
+      "fixed_and_other_s": 0.3876785860011296
+    },
+    {
+      "duration": "1d",
+      "mode": "pyinstrument",
+      "repeats": 1,
+      "wall_s": 4.767428012997698,
+      "simulation_s": 2.7337921789985558,
+      "export_s": 0.30801491199963493,
+      "fixed_and_other_s": 1.7256209219995071
+    },
+    {
+      "duration": "7d",
+      "mode": "plain",
+      "repeats": 3,
+      "wall_s": 11.98475471400161,
+      "simulation_s": 9.565009210997232,
+      "export_s": 2.0598560880025616,
+      "fixed_and_other_s": 0.3598894150018168
+    },
+    {
+      "duration": "7d",
+      "mode": "lightweight",
+      "repeats": 3,
+      "wall_s": 12.984757490001357,
+      "simulation_s": 10.511762436999561,
+      "export_s": 2.1226551069994457,
+      "fixed_and_other_s": 0.43757639699833817
+    },
+    {
+      "duration": "7d",
+      "mode": "pyinstrument",
+      "repeats": 1,
+      "wall_s": 30.23676064400206,
+      "simulation_s": 21.160137034999934,
+      "export_s": 2.1264171800030454,
+      "fixed_and_other_s": 6.950206428999081
+    }
+  ],
+  "july-detailed": {
+    "simulation_s": 5.859912323001481,
+    "export_s": 0.2899306639992574,
+    "timings": [
+      {
+        "operation": "piped_operating_point",
+        "instance_id": "",
+        "model_type": "",
+        "count": 23453,
+        "inclusive_s": 1.616052536,
+        "exclusive_s": 1.616052536,
+        "mean_s": 6.890600503133927e-05,
+        "maximum_s": 0.000390742,
+        "inclusive_percent": 27.578100949678518,
+        "exclusive_percent": 27.578100949678518
+      },
+      {
+        "operation": "component.advance_trial_model",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 7008,
+        "inclusive_s": 0.746432318,
+        "exclusive_s": 0.746432318,
+        "mean_s": 0.0001065114609018265,
+        "maximum_s": 0.000654653,
+        "inclusive_percent": 12.73794345130531,
+        "exclusive_percent": 12.73794345130531
+      },
+      {
+        "operation": "component.copy_trial_model",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 7008,
+        "inclusive_s": 0.663246722,
+        "exclusive_s": 0.663246722,
+        "mean_s": 9.464137014840183e-05,
+        "maximum_s": 0.000536756,
+        "inclusive_percent": 11.318372791971761,
+        "exclusive_percent": 11.318372791971761
+      },
+      {
+        "operation": "component.copy_trial_model",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 7008,
+        "inclusive_s": 0.536181501,
+        "exclusive_s": 0.536181501,
+        "mean_s": 7.650991738013699e-05,
+        "maximum_s": 0.00033267,
+        "inclusive_percent": 9.149991867546658,
+        "exclusive_percent": 9.149991867546658
+      },
+      {
+        "operation": "component.advance_trial_model",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 7008,
+        "inclusive_s": 0.470468453,
+        "exclusive_s": 0.470468453,
+        "mean_s": 6.713305550799087e-05,
+        "maximum_s": 0.000328452,
+        "inclusive_percent": 8.028592017551269,
+        "exclusive_percent": 8.028592017551269
+      },
+      {
+        "operation": "component.update",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 5786,
+        "inclusive_s": 0.506578286,
+        "exclusive_s": 0.36124945,
+        "mean_s": 8.755241721396474e-05,
+        "maximum_s": 0.000392775,
+        "inclusive_percent": 8.644809991637002,
+        "exclusive_percent": 6.164758619032818
+      },
+      {
+        "operation": "component.evaluate_interval",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 7008,
+        "inclusive_s": 5.102774823,
+        "exclusive_s": 0.304387458,
+        "mean_s": 0.0007281356767979451,
+        "maximum_s": 0.001787482,
+        "inclusive_percent": 87.07937152865675,
+        "exclusive_percent": 5.194402940214829
+      },
+      {
+        "operation": "route_heat",
+        "instance_id": "",
+        "model_type": "",
+        "count": 7516,
+        "inclusive_s": 1.829428119,
+        "exclusive_s": 0.213375583,
+        "mean_s": 0.00024340448629590208,
+        "maximum_s": 0.000809055,
+        "inclusive_percent": 31.219376983151793,
+        "exclusive_percent": 3.641276033473275
+      },
+      {
+        "operation": "route_substation_network",
+        "instance_id": "",
+        "model_type": "",
+        "count": 7008,
+        "inclusive_s": 2.100231306,
+        "exclusive_s": 0.190578112,
+        "mean_s": 0.00029969054023972603,
+        "maximum_s": 0.000865919,
+        "inclusive_percent": 35.8406609217704,
+        "exclusive_percent": 3.2522348713638225
+      },
+      {
+        "operation": "component.boundary",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 7008,
+        "inclusive_s": 2.275206492,
+        "exclusive_s": 0.174975186,
+        "mean_s": 0.00032465846061643835,
+        "maximum_s": 0.000907259,
+        "inclusive_percent": 38.82663027344795,
+        "exclusive_percent": 2.985969351677547
+      },
+      {
+        "operation": "component.update",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 5786,
+        "inclusive_s": 0.126443845,
+        "exclusive_s": 0.109723363,
+        "mean_s": 2.1853412547528517e-05,
+        "maximum_s": 0.000125176,
+        "inclusive_percent": 2.1577770797641342,
+        "exclusive_percent": 1.8724403532338016
+      },
+      {
+        "operation": "component.evaluate_interval",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 7008,
+        "inclusive_s": 1.113501833,
+        "exclusive_s": 0.106851879,
+        "mean_s": 0.00015889010174086757,
+        "maximum_s": 0.00056818,
+        "inclusive_percent": 19.0020220717169,
+        "exclusive_percent": 1.823438186618974
+      },
+      {
+        "operation": "component.step",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 4608,
+        "inclusive_s": 5.202968941,
+        "exclusive_s": 0.100194118,
+        "mean_s": 0.001129116523654514,
+        "maximum_s": 0.018506394,
+        "inclusive_percent": 88.78919434642683,
+        "exclusive_percent": 1.7098228177700787
+      },
+      {
+        "operation": "boiler_interval",
+        "instance_id": "",
+        "model_type": "",
+        "count": 14016,
+        "inclusive_s": 0.050707151,
+        "exclusive_s": 0.050707151,
+        "mean_s": 3.6178047231735157e-06,
+        "maximum_s": 8.3232e-05,
+        "inclusive_percent": 0.8653226909379338,
+        "exclusive_percent": 0.8653226909379338
+      },
+      {
+        "operation": "solver._update",
+        "instance_id": "",
+        "model_type": "",
+        "count": 5786,
+        "inclusive_s": 0.537927747,
+        "exclusive_s": 0.031349461,
+        "mean_s": 9.297057500864154e-05,
+        "maximum_s": 0.000418553,
+        "inclusive_percent": 9.179791733205835,
+        "exclusive_percent": 0.5349817415688333
+      },
+      {
+        "operation": "component.trial_values",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 3480,
+        "inclusive_s": 0.025461333,
+        "exclusive_s": 0.025461333,
+        "mean_s": 7.316475e-06,
+        "maximum_s": 5.8594e-05,
+        "inclusive_percent": 0.4345002381700919,
+        "exclusive_percent": 0.4345002381700919
+      },
+      {
+        "operation": "component.trial_values",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 3480,
+        "inclusive_s": 0.024291644,
+        "exclusive_s": 0.024291644,
+        "mean_s": 6.980357471264368e-06,
+        "maximum_s": 5.9691e-05,
+        "inclusive_percent": 0.4145393763768411,
+        "exclusive_percent": 0.4145393763768411
+      },
+      {
+        "operation": "operating_flow",
+        "instance_id": "",
+        "model_type": "",
+        "count": 7008,
+        "inclusive_s": 0.023633052,
+        "exclusive_s": 0.023633052,
+        "mean_s": 3.372296232876712e-06,
+        "maximum_s": 4.3313e-05,
+        "inclusive_percent": 0.403300436889387,
+        "exclusive_percent": 0.403300436889387
+      },
+      {
+        "operation": "component.sample",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1153,
+        "inclusive_s": 0.043048488,
+        "exclusive_s": 0.02192854,
+        "mean_s": 3.733606938421509e-05,
+        "maximum_s": 8.1016e-05,
+        "inclusive_percent": 0.7346268276237675,
+        "exclusive_percent": 0.37421276618637317
+      },
+      {
+        "operation": "solver._step",
+        "instance_id": "",
+        "model_type": "",
+        "count": 4608,
+        "inclusive_s": 5.214886148,
+        "exclusive_s": 0.011917207,
+        "mean_s": 0.0011317027230902778,
+        "maximum_s": 0.018511519,
+        "inclusive_percent": 88.99256269638016,
+        "exclusive_percent": 0.20336834995333067
+      },
+      {
+        "operation": "component.sample",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 1153,
+        "inclusive_s": 0.014543606,
+        "exclusive_s": 0.006972444,
+        "mean_s": 1.2613708586296617e-05,
+        "maximum_s": 3.4416e-05,
+        "inclusive_percent": 0.24818811610735297,
+        "exclusive_percent": 0.11898546626084457
+      },
+      {
+        "operation": "pellet_cascade_command",
+        "instance_id": "",
+        "model_type": "",
+        "count": 7008,
+        "inclusive_s": 0.005884872,
+        "exclusive_s": 0.005884872,
+        "mean_s": 8.39736301369863e-07,
+        "maximum_s": 1.754e-05,
+        "inclusive_percent": 0.10042593942746458,
+        "exclusive_percent": 0.10042593942746458
+      },
+      {
+        "operation": "solver._sample",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1153,
+        "inclusive_s": 0.051327562,
+        "exclusive_s": 0.004223085,
+        "mean_s": 4.451653252385082e-05,
+        "maximum_s": 9.3212e-05,
+        "inclusive_percent": 0.8759100677757193,
+        "exclusive_percent": 0.0720673751964417
+      },
+      {
+        "operation": "recording.sample",
+        "instance_id": "block:1",
+        "model_type": "AcceptedScope",
+        "count": 1153,
+        "inclusive_s": 0.004055989,
+        "exclusive_s": 0.004055989,
+        "mean_s": 3.517770164787511e-06,
+        "maximum_s": 2.2734e-05,
+        "inclusive_percent": 0.0692158649555101,
+        "exclusive_percent": 0.0692158649555101
+      },
+      {
+        "operation": "solver._buffer",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1152,
+        "inclusive_s": 0.005977064,
+        "exclusive_s": 0.003605285,
+        "mean_s": 5.188423611111112e-06,
+        "maximum_s": 3.1343e-05,
+        "inclusive_percent": 0.10199920528740118,
+        "exclusive_percent": 0.06152455533930842
+      },
+      {
+        "operation": "component.buffer",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.002371779,
+        "exclusive_s": 0.002371779,
+        "mean_s": 2.0588359375e-06,
+        "maximum_s": 1.7762e-05,
+        "inclusive_percent": 0.04047464994809276,
+        "exclusive_percent": 0.04047464994809276
+      },
+      {
+        "operation": "solver.reset",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1,
+        "inclusive_s": 0.000532331,
+        "exclusive_s": 0.000365352,
+        "mean_s": 0.000532331,
+        "maximum_s": 0.000532331,
+        "inclusive_percent": 0.009084282676218216,
+        "exclusive_percent": 0.006234769052190606
+      }
+    ],
+    "solver": {
+      "accepted_steps": 1152,
+      "rejected_steps": 0,
+      "rejection_ratio": 0.0,
+      "accepted_dt_min_s": 75.0,
+      "accepted_dt_mean_s": 75.0,
+      "accepted_dt_max_s": 75.0,
+      "pathsim_evaluations": 5784,
+      "pathsim_implicit_solver_iterations": 0,
+      "rejected_attempt_wall_s": 0.0,
+      "unsupported": [
+        "rejection reason (LTE versus event localization)",
+        "TES internal substep and Newton iteration counts",
+        "rejected-attempt exclusive time (reported time is inclusive)"
+      ]
+    }
+  },
+  "source_sha256": {
+    "uv.lock": "9b62a96aed0e7c50fddc5b3748155234704a45ec699cb6d112c8b711c8ab8ae3",
+    "src/enersyslab/__init__.py": "d92e2a78ae5631af4a82867326340ffbd5aefac0213557040b27e928f8934151",
+    "src/enersyslab/__main__.py": "304962fb96884c0311310f8d8b2d27fcf4fcf7fddb58240684ff305a32c4d410",
+    "src/enersyslab/adapters/__init__.py": "fab536b8b962a415138b2a998b2a0f129532763ecc9f3f4807a534ff9f416c50",
+    "src/enersyslab/adapters/solar_routing.py": "56aa17b5139588fb433954effa4adaaaac49b413bb9ec7bfbbd75fd753871258",
+    "src/enersyslab/adapters/tes_1d.py": "2f911f86b7d03d72dd015a722b92012d5afb6ead894d2692fed01cfc9cb340aa",
+    "src/enersyslab/adapters/tes_1d_coupled.py": "ea73b96793ff3f21080b75d1c3b6ab6780c15a04c1c83669382648921a40294e",
+    "src/enersyslab/adapters/tes_ground.py": "04fb0262047a5bc7dd0470a827d63a8b7f81344f8d34abd2329d092b9dc689bf",
+    "src/enersyslab/annual_report.py": "7b8d785cfaa2bd8be7cb55c09a3f949873e64d644017e9c284734232fb056d93",
+    "src/enersyslab/browser.py": "46ec3152422c9fcf1fdc45b9de5c1c40530928b56d54188a441c69db67c7b112",
+    "src/enersyslab/cli.py": "c726fc27c8d9a34a5df9695af1e927d7c73d93af598e26e3974c05b69e012f16",
+    "src/enersyslab/component_roles.py": "a1b11a8f16860618f073f5948ac58d619d797c7951201160a940bfe4a4b4082e",
+    "src/enersyslab/config.py": "21bfbcee14aae1dddee4e476ffdd5e9bc346a7c2bc1cffacd588f80b02062eaa",
+    "src/enersyslab/controllers.py": "ed292a7b0430bbdd5e16d123b8efd5cb29e314614873c97e581577db257e23a5",
+    "src/enersyslab/demand.py": "d909f1e8a383837f011aeea2d130144ab0def975efecea2ad73a11e6b50a3122",
+    "src/enersyslab/diagnostics/__init__.py": "18c02211051a0192be374cbf1d30ff320ca615d879e3a2b185f8022a7bf2de9b",
+    "src/enersyslab/diagnostics/duration.py": "b90fbbb87e15cc4ae63329ed42547669d4d0edbeec10a2b20db4da7be9cdad6a",
+    "src/enersyslab/diagnostics/instrumentation.py": "94c0dca0116440c44ffab6a46c20cee2520a716868a0749a7e6b66a4db0fecbc",
+    "src/enersyslab/diagnostics/runner.py": "a4bc52b9d52336edf41b86a6f7c252b884a0dc146a8555bf1aea9676ea7b7324",
+    "src/enersyslab/models.py": "efccf9ce2d9924688486a4016847f1c10079ff30b19e8a921f5c39ddc33631bc",
+    "src/enersyslab/pellet.py": "19c653ee754c60f1c8012443d810205541570f06e3e4500cd493da245fdff88e",
+    "src/enersyslab/pipes.py": "09db616d4ef5bb5ae4430d0fd7c159c367a71045618b0affe75df275d05af616",
+    "src/enersyslab/plot_downsampling.py": "98dccee3c77b41a0456bb4fa78b1b989b41ff24ec194129d9f3ba1f19bda1449",
+    "src/enersyslab/plot_labels.py": "4caba9766e8918afd91f4952286d6ec4ef1b31b64ebe47f94c7d941ad5214105",
+    "src/enersyslab/plotting.py": "fa33d4835d4f76c20d4414bda75f891ead1a320ae6c55d10d408198c9d473dd6",
+    "src/enersyslab/replay.py": "49ec76073b3937835fc541b9e3b10c3414a52e6adc2ba6336e856d83831b2b37",
+    "src/enersyslab/results.py": "23be28d32b8bc4337b530b3d96230d9e4e9af52f531c16751a63855cb33f9fc9",
+    "src/enersyslab/routing_simulation.py": "251a5fe72ed558ebd5be47413e6d6d47bd4c1b7514ef4b7396233f66e7732864",
+    "src/enersyslab/run_summary.py": "62df6d675fc568223a60d6b07cf2c5cd867d9161aec3a807dd38afeee32b1d5d",
+    "src/enersyslab/simulation.py": "81592bc75a418278ce0f2d6880fb71d22f8f703de5931125336aa24277899644",
+    "src/enersyslab/solar.py": "377416996b0cbff9e1147a795a48992d6d33b3745b508688cd4df4978d4e7f17",
+    "src/enersyslab/solar_routing.py": "5b77d3d3ed491861af0eab3896b86247482d681b39c4f228f780174bc873c9d0",
+    "src/enersyslab/substation.py": "f213c4662b6a80245f8ce0580af3805df2c36d41e8e2f7d6acc10ddaa568a736",
+    "src/enersyslab/thermal.py": "6b66063ab17a9001715dcceef752621aa2803a1becf271df7774ed31de6d0054",
+    "src/enersyslab/try_simulation.py": "bf25222538ec059ca2231b159b291268fa9497784f568ecf8f8cf709c1d3afab",
+    "src/enersyslab/units.py": "695384114ee4bf4b498ddc5a53537020bc61ecf1eecea9078cc5544d12bde7cd",
+    "src/enersyslab/validation.py": "ec82010e796a833408bb794691c14f2800f93531ec39d33b7200f5bdb2fb3fb4",
+    "src/enersyslab/weather.py": "97ada28eccfdccd6d0fa4007a6467341d0c2154001e012fa8c49822d6e53f564"
+  },
+  "winter-detailed": {
+    "simulation_s": 1.3075321420001274,
+    "export_s": 0.2907872209980269,
+    "timings": [
+      {
+        "operation": "component.update",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 5786,
+        "inclusive_s": 0.480877396,
+        "exclusive_s": 0.34359738,
+        "mean_s": 8.311050743173176e-05,
+        "maximum_s": 0.000399504,
+        "inclusive_percent": 36.77748183416765,
+        "exclusive_percent": 26.278312323121963
+      },
+      {
+        "operation": "component.advance_trial_model",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.129738534,
+        "exclusive_s": 0.129738534,
+        "mean_s": 0.00011262025520833332,
+        "maximum_s": 0.000337114,
+        "inclusive_percent": 9.922397303483448,
+        "exclusive_percent": 9.922397303483448
+      },
+      {
+        "operation": "component.copy_trial_model",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.112895353,
+        "exclusive_s": 0.112895353,
+        "mean_s": 9.799943836805557e-05,
+        "maximum_s": 0.000295035,
+        "inclusive_percent": 8.634231570575723,
+        "exclusive_percent": 8.634231570575723
+      },
+      {
+        "operation": "component.update",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 5786,
+        "inclusive_s": 0.119535486,
+        "exclusive_s": 0.104726637,
+        "mean_s": 2.0659434151399933e-05,
+        "maximum_s": 0.000121844,
+        "inclusive_percent": 9.142068646752117,
+        "exclusive_percent": 8.00948853462218
+      },
+      {
+        "operation": "component.copy_trial_model",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 1152,
+        "inclusive_s": 0.088313511,
+        "exclusive_s": 0.088313511,
+        "mean_s": 7.666103385416667e-05,
+        "maximum_s": 0.000162688,
+        "inclusive_percent": 6.754213388965501,
+        "exclusive_percent": 6.754213388965501
+      },
+      {
+        "operation": "component.advance_trial_model",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 1152,
+        "inclusive_s": 0.06414813,
+        "exclusive_s": 0.06414813,
+        "mean_s": 5.5684140625e-05,
+        "maximum_s": 0.00014913,
+        "inclusive_percent": 4.906046126091618,
+        "exclusive_percent": 4.906046126091618
+      },
+      {
+        "operation": "piped_operating_point",
+        "instance_id": "",
+        "model_type": "",
+        "count": 5500,
+        "inclusive_s": 0.04549569,
+        "exclusive_s": 0.04549569,
+        "mean_s": 8.271943636363636e-06,
+        "maximum_s": 0.00075564,
+        "inclusive_percent": 3.4795083454243354,
+        "exclusive_percent": 3.4795083454243354
+      },
+      {
+        "operation": "component.evaluate_interval",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.669590332,
+        "exclusive_s": 0.045270499,
+        "mean_s": 0.0005812416076388889,
+        "maximum_s": 0.002390356,
+        "inclusive_percent": 51.210238776672064,
+        "exclusive_percent": 3.462285747771361
+      },
+      {
+        "operation": "route_heat",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1375,
+        "inclusive_s": 0.089502402,
+        "exclusive_s": 0.044006712,
+        "mean_s": 6.5092656e-05,
+        "maximum_s": 0.000819882,
+        "inclusive_percent": 6.845139719708037,
+        "exclusive_percent": 3.365631374283701
+      },
+      {
+        "operation": "operating_flow",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1152,
+        "inclusive_s": 0.043594992,
+        "exclusive_s": 0.043594992,
+        "mean_s": 3.7842875e-05,
+        "maximum_s": 0.000254714,
+        "inclusive_percent": 3.334143047016259,
+        "exclusive_percent": 3.334143047016259
+      },
+      {
+        "operation": "route_substation_network",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1152,
+        "inclusive_s": 0.183646751,
+        "exclusive_s": 0.035592122,
+        "mean_s": 0.00015941558246527777,
+        "maximum_s": 0.001757314,
+        "inclusive_percent": 14.045295339285213,
+        "exclusive_percent": 2.72208390575813
+      },
+      {
+        "operation": "component.boundary",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.21475925,
+        "exclusive_s": 0.031112499,
+        "mean_s": 0.00018642296006944443,
+        "maximum_s": 0.001795261,
+        "inclusive_percent": 16.42477787746644,
+        "exclusive_percent": 2.3794825381812275
+      },
+      {
+        "operation": "solver._update",
+        "instance_id": "",
+        "model_type": "",
+        "count": 5786,
+        "inclusive_s": 0.508351118,
+        "exclusive_s": 0.027473722,
+        "mean_s": 8.78588174904943e-05,
+        "maximum_s": 0.000408815,
+        "inclusive_percent": 38.87867086941183,
+        "exclusive_percent": 2.101189035244177
+      },
+      {
+        "operation": "component.trial_values",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 3480,
+        "inclusive_s": 0.024256582,
+        "exclusive_s": 0.024256582,
+        "mean_s": 6.970282183908046e-06,
+        "maximum_s": 5.346e-05,
+        "inclusive_percent": 1.8551423112929974,
+        "exclusive_percent": 1.8551423112929974
+      },
+      {
+        "operation": "component.trial_values",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 3480,
+        "inclusive_s": 0.021488553,
+        "exclusive_s": 0.021488553,
+        "mean_s": 6.174871551724138e-06,
+        "maximum_s": 9.2652e-05,
+        "inclusive_percent": 1.6434435766243602,
+        "exclusive_percent": 1.6434435766243602
+      },
+      {
+        "operation": "component.step",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 4608,
+        "inclusive_s": 0.690883092,
+        "exclusive_s": 0.02129276,
+        "mean_s": 0.0001499312265625,
+        "maximum_s": 0.002415785,
+        "inclusive_percent": 52.83870811337445,
+        "exclusive_percent": 1.6284693367023881
+      },
+      {
+        "operation": "component.sample",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1153,
+        "inclusive_s": 0.040585536,
+        "exclusive_s": 0.02105762,
+        "mean_s": 3.519994449262793e-05,
+        "maximum_s": 0.000189417,
+        "inclusive_percent": 3.1039799861375834,
+        "exclusive_percent": 1.6104858399724105
+      },
+      {
+        "operation": "component.evaluate_interval",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 1152,
+        "inclusive_s": 0.166926696,
+        "exclusive_s": 0.014465055,
+        "mean_s": 0.00014490164583333333,
+        "maximum_s": 0.000274156,
+        "inclusive_percent": 12.766546277375088,
+        "exclusive_percent": 1.1062867623179693
+      },
+      {
+        "operation": "boiler_interval",
+        "instance_id": "",
+        "model_type": "",
+        "count": 2304,
+        "inclusive_s": 0.01330853,
+        "exclusive_s": 0.01330853,
+        "mean_s": 5.776271701388889e-06,
+        "maximum_s": 4.4241e-05,
+        "inclusive_percent": 1.0178357818142802,
+        "exclusive_percent": 1.0178357818142802
+      },
+      {
+        "operation": "solver._step",
+        "instance_id": "",
+        "model_type": "",
+        "count": 4608,
+        "inclusive_s": 0.701357493,
+        "exclusive_s": 0.010474401,
+        "mean_s": 0.00015220431705729166,
+        "maximum_s": 0.002422462,
+        "inclusive_percent": 53.63978983546331,
+        "exclusive_percent": 0.8010817220888616
+      },
+      {
+        "operation": "component.sample",
+        "instance_id": "buffer",
+        "model_type": "stratified_water_1d",
+        "count": 1153,
+        "inclusive_s": 0.013015864,
+        "exclusive_s": 0.00633616,
+        "mean_s": 1.1288693842150912e-05,
+        "maximum_s": 6.0308e-05,
+        "inclusive_percent": 0.9954526991657489,
+        "exclusive_percent": 0.48458923467132503
+      },
+      {
+        "operation": "solver._sample",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1153,
+        "inclusive_s": 0.047959607,
+        "exclusive_s": 0.003826964,
+        "mean_s": 4.15954960971379e-05,
+        "maximum_s": 0.000222793,
+        "inclusive_percent": 3.6679486078740946,
+        "exclusive_percent": 0.29268603631769285
+      },
+      {
+        "operation": "recording.sample",
+        "instance_id": "block:1",
+        "model_type": "AcceptedScope",
+        "count": 1153,
+        "inclusive_s": 0.003547107,
+        "exclusive_s": 0.003547107,
+        "mean_s": 3.076415437987858e-06,
+        "maximum_s": 2.8398e-05,
+        "inclusive_percent": 0.2712825854188183,
+        "exclusive_percent": 0.2712825854188183
+      },
+      {
+        "operation": "solver._buffer",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1152,
+        "inclusive_s": 0.005274806,
+        "exclusive_s": 0.003174817,
+        "mean_s": 4.578824652777777e-06,
+        "maximum_s": 1.8901e-05,
+        "inclusive_percent": 0.40341692800997975,
+        "exclusive_percent": 0.24280986279568575
+      },
+      {
+        "operation": "component.buffer",
+        "instance_id": "shared",
+        "model_type": "RoutedStorage",
+        "count": 1152,
+        "inclusive_s": 0.002099989,
+        "exclusive_s": 0.002099989,
+        "mean_s": 1.8229071180555556e-06,
+        "maximum_s": 1.436e-05,
+        "inclusive_percent": 0.16060706521429402,
+        "exclusive_percent": 0.16060706521429402
+      },
+      {
+        "operation": "pellet_cascade_command",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1152,
+        "inclusive_s": 0.001648705,
+        "exclusive_s": 0.001648705,
+        "mean_s": 1.4311675347222221e-06,
+        "maximum_s": 3.933e-06,
+        "inclusive_percent": 0.12609288498850835,
+        "exclusive_percent": 0.12609288498850835
+      },
+      {
+        "operation": "solver.reset",
+        "instance_id": "",
+        "model_type": "",
+        "count": 1,
+        "inclusive_s": 0.000560855,
+        "exclusive_s": 0.000382955,
+        "mean_s": 0.000560855,
+        "maximum_s": 0.000560855,
+        "inclusive_percent": 0.04289416542694408,
+        "exclusive_percent": 0.029288381348254667
+      }
+    ],
+    "solver": {
+      "accepted_steps": 1152,
+      "rejected_steps": 0,
+      "rejection_ratio": 0.0,
+      "accepted_dt_min_s": 75.0,
+      "accepted_dt_mean_s": 75.0,
+      "accepted_dt_max_s": 75.0,
+      "pathsim_evaluations": 5784,
+      "pathsim_implicit_solver_iterations": 0,
+      "rejected_attempt_wall_s": 0.0,
+      "unsupported": [
+        "rejection reason (LTE versus event localization)",
+        "TES internal substep and Newton iteration counts",
+        "rejected-attempt exclusive time (reported time is inclusive)"
+      ]
+    }
+  },
+  "historical": [
+    {
+      "days": 1,
+      "mode": "21d3ca3",
+      "repeats": 3,
+      "wall_s": 1.0652149179986736,
+      "simulation_s": 0.6443953420020989,
+      "export_s": 0.19566576199940755,
+      "fixed_and_other_s": 0.22428222300004563,
+      "minimum_simulation_s": 0.6375752489984734,
+      "maximum_simulation_s": 0.6483161600008316
+    },
+    {
+      "days": 1,
+      "mode": "current-code",
+      "repeats": 3,
+      "wall_s": 1.215081909998844,
+      "simulation_s": 0.6645865860009508,
+      "export_s": 0.2102453819970833,
+      "fixed_and_other_s": 0.33657940400007647,
+      "minimum_simulation_s": 0.6630744340000092,
+      "maximum_simulation_s": 0.6834723510000913
+    },
+    {
+      "days": 7,
+      "mode": "21d3ca3",
+      "repeats": 3,
+      "wall_s": 6.2986283259997435,
+      "simulation_s": 4.67422983600045,
+      "export_s": 1.3951002969988622,
+      "fixed_and_other_s": 0.2314223370012769,
+      "minimum_simulation_s": 4.669280011999945,
+      "maximum_simulation_s": 4.79230905499935
+    },
+    {
+      "days": 7,
+      "mode": "current-code",
+      "repeats": 3,
+      "wall_s": 6.49034146700069,
+      "simulation_s": 4.7592313079985615,
+      "export_s": 1.3815951050019066,
+      "fixed_and_other_s": 0.3440084299982118,
+      "minimum_simulation_s": 4.709600109003077,
+      "maximum_simulation_s": 4.9013033990013355
+    }
+  ],
+  "july_week": {
+    "simulation_s": 27.72520725400318,
+    "export_s": 2.100027813001361,
+    "accepted_steps": 8064,
+    "channels": 240,
+    "physical": {
+      "unmet_heat_kwh": 226.49656263425567,
+      "below_setpoint_h": 93.83333333333333,
+      "delivered_mwh": 6.147807866810181,
+      "demand_mwh": 6.374304429444534,
+      "pellet_mwh": 0.0,
+      "solar_direct_mwh": 0.82536235516206,
+      "solar_buffer_charge_mwh": 3.537230274139592,
+      "solar_ptes_charge_mwh": 36.2908398518239,
+      "buffer_discharge_mwh": 3.7231802544872923,
+      "ptes_discharge_mwh": 1.59926525716044,
+      "buffer_final_deg_c": 35.685362709367894,
+      "starts": {
+        "boiler": 0,
+        "boiler_2": 0
+      },
+      "accepted_control_transitions": {
+        "new_direct": 120,
+        "new_charge": 30,
+        "existing_charge": 30,
+        "buffer_discharge": 120,
+        "ptes_discharge": 19,
+        "pellet": 0
+      },
+      "active_network_flow_min": 0.5,
+      "active_network_flow_max": 0.6486210640075319,
+      "csv_total_bytes": 39851855
+    }
+  },
+  "provenance": {
+    "git_revision": "31a7f3d155962e470f183588bd5444ef93d66059",
+    "git_dirty": true,
+    "python": "3.13.18",
+    "dependencies": {
+      "enersyslab": "0.1.0",
+      "pathsim": "0.32.1",
+      "numpy": "2.5.5",
+      "pydantic": "2.14.4",
+      "thermal-energy-storage-1d": "2.1.0",
+      "pyinstrument": "5.1.4"
+    },
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpu_model": "Intel Core i7-11800H @ 2.30GHz",
+    "measured_worktree": "Includes pre-existing uncommitted stratified-buffer changes; see report.",
+    "historical_source": "git archive 21d3ca3; same installed dependencies; original tracked YAML"
+  },
+  "benchmark_script_sha256": "936daf0e108d0b3b99cacee78a32d4bdf26df908a635e7bc09e7ac7496047b05",
+  "prototype_native_csv_equal_to_current": {
+    "winter-alternatives": true,
+    "july-refinement": true,
+    "winter-bulk": true,
+    "july-bulk": true
+  },
+  "refinement_max_layer_trajectory_difference_k": {
+    "75": {
+      "buffer": 0.06505824108347724,
+      "ptes": 0.00038512553413738715
+    },
+    "150": {
+      "buffer": 0.1553620560544573,
+      "ptes": 0.0016035761874491072
+    },
+    "300": {
+      "buffer": 0.2670872006479499,
+      "ptes": 0.0025198028367867664
+    }
+  },
+  "prepared_input_sha256": {
+    "weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+    "solar_south_30.csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+    "tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+  },
+  "historical_lockfile_sha256": "9b62a96aed0e7c50fddc5b3748155234704a45ec699cb6d112c8b711c8ab8ae3"
+}

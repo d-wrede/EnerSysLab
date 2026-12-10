@@ -198,9 +198,14 @@ def test_recursive_aggregation():
     assert row["maximum_s"] == 60e-9
 
 
-@pytest.mark.parametrize("routing", [False, True])
+@pytest.mark.parametrize("routing", [False, True, "stratified_buffer"])
 def test_weather_and_routing_profile_equivalence(tmp_path, routing):
-    if routing:
+    if routing == "stratified_buffer":
+        pytest.importorskip("thermal_energy_storage_model")
+        from tests.test_pellet_cascade import write_case
+
+        path = write_case(tmp_path)
+    elif routing:
         pytest.importorskip("thermal_energy_storage_model")
         from tests.test_solar_routing import fixture_scenario
 
@@ -228,5 +233,11 @@ def test_weather_and_routing_profile_equivalence(tmp_path, routing):
             if row["operation"].startswith("controller.")
         }
         assert {"solar", "biomass", "house"} <= ids
+    elif routing == "stratified_buffer":
+        assert any(
+            row["instance_id"] == "shared"
+            and row["model_type"] == "RoutedStorage"
+            for row in summary["timings"]
+        )
     else:
         assert any(row["instance_id"] == "ptes" for row in summary["timings"])
