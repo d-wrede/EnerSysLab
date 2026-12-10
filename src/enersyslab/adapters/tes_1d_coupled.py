@@ -88,12 +88,27 @@ class TwoCircuitStorage(TransactionalStorage):
         ambient,
         boundary,
         *,
+        coupling_temperature_tolerance_k=1e-10,
+        coupling_enthalpy_tolerance_w=None,
         enforce_charge_temperature=False,
         ambient_temperature=None,
         ground_initial_temperature_k=None,
         ground_initial_temperatures_k=None,
         far_ground_temperature_k=None,
     ):
+        if not np.isfinite(coupling_temperature_tolerance_k) or (
+            coupling_temperature_tolerance_k <= 0
+        ):
+            raise ValueError("Coupling temperature tolerance must be positive")
+        if coupling_enthalpy_tolerance_w is not None and (
+            not np.isfinite(coupling_enthalpy_tolerance_w)
+            or coupling_enthalpy_tolerance_w <= 0
+        ):
+            raise ValueError("Coupling enthalpy tolerance must be positive")
+        self.coupling_temperature_tolerance_k = (
+            coupling_temperature_tolerance_k
+        )
+        self.coupling_enthalpy_tolerance_w = coupling_enthalpy_tolerance_w
         self.parameters = parameters
         self.water = water
         self.initial = initial
@@ -215,6 +230,17 @@ class TwoCircuitStorage(TransactionalStorage):
         self.interval_data = None
         self.last_trial = None
         self.calls = 0
+        # Work counters include rejected attempts, but never physical state.
+        self.coupling_statistics = dict(
+            residual_evaluations=0,
+            jacobian_evaluations=0,
+            iterations=0,
+            storage_copies=0,
+            storage_advances=0,
+            convergence_failures=0,
+            maximum_converged_temperature_residual_k=0.0,
+            maximum_converged_enthalpy_residual_w=0.0,
+        )
         self.charge_blocked = False
         self.energies = np.zeros(len(ENERGIES))
         self.means = self.port_temperatures(self.committed)
@@ -252,14 +278,17 @@ class TwoCircuitStorage(TransactionalStorage):
 
     def copy_trial_model(self):
         """Isolate mutable external caches for one residual evaluation."""
+        self.coupling_statistics["storage_copies"] += 1
         return copy.deepcopy(self.model)
 
     def advance_trial_model(self, model, dt, inputs):
         """Advance a private state with the external numerical model."""
+        self.coupling_statistics["storage_advances"] += 1
         return model.step(self.committed.copy(), dt, inputs)
 
     def evaluate_interval(self, outlets, dt):
         """Evaluate one coupled residual without changing committed state."""
+        self.coupling_statistics["residual_evaluations"] += 1
         powers, streams, poa = self.boundary(
             self.committed.time, self.committed.T_top + 273.15, outlets
         )
@@ -299,6 +328,16 @@ class TwoCircuitStorage(TransactionalStorage):
     def interval_outlets(self):
         return self.port_temperatures(self.committed)
 
+    def coupling_capacity_rates(self, trial):
+        """Outlet enthalpy sensitivities m_dot * cp, in W/K.
+
+        This residual measures closure of the outlet guesses. Independent
+        port/circuit balance gates still check the actual boundary contract.
+        """
+        return np.array([s[0] for s in trial[4]]) * (
+            self.water.specific_heat_j_per_kg_k
+        )
+
     def step(self, t, dt):
         if self.candidate is not None:
             return True, 0.0, None
@@ -306,10 +345,23 @@ class TwoCircuitStorage(TransactionalStorage):
         outlets = np.array(self.interval_outlets())
         # Damped Newton solve. Plain fixed-point iteration can be
         # arbitrarily slow for shared headers with almost equal circuit flows.
+        residual, trial = self.evaluate_interval(outlets, dt)
         for _ in range(40):
-            residual, trial = self.evaluate_interval(outlets, dt)
+            self.coupling_statistics["iterations"] += 1
             error = np.linalg.norm(residual, ord=np.inf)
-            if np.isfinite(error) and error <= 1e-10:
+            enthalpy_error = None
+            if np.isfinite(error) and (
+                error <= self.coupling_temperature_tolerance_k
+            ):
+                enthalpy_error = float(
+                    np.max(
+                        np.abs(residual * self.coupling_capacity_rates(trial))
+                    )
+                )
+            if enthalpy_error is not None and (
+                self.coupling_enthalpy_tolerance_w is None
+                or enthalpy_error <= self.coupling_enthalpy_tolerance_w
+            ):
                 model, result, inputs, powers, streams, poa = trial
                 if (
                     self.enforce_charge_temperature
@@ -322,12 +374,21 @@ class TwoCircuitStorage(TransactionalStorage):
                     # active set fixed avoids a discontinuous Newton residual.
                     self.charge_blocked = True
                     return self.step(t, dt)
+                for name, value in (
+                    ("temperature_residual_k", error),
+                    ("enthalpy_residual_w", enthalpy_error),
+                ):
+                    key = f"maximum_converged_{name}"
+                    self.coupling_statistics[key] = max(
+                        self.coupling_statistics[key], float(value)
+                    )
                 self.trial_model, self.candidate = model, result
                 self.interval_inputs = inputs
                 self.interval_data = powers, streams, poa, tuple(outlets)
                 return True, 0.0, None
             if not np.isfinite(error):
                 break
+            self.coupling_statistics["jacobian_evaluations"] += 1
             jacobian = np.empty((len(outlets), len(outlets)))
             for i in range(len(outlets)):
                 shifted = outlets.copy()
@@ -340,12 +401,19 @@ class TwoCircuitStorage(TransactionalStorage):
                 break
             for damping in (1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125):
                 proposed = outlets + damping * correction
-                difference, _ = self.evaluate_interval(proposed, dt)
+                difference, proposed_trial = self.evaluate_interval(
+                    proposed, dt
+                )
                 if np.linalg.norm(difference, ord=np.inf) < error:
+                    # Evaluation also installed subclass pending routing,
+                    # boiler and buffer candidates. Nothing may reevaluate a
+                    # different point between here and the convergence test.
                     outlets = proposed
+                    residual, trial = difference, proposed_trial
                     break
             else:
                 break
+        self.coupling_statistics["convergence_failures"] += 1
         self.revert()
         raise CircuitCouplingError(
             "TES-1D circuit coupling did not converge "

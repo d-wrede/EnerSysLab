@@ -111,6 +111,12 @@ class RoutedStorage(TwoCircuitStorage):
                 scenario.initial_state["buffer"]["temperatures_k"],
                 scenario.inputs["buffer"]["ambient_temperature_k"],
                 self.buffer_boundary,
+                coupling_temperature_tolerance_k=(
+                    scenario.solver.coupling_temperature_tolerance_k
+                ),
+                coupling_enthalpy_tolerance_w=(
+                    scenario.solver.coupling_enthalpy_tolerance_w
+                ),
             )
         # Retain shared capacity/fluid metadata and the legacy mixed solution.
         # Stratified evolution belongs exclusively to buffer_storage.
@@ -126,6 +132,12 @@ class RoutedStorage(TwoCircuitStorage):
             scenario.inputs["ptes"].get("ambient_temperature_k")
             or forcing(0)[0],
             self.boundary,
+            coupling_temperature_tolerance_k=(
+                scenario.solver.coupling_temperature_tolerance_k
+            ),
+            coupling_enthalpy_tolerance_w=(
+                scenario.solver.coupling_enthalpy_tolerance_w
+            ),
             ambient_temperature=(lambda time: self.forcing(time)[0])
             if scenario.inputs["ptes"].get("ambient_temperature_source")
             == "weather"
@@ -256,6 +268,19 @@ class RoutedStorage(TwoCircuitStorage):
         rates["buffer_loss"] = result.Q_loss
         self.pending_routing = final, rates
         return np.concatenate((residual, buffer_residual)), trial
+
+    def coupling_capacity_rates(self, trial):
+        rates = super().coupling_capacity_rates(trial)
+        if self.stratified_buffer:
+            streams = self.buffer_storage.interval_data[1]
+            rates = np.concatenate(
+                (
+                    rates,
+                    np.array([s[0] for s in streams])
+                    * self.buffer_storage.water.specific_heat_j_per_kg_k,
+                )
+            )
+        return rates
 
     def buffer_boundary(self, time, top, outlets):
         rates = self.pending_routing[1]
@@ -476,8 +501,9 @@ class RoutedStorage(TwoCircuitStorage):
         if self.stratified_buffer:
             self.buffer_storage.update(t)
             start = len(self.channels) - len(self.buffer_channels)
-            for i in range(len(self.buffer_channels)):
-                self.outputs[start + i] = self.buffer_storage.outputs[i]
+            self.outputs[start : start + len(self.buffer_channels)] = (
+                self.buffer_storage.outputs.to_array()
+            )
         return result
 
     def sample(self, t, dt):

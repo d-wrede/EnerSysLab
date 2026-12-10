@@ -257,6 +257,15 @@ time, adaptive RKBS32 integration, trial rejection and scheduling. Scenario
 `solver` options default to `initial_dt_s: 60`, `max_dt_s: 600`,
 `absolute_tolerance: 1e-8`, and `relative_tolerance: 1e-8`. Absolute tolerance
 applies in each state channel's units (K or J); relative tolerance is dimensionless.
+External stratified interval coupling independently uses
+`solver.coupling_temperature_tolerance_k` (finite, strictly positive, default
+`1e-10 K`). The optional `solver.coupling_enthalpy_tolerance_w` is either null
+(default, disabled) or finite and strictly positive. When enabled it adds the
+condition `max_i(abs(m_dot_i * cp_i * residual_temperature_i)) <= tolerance_w`
+to the temperature test, including both stores in the four-outlet solve.
+Inactive outlets have zero enthalpy weight, but still satisfy the temperature
+test. These options apply to both routed and single-store stratified runtimes;
+they do not change PathSim LTE tolerances or any conservation acceptance gate.
 The initial step is capped at maximum step and duration. Inputs are constant for
 the entire run. Calling `Runtime.run()` starts a fresh run from initial state.
 
@@ -659,7 +668,11 @@ for solar curtailment stay at the committed interval start; memoryless collector
 boiler and consumer calculations use the iterated outlet means. Instantaneous
 port-layer observations remain separate signals and serve as the initial guess.
 Only successful sampling commits the converged candidate and energy integrals;
-rejection discards all pending data. Failure to converge is a simulation error.
+rejection discards all pending data. Accepted Newton line-search evaluations
+are reused at the next convergence test, together with the pending routing,
+boiler and second-storage candidates installed by that exact evaluation.
+No candidate is reused across intervals, active-set changes, rejection or reset.
+Failure to converge is a simulation error.
 Coupling errors include the committed simulation time, attempted interval and
 outlet-temperature residual to locate the failed operating point.
 PathSim schedules hourly irradiance boundaries and owns interval acceptance;
@@ -1552,6 +1565,30 @@ rejection discards both candidates. The original mixed-buffer path remains
 available. Buffer CSV adds native layer, top, port, stored-energy and interface
 channels; restart files contain `temperatures_deg_c` for stratified buffers.
 The existing buffer, interface and whole-system conservation gates apply.
+
+
+### Coupling work diagnostics and immutable calculation caches
+
+`TwoCircuitStorage.coupling_statistics` reports residual and Jacobian
+evaluations, convergence-test iterations, private storage copies/advances,
+convergence failures, and maximum converged temperature/enthalpy residuals.
+Counters include rejected work and recovered active-set failures, survive
+`revert`, and clear on `reset`. They are diagnostics, outside the transactional
+physical snapshot. In the joint solve the outer residual count is joint work;
+the buffer's separate counters count its own copies and advances. PathSim's
+implicit iteration count does not describe this Newton solve.
+
+The pure aggregate-substation operating-flow result has a bounded process-local
+LRU cache (256 entries), keyed on the immutable station's three parameters,
+supply setpoint, cp, demand and both flow bounds. The immutable pipe factory
+has a 128-entry cache keyed on length, linear heat loss and ambient temperature.
+Neither cache contains runtime/controller state. Both can safely survive reset
+and restart; changing a design parameter produces a different key. Their
+`cache_clear`/`cache_info` methods support explicitly cold benchmark runs.
+Stratified buffer observations use public `to_array()` and slice assignment
+for the appended channel block, preserving prefix publication and accepted-step
+semantics. The performance study and numerical limitations are documented in
+[the quick-win study](performance_quickwins.md).
 
 ### Isolated prescribed-flow thermal junction prototype
 

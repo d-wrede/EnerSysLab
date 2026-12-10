@@ -1,6 +1,7 @@
 """Stationary thermal pipe independent of integration libraries."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import expm1, isfinite
 
 
@@ -39,3 +40,12 @@ class ThermalPipe:
             -self.length_m * self.linear_loss_w_per_m_k / conductance
         )
         return inlet_temperature_k - drop, conductance * drop
+
+
+@lru_cache(maxsize=128)
+def thermal_pipe(length_m, linear_loss_w_per_m_k, ambient_temperature_k):
+    """Reuse immutable models, keyed by every physical design parameter.
+
+    No runtime state is retained; reset does not require invalidation.
+    """
+    return ThermalPipe(length_m, linear_loss_w_per_m_k, ambient_temperature_k)

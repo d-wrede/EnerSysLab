@@ -394,3 +394,8 @@ fixture YAMLs and CLI outputs are local under
 `/tmp/enersyslab-transfer-production/cli-synthetic`, `mixed-cli` and `ground-cli`;
 other CLI/profile folders share that parent. Existing plotting-budget warnings
 are unrelated to these transfers.
+
+
+The follow-up [quick-win and solver-tolerance study](performance_quickwins.md)
+compares the unchanged routing-cost baseline with production optimizations,
+independently tests coupling tolerances and retains all conservation gates.

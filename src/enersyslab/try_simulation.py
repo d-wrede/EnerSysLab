@@ -451,6 +451,12 @@ def build_try_simulation(plant, scenario):
             scenario.inputs[tank_id].get("ambient_temperature_k")
             or weather.hours[0].temperature_k,
             boundary,
+            coupling_temperature_tolerance_k=(
+                scenario.solver.coupling_temperature_tolerance_k
+            ),
+            coupling_enthalpy_tolerance_w=(
+                scenario.solver.coupling_enthalpy_tolerance_w
+            ),
             enforce_charge_temperature=pump.controlled,
             ambient_temperature=(
                 lambda time: (

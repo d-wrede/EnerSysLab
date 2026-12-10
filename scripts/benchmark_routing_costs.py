@@ -17,10 +17,8 @@ import pstats
 import subprocess
 import sys
 from contextlib import ExitStack
-from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
-from types import MethodType
 from unittest.mock import patch
 
 import yaml
@@ -172,17 +170,12 @@ def worker(args):
     )
     from enersyslab.diagnostics.instrumentation import reproducibility
     from enersyslab.simulation import build_simulation
+    from enersyslab.substation import AggregateSubstation
 
-    cached_flow = None
-    if args.scenario.parent.name == "cached-flow":
-        from enersyslab.substation import AggregateSubstation
-
-        # Experimental worker-only memoization of a pure function. Its key
-        # includes every physical parameter, setpoint, duty and flow bound.
-        cached_flow = lru_cache(maxsize=256)(
-            AggregateSubstation.operating_flow
-        )
-        AggregateSubstation.operating_flow = cached_flow
+    # The former prototypes are now production behavior. Retain the variant
+    # names as configuration-compatible aliases; use benchmark_quickwins.py
+    # with an unchanged source snapshot for isolated optimization comparisons.
+    cached_flow = AggregateSubstation.operating_flow
     start = perf_counter()
     plant, scenario = load_configuration(args.scenario)
     if args.duration:
@@ -190,28 +183,6 @@ def worker(args):
     loading = perf_counter() - start
     start = perf_counter()
     runtime = build_simulation(plant, scenario)
-    if args.scenario.parent.name == "bulk-buffer":
-        from benchmark_transfers import scalar_update
-
-        from enersyslab.adapters.solar_routing import RoutedStorage
-        from enersyslab.adapters.tes_1d_coupled import TwoCircuitStorage
-
-        update = scalar_update(
-            RoutedStorage,
-            [
-                ("super().update(t)", "_base_update(self, t)"),
-                (
-                    "        for i in range(len(self.buffer_channels)):\n"
-                    "            self.outputs[start + i] = "
-                    "self.buffer_storage.outputs[i]",
-                    "        self.outputs[start : start + "
-                    "len(self.buffer_channels)] = "
-                    "self.buffer_storage.outputs.to_array()",
-                ),
-            ],
-            _base_update=TwoCircuitStorage.update,
-        )
-        runtime.storage.update = MethodType(update, runtime.storage)
     construction = perf_counter() - start
     profiler = cProfile.Profile() if args.cprofile else None
     with ExitStack() as patches:
@@ -308,7 +279,7 @@ def worker(args):
             pstats.Stats(profiler, stream=stream).strip_dirs().sort_stats(
                 "tottime"
             ).print_stats(80)
-    if cached_flow:
+    if hasattr(cached_flow, "cache_info"):
         statistics["flow_cache"] = cached_flow.cache_info()._asdict()
     if args.detailed:
         statistics["timings"] = timings.rows(simulation * 1e9)

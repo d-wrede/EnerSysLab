@@ -856,12 +856,14 @@ class Plant(VersionedContract):
 
 
 class SolverOptions(Contract):
-    """Adaptive RKBS32 tolerances (state units and relative error)."""
+    """PathSim LTE and independent external TES coupling tolerances."""
 
     initial_dt_s: Positive = 60.0
     max_dt_s: Positive = 600.0
     absolute_tolerance: Positive = 1e-8
     relative_tolerance: Positive = 1e-8
+    coupling_temperature_tolerance_k: Positive = 1e-10
+    coupling_enthalpy_tolerance_w: Positive | None = None
 
 
 class Scenario(VersionedContract):

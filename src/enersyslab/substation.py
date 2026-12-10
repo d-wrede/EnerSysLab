@@ -1,6 +1,7 @@
 """Pure aggregate counterflow heat exchanger with demand-limited transfer."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import expm1, isfinite
 
 
@@ -58,8 +59,14 @@ class AggregateSubstation:
             returned -= delivered / (mass_flow_kg_per_s * cp)
         return returned, delivered, demand_w - delivered, capacity
 
+    @lru_cache(maxsize=256)  # noqa: B019 - bounded, immutable value keys
     def operating_flow(self, supply_temperature_k, cp, demand_w, low, high):
         """Smallest admissible primary flow meeting duty at the setpoint.
+
+        The bounded process-local cache keys on this immutable station and
+        all five arguments. It may safely survive a runtime reset: no state,
+        time or controller decisions enter the calculation. cache_clear()
+        explicitly discards it when required by diagnostics.
 
         Saturate at maximum if exchanger capacity is insufficient. Off means
         zero flow, independent of the positive active-operation minimum.

@@ -109,6 +109,7 @@ dependencies = [
     { name = "plotly" },
     { name = "pydantic" },
     { name = "pyyaml" },
+    { name = "scipy" },
 ]
 
 [package.optional-dependencies]
@@ -134,6 +135,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pyinstrument", marker = "extra == 'profiling'", specifier = ">=5,<6" },
     { name = "pyyaml", specifier = ">=6,<7" },
+    { name = "scipy", specifier = ">=1.16,<2" },
     { name = "thermal-energy-storage-1d", marker = "extra == 'tes-1d'", git = "https://github.com/JonasPfeiffer123/thermal-energy-storage-1d?rev=870aaf25273b488cbe8723ef658f590373b6d3d8" },
 ]
 provides-extras = ["tes-1d", "profiling"]

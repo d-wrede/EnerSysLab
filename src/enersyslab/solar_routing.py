@@ -4,9 +4,11 @@ One or two fields serve ideal network and storage exchangers. Heat sent to
 network and storage is divided from collector power, never counted twice.
 """
 
+from scipy.optimize import brentq
+
 from enersyslab.component_roles import role_component, role_name
 from enersyslab.models import collector_outlet
-from enersyslab.pipes import ThermalPipe
+from enersyslab.pipes import thermal_pipe
 
 ROLES = {
     "ptes": "stratified_water_1d",
@@ -148,8 +150,8 @@ def piped_operating_point(
     forced_flow=None,
 ):
     """Full-field branch point; admission observes delivered temperature."""
-    supply = ThermalPipe(**plant.components[PIPE_NAMES[0]].parameters)
-    back = ThermalPipe(**plant.components[PIPE_NAMES[1]].parameters)
+    supply = thermal_pipe(**plant.components[PIPE_NAMES[0]].parameters)
+    back = thermal_pipe(**plant.components[PIPE_NAMES[1]].parameters)
     name = (
         "collectors" if "collectors" in plant.components else "new_collectors"
     )
@@ -182,13 +184,45 @@ def piped_operating_point(
         and lower < upper
         and evaluate(lower)[1] >= required
     ):
+        feasible = evaluate(lower)
+        # Only solve temperature on this frozen collector/pipe branch. The
+        # routing/admission predicate is deliberately outside Brent's root.
+        # With nonnegative inlet-to-air lift, the quadratic heating root is
+        # continuous through zero useful power. Subambient quadratic inputs
+        # retain the conservative feasibility bisection below.
+        continuous = (
+            "eta_0" not in parameters
+            or min(
+                back.evaluate(returned, mass, cp)[0] for mass in (lower, upper)
+            )
+            >= ambient
+        )
+        if continuous:
+            target = required + 1e-10  # round toward the feasible side, K
+            if feasible[1] > target:
+                root = brentq(
+                    lambda mass: evaluate(mass)[1] - target,
+                    lower,
+                    upper,
+                    xtol=1e-13,
+                )
+                candidate = evaluate(root)
+                if candidate[1] >= required and candidate[2] > 0:
+                    return candidate
+            elif feasible[2] > 0:
+                return feasible
         for _ in range(40):
             middle = (lower + upper) / 2
-            if evaluate(middle)[1] >= required:
-                lower = middle
+            candidate = evaluate(middle)
+            if candidate[1] >= required:
+                lower, feasible = middle, candidate
             else:
                 upper = middle
-        point = evaluate(lower)
+            if (upper - lower) * cp * abs(
+                feasible[1] - returned
+            ) <= 1e-5 and abs(feasible[1] - required) <= 1e-8:
+                break
+        point = feasible
     if point[1] < required or point[2] <= 0:
         return 0.0, returned, 0.0, (returned,) * 4 + (0.0, 0.0)
     return point
@@ -265,6 +299,14 @@ def route_piped_field(
                     upper = fraction
                 else:
                     lower = fraction
+                # The predicate includes admission, so it can jump at a
+                # control threshold. Bound enthalpy uncertainty rather than
+                # treating this feasibility search as a continuous root.
+                if (upper - lower) * mass * cp * max(
+                    abs(control.maximum_temperature_k - returned),
+                    abs(receiver - returned),
+                ) <= 1e-5:
+                    break
             fraction = upper
             mixed = fraction * returned + (1 - fraction) * receiver
             candidate = point(
@@ -295,7 +337,7 @@ def route_piped_field(
                 direct = min(demand, net)
                 outlet = returned + direct / (mass * cp)
                 # Invert the supply pipe for the modulated collector outlet.
-                pipe = ThermalPipe(
+                pipe = thermal_pipe(
                     **plant.components[PIPE_NAMES[0]].parameters
                 )
                 hot = pipe.ambient_temperature_k + (
@@ -477,13 +519,31 @@ def field_operating_point(
         return point
     if evaluate(lower)[1] < required:
         return 0.0, inlet, 0.0
+    # For the inlet-based linear collector, useful power is independent of
+    # flow. Its exact enthalpy relation replaces the search entirely.
+    if "eta_0" not in parameters:
+        _, power = collector_outlet(parameters, poa, inlet, ambient, lower, cp)
+        from math import nextafter
+
+        mass = min(upper, power / (cp * (required - inlet)))
+        candidate = evaluate(mass)
+        if candidate[1] < required:
+            candidate = evaluate(nextafter(mass, lower))
+        if candidate[1] >= required:
+            return candidate
+    feasible = evaluate(lower)
     for _ in range(40):
         middle = (lower + upper) / 2
-        if evaluate(middle)[1] >= required:
-            lower = middle
+        candidate = evaluate(middle)
+        if candidate[1] >= required:
+            lower, feasible = middle, candidate
         else:
             upper = middle
-    return evaluate(lower)
+        if (upper - lower) * cp * abs(feasible[1] - inlet) <= 1e-5 and abs(
+            feasible[1] - required
+        ) <= 1e-8:
+            break
+    return feasible
 
 
 def route_combined_field(
