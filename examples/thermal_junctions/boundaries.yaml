@@ -1,0 +1,17 @@
+# Isolated prototype input, NOT an EnerSysLab plant/scenario document.
+# Storage outlet boundaries are held fixed for analytical evaluation.
+medium: water
+properties:
+  density_kg_per_m3: 1000
+  specific_heat_j_per_kg_k: 4180
+charge_supply_deg_c: 80
+discharge_return_deg_c: 40
+storage_upper_deg_c: 60
+storage_lower_deg_c: 30
+modes:
+  - {name: net_charge, charge_kg_per_s: 3, discharge_kg_per_s: 1}
+  - {name: bypass, charge_kg_per_s: 2, discharge_kg_per_s: 2}
+  - {name: net_discharge, charge_kg_per_s: 1, discharge_kg_per_s: 3}
+  - {name: idle, charge_kg_per_s: 0, discharge_kg_per_s: 0}
+  - {name: charge_only, charge_kg_per_s: 3, discharge_kg_per_s: 0}
+  - {name: discharge_only, charge_kg_per_s: 0, discharge_kg_per_s: 3}

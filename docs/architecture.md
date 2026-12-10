@@ -1552,3 +1552,22 @@ rejection discards both candidates. The original mixed-buffer path remains
 available. Buffer CSV adds native layer, top, port, stored-energy and interface
 channels; restart files contain `temperatures_deg_c` for stratified buffers.
 The existing buffer, interface and whole-system conservation gates apply.
+
+### Isolated prescribed-flow thermal junction prototype
+
+`junctions.ThermalJunction` extends the physical-port conventions in section 5
+with a pure, unregistered zero-volume mixing evaluation. Boundary flows use
+positive-into-component signs and the existing plant medium identity and
+`Water` properties. All flows are externally prescribed; the model validates
+mass and enthalpy and calculates outgoing temperatures. Reversal requires a
+new upstream temperature; all-zero flow has no transported temperature or state.
+It imports no PathSim and adds no pressure solver or coupling algorithm.
+
+`junction_reference.two_header_storage` reduces two independent circuit flows
+to signed net flow through physical upper/lower storage connections. Optional
+TES-1D tests compare this external-header formulation to actual shared-node
+mixing, preserving geometry, diffusors, buoyancy and interval-mean withdrawals.
+The existing directed pair registry, production YAML schemas and Tempelhof
+routing remain unchanged. The proposed port/YAML extension, analytical example,
+equivalence conditions, tolerances and adapter recommendations are documented in
+[thermal junctions](thermal_junctions.md).
