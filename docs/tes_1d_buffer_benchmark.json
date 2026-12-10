@@ -1,0 +1,213 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "versions": {
+    "thermal-energy-storage-1d": "2.1.0",
+    "pathsim": "0.32.1",
+    "numpy": "2.5.5"
+  },
+  "source_sha256": {
+    "scripts/benchmark_buffer_costs.py": "a4aed697dd51572bd8fef0afe1d54e26820353e5ea928e9693250b787816ec75",
+    "src/enersyslab/adapters/tes_1d_coupled.py": "ea73b96793ff3f21080b75d1c3b6ab6780c15a04c1c83669382648921a40294e",
+    "projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml": "7b14a767b54457e30d2c307a9e6531adcf1bbaf0ebc11cf823a81da81527d4d8"
+  },
+  "parameters": {
+    "geometry": "cylinder",
+    "volume_m3": 15.0,
+    "height_m": 3.0,
+    "top_side_length_m": null,
+    "bottom_side_length_m": null,
+    "layers": 5,
+    "charge_in_height_m": 3.0,
+    "charge_out_height_m": 0.0,
+    "discharge_in_height_m": 0.0,
+    "discharge_out_height_m": 3.0,
+    "loss_model": "constant_ambient",
+    "ua_w_per_k": 15.0,
+    "u_lid_w_per_m2_k": null,
+    "u_side_w_per_m2_k": null,
+    "u_floor_w_per_m2_k": null,
+    "ground": null,
+    "upper_side_boundary": "ground",
+    "effective_conductivity_w_per_m_k": 0.6,
+    "advection_scheme": "upwind"
+  },
+  "ambient_temperature_k": 293.15,
+  "initial_temperatures_k": [
+    353.15,
+    343.15,
+    333.15,
+    323.15,
+    313.15
+  ],
+  "dt_s": 75.0,
+  "iterations": 1000,
+  "repeats": 5,
+  "timing": "Unprofiled median microseconds per operation; alternating categories, warmed caches, same initial water state. Model.step includes external solver bookkeeping and loss calculation, not just the five-cell arithmetic. Synthetic held boundaries exclude network/solar routing, PTES and full PathSim graph scheduling.",
+  "cases": {
+    "idle": {
+      "median_us": {
+        "native_step": 38.90577099809889,
+        "model_clone": 52.122381996014155,
+        "adapter_residual": 121.35812400083523,
+        "converged_adapter": 134.76191100198776
+      },
+      "samples_us": {
+        "native_step": [
+          38.90577099809889,
+          43.30737800046336,
+          40.44111300026998,
+          38.57496500131674,
+          35.78844299772754
+        ],
+        "model_clone": [
+          53.05419499927666,
+          55.24161399807781,
+          52.122381996014155,
+          51.964422993478365,
+          48.29872600384988
+        ],
+        "adapter_residual": [
+          136.39526399492752,
+          121.44446399906883,
+          117.01653499767417,
+          121.35812400083523,
+          111.45224700157996
+        ],
+        "converged_adapter": [
+          143.0705289967591,
+          135.75391299673356,
+          134.76191100198776,
+          126.45243400038453,
+          123.02025700046214
+        ]
+      },
+      "residual_evaluations_per_solve": 1,
+      "residual_to_native_ratio": 3.119283357905061,
+      "converged_to_native_ratio": 3.4638026067796686
+    },
+    "charge": {
+      "median_us": {
+        "native_step": 44.29355000320356,
+        "model_clone": 49.60597000172129,
+        "adapter_residual": 122.81512800109338,
+        "converged_adapter": 133.58266599971103
+      },
+      "samples_us": {
+        "native_step": [
+          44.926065995241515,
+          44.01119700196432,
+          46.183842001482844,
+          44.29355000320356,
+          44.230923005670775
+        ],
+        "model_clone": [
+          49.6640799974557,
+          48.2127080031205,
+          49.356406001606956,
+          50.22010700486135,
+          49.60597000172129
+        ],
+        "adapter_residual": [
+          122.01486199774081,
+          123.63554400508293,
+          122.81512800109338,
+          122.66890600585613,
+          123.00308099656831
+        ],
+        "converged_adapter": [
+          133.58266599971103,
+          132.03473199973814,
+          131.4872410002863,
+          134.61451799958013,
+          133.75332699797582
+        ]
+      },
+      "residual_evaluations_per_solve": 1,
+      "residual_to_native_ratio": 2.772754227019751,
+      "converged_to_native_ratio": 3.0158491696883534
+    },
+    "discharge": {
+      "median_us": {
+        "native_step": 44.897234001837205,
+        "model_clone": 50.39873299392639,
+        "adapter_residual": 124.3695349985501,
+        "converged_adapter": 138.19159499689704
+      },
+      "samples_us": {
+        "native_step": [
+          44.4257320050383,
+          44.897234001837205,
+          47.50591500487644,
+          45.34090599918272,
+          44.4242090015905
+        ],
+        "model_clone": [
+          49.2135159947793,
+          51.55078900133958,
+          51.13921700103674,
+          49.722850002581254,
+          50.39873299392639
+        ],
+        "adapter_residual": [
+          123.69288299669277,
+          125.5298180039972,
+          124.35817399818916,
+          124.54237100610044,
+          124.3695349985501
+        ],
+        "converged_adapter": [
+          139.3899400063674,
+          139.33961300062947,
+          135.6555570018827,
+          138.19159499689704,
+          135.9846249979455
+        ]
+      },
+      "residual_evaluations_per_solve": 1,
+      "residual_to_native_ratio": 2.7700934759914357,
+      "converged_to_native_ratio": 3.0779534211671526
+    },
+    "simultaneous": {
+      "median_us": {
+        "native_step": 46.17573699943023,
+        "model_clone": 49.6351890033111,
+        "adapter_residual": 126.27357200108237,
+        "converged_adapter": 1211.8578480003634
+      },
+      "samples_us": {
+        "native_step": [
+          46.32592900452437,
+          45.22190499847056,
+          46.018768996873405,
+          46.17573699943023,
+          46.93610499816714
+        ],
+        "model_clone": [
+          50.25264900177717,
+          47.66102800203953,
+          49.04308099503396,
+          49.6351890033111,
+          50.60114899970358
+        ],
+        "adapter_residual": [
+          127.65622299775714,
+          119.83429099927889,
+          124.71465800626902,
+          126.27357200108237,
+          126.59959000302479
+        ],
+        "converged_adapter": [
+          1211.8578480003634,
+          1166.8216990001383,
+          1211.362697002187,
+          1223.3102989994222,
+          1219.5607270041364
+        ]
+      },
+      "residual_evaluations_per_solve": 9,
+      "residual_to_native_ratio": 2.7346303536560876,
+      "converged_to_native_ratio": 26.24447224340603
+    }
+  }
+}
