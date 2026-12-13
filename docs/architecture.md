@@ -2115,3 +2115,26 @@ separate. No combined solar/storage/boiler assembly is implied. See
 [the I3 integration report](integration_i3.md) for validation and concrete C3c
 integration points. Existing production behavior and Solar-70 parameters remain
 unchanged by the integration.
+
+### Independent storage boundaries (C3c.2)
+
+Storage-specific Python assemblies can now supply independently prescribed
+charge/discharge circuits and inlet temperatures for each `ExternalTES` member.
+`StorageStreams.evaluate` composes the existing `ThermalJunction` header reduction;
+there are still exactly two physical storage connections carrying signed net
+flow. Circuit bypass and gross circuit energies belong to the assembly, while
+external exchanges record actual upper/lower net port transport and withdrawal
+means. `IndependentStorageAssembly` supplies per-circuit and per-member claims
+to the existing coordinator and atomic storage group. The old series assembly
+and C3a YAML remain supported.
+
+`HeldBoundary` optionally carries air temperature sampled at committed interval
+start and held over the entire attempt. `StorageEnvironment` reuses the existing
+WeatherProvider and explicit scenario time offset; far soil, initial soil and
+design parameters remain independent. TES-1D applies held air on private trial
+copies without changing configured losses or committed ground/water state.
+Transient ground with a small buffer retains joint iterative coupling; explicit
+single-step coupling keeps its existing eligibility limits. Central modular
+configuration/build/runtime changes are deferred to integration. See the
+[interface contract and concrete C3c.4 requirements](storage_interfaces_c3c2.md)
+and [German result report](modular_storage_interfaces_c3c2.md).

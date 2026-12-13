@@ -83,6 +83,12 @@ class ExternalTES:
             raise ValueError("Unaudited TES-1D version")
         if design.solver not in ("explicit", "implicit"):
             raise ValueError("Unsupported integration method")
+        if (design.parameters or {}).get(
+            "loss_model"
+        ) == "transient_ground" and design.solver != "explicit":
+            raise ValueError(
+                "Transient ground requires explicit TES integration"
+            )
         self.design = design
         self.capabilities = NumericalCapabilities(
             design.solver, design.solver == "explicit"
@@ -197,7 +203,12 @@ class ExternalTES:
             dt,
             StorageInputs(
                 ports=ports,
-                T_ambient=self.design.ambient_temperature_k - 273.15,
+                T_ambient=(
+                    self.design.ambient_temperature_k
+                    if boundary.ambient_temperature_k is None
+                    else boundary.ambient_temperature_k
+                )
+                - 273.15,
             ),
         )
         self.advances += 1

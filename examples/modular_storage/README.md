@@ -42,3 +42,26 @@ port/loss energies, temperature histories and final profiles under `storages`.
 Transient-ground results include air loss, water-to-ground transfer, ground
 inventory change and far-boundary exchange. Public JSON uses °C and kWh; Python
 results use K and J. See [the C3a report](../../docs/modular_storage_c3a.md).
+
+## Independent streams and weather (C3c.2)
+
+Run the small Python interface reference from the repository root:
+
+```sh
+uv run --locked --extra tes-1d python examples/modular_storage/independent.py
+```
+
+The validated C3a YAML supplies the physical designs. A synthetic five-litre
+buffer exercises internal substeps; production parameters are untouched. Ten
+accepted five-second intervals demonstrate PTES-only charging, buffer-only
+charging, opposing duties, independent reversal and equal-flow bypass. Synthetic
+hourly weather supplies held air through the existing weather provider, while
+PTES ground remains transient with a separate fixed far boundary. PathSim owns
+all time and forcing events. JSON output contains accepted times/durations,
+actual per-store port energies, endpoint observations, withdrawal means, held air
+and independent water/interface residuals.
+
+This Python assembly exposes capabilities awaiting C3c.4 integration; the current
+central YAML schema still accepts only constant storage air and the bounded
+series layout. See [the interface contract](../../docs/storage_interfaces_c3c2.md)
+and [the result report](../../docs/modular_storage_interfaces_c3c2.md).
