@@ -893,6 +893,8 @@ def route_substation_network(
     *,
     buffer_capacity_per_second,
     pellet_supply=None,
+    buffer_discharge_limit=float("inf"),
+    ptes_discharge_limit=float("inf"),
     **options,
 ):
     """Close station enthalpy and the reduced supply network algebraically.
@@ -929,7 +931,7 @@ def route_substation_network(
     request = None
     available_pellet = None
 
-    def evaluate(returned, ptes_discharge_limit=float("inf")):
+    def evaluate(returned, valve_limit=float("inf")):
         nonlocal request, available_pellet
         rates, streams, left = route_heat(
             plant,
@@ -941,13 +943,16 @@ def route_substation_network(
             max(supply, returned + 1e-9),
             returned,
             network_capacity_rate_w_per_k=primary,
-            ptes_discharge_limit=ptes_discharge_limit,
-            buffer_discharge_limit=buffer_capacity_per_second
-            * max(
-                0.0,
-                temperatures[3]
-                - returned
-                - controls.routing.discharge_margin_k,
+            ptes_discharge_limit=min(ptes_discharge_limit, valve_limit),
+            buffer_discharge_limit=min(
+                buffer_discharge_limit,
+                buffer_capacity_per_second
+                * max(
+                    0.0,
+                    temperatures[3]
+                    - returned
+                    - controls.routing.discharge_margin_k,
+                ),
             ),
             **options,
         )

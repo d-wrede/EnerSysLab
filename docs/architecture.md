@@ -2115,3 +2115,32 @@ separate. No combined solar/storage/boiler assembly is implied. See
 [the I3 integration report](integration_i3.md) for validation and concrete C3c
 integration points. Existing production behavior and Solar-70 parameters remain
 unchanged by the integration.
+
+### Reusable routing and preheated network balance (C3c.3)
+
+`routing_supervisor.RoutingSupervisor` exposes the existing production solar
+priority and finite-UA network balance through explicit component roles,
+observations, requirements, interval inventory limits and immutable routing
+state. Components are supplied by the caller, independent of installation IDs.
+A private compatibility view delegates to `solar_routing.route_heat` and its
+piped/common-field compositions; no physical equation or dispatch policy is
+copied. The common field retains its design-flow buffer share and conservative
+buffer bypass, rather than introducing a new sequential allocation optimizer.
+
+`network_interval` composes `route_substation_network` with the existing pure
+`heat_supply.cascade_interval`. It retains the held boiler request, actual
+startup-limited heat, serial storage preheating, finite-UA station solve and
+PTES switching-valve treatment. Optional buffer/PTES discharge power caps further
+restrict the production network's existing bounds; omitted caps preserve its
+behavior. The separate lossless `supply_interval` inversion is not used.
+Results distinguish requested, delivered and unmet heat and expose candidate
+controller/boiler states with receiver powers and balanced PTES streams.
+
+The caller supplies consistent storage withdrawal means and receiving-layer
+observations. Nothing here advances storage, installs boiler/controller states,
+schedules events or owns a clock. A combined runtime must prepare and accept
+all physical, control and ledger candidates through one common barrier; these
+pure functions add no independent commit lifecycle. Central modular builders,
+production adapters and TES contracts are unchanged. Interface details, the
+retained inverse-solar calculation limitation and deterministic reference
+assemblies are documented in [the C3c.3 report](modular_routing_c3c3.md).
