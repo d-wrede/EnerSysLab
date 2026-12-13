@@ -13,16 +13,58 @@ The platform is not primarily an economic-dispatch LP/MILP framework. Unlike a p
 
 **Initial scope:** thermal systems, especially water circuits and PTES. Electrical components, detailed hydraulic network solving (pandapipes), FMU/Modelica and multi-energy networks are architectural extension points, **not v0 requirements**.
 
-**Design principles:**
+### Development priorities and architectural principles
 
-1. Configuration-first: an installation is defined declaratively in YAML; Python defines and registers model implementations.
-2. Domain models are independent of PathSim and hardware I/O.
-3. Plant, controllers, configuration, state, data, numerical integration and reporting are separate concerns.
-4. A component's role is distinct from its model's physics fidelity and numerical implementation.
-5. Prefer explicit contracts, composition and a shallow type hierarchy over deep inheritance.
-6. Reuse tested external solvers and libraries rather than reimplementing specialized numerics.
-7. Fast first application, without locking the architecture to that application.
-8. Reproducible simulation, auditable assumptions, explicit limitations and conservation checks.
+In priority order, preserve physical suitability, safety and independently checked
+conservation; meet application-relevant engineering accuracy; then reduce numerical
+work and support reuse. EnerSysLab is an engineering simulation framework, not a
+high-precision numerical reference solver.
+
+Schloss Tempelhof and Solar-70 are first applications of a reusable framework for
+different energy systems. They must not become permanent installation-specific
+architecture foundations. New applications should preferably configure registered,
+reusable components and controllers in YAML; new physical capabilities may require
+new Python implementations. Extend architecture for demonstrated needs, without
+speculatively implementing arbitrary future requirements.
+
+1. **Configuration first:** YAML composes installations; Python implements and
+   registers reusable capabilities. Validate configuration before execution.
+2. **Composition:** prefer composition and shallow interfaces over inheritance
+   and installation-specific specialization.
+3. **Separation:** plant design and topology, physical models, controller
+   configuration, scenario data, runtime state, numerical execution and reporting
+   have separate responsibilities. Domain models remain independent of PathSim
+   and hardware I/O.
+4. **Independent choices:** component model fidelity and control strategy are
+   selected independently, subject to explicit physical port semantics and
+   capability contracts; no controller may assume hidden simulation internals.
+5. **Logical versus numerical structure:** component identities and physical
+   connections are distinct from explicit numerical execution groups. Grouping
+   must preserve exchange semantics, state ownership and independent balances.
+6. **Shared control:** reuse controller implementations in simulation and future
+   real deployments through separate I/O adapters. Independent safety and hardware
+   interlocks remain required in real installations (section 7).
+7. **Proportionate methods:** choose the simplest sufficiently accurate method,
+   reuse established libraries and justify numerical complexity (sections 3, 10
+   and 12). These principles do not require new generic infrastructure.
+8. **Auditable evidence:** preserve reproducibility, explicit assumptions,
+   limitations, conservation checks and accepted-step timing.
+
+### Development and documentation scope
+
+Prefer small, working, reviewable steps. Where practical, commission feasibility,
+implementation and extensive validation separately. Reuse existing models, tests
+and investigations; use focused synthetic tests and a few representative scenarios.
+Large benchmark matrices need a concrete open decision. Annual runs, sensitivity
+studies and extensive convergence analyses need a corresponding evidence need.
+If work grows unexpectedly, conclude with a working intermediate state and explicit
+limitations rather than expanding into unrequested architecture development.
+
+[AGENTS.md](../AGENTS.md) contains compact binding development rules. This document
+holds long-term architecture, technical responsibilities, interfaces and rationale.
+Detailed implementation accounts and investigation results should go into separate
+linked documents. Existing implementation notes below retain their stated historical
+scope and limitations; proposals are not claims of implemented runtime capability.
 
 ## 2. System terminology
 
@@ -80,7 +122,32 @@ Production control runtime: same controller implementations
 
 **Non-negotiable direction:** `core` does not import concrete models; control packages do not depend on PathSim; native physics models do not import PathSim. The PathSim integration depends on the domain contracts and builds PathSim blocks. External adapters are optional dependencies. Real-time I/O and safety are separate from physical simulation.
 
-PathSim remains responsible for numerical scheduling, integration, events and supported loops; **do not create a second generic solver or scheduler** in the project.
+### PathSim first and justified numerical reuse
+
+PathSim remains the central simulation engine and preferred owner of time,
+numerical integration, step-size control, events, controller sampling, step
+acceptance/rejection and suitable native algebraic loops. The integration layer
+builds its graph. This does not require routing every physical calculation through
+a native loop. Permitted and encouraged exceptions are:
+
+- Direct analytical calculations for suitable physical equations.
+- NumPy/SciPy for appropriate algebraic and numerical subproblems.
+- Explicit numerical execution groups when native loop resolution is demonstrated
+  to be unsuitable or inefficient.
+- Specialized external models with their internal solvers, especially TES-1D.
+- Minimal transactional adapters and interval coordination required by external
+  model contracts, preserving PathSim's scheduling and acceptance ownership.
+- Established external optimization libraries for plant and controller optimization.
+
+Justify exceptions by physical suitability, robustness, measured performance or
+necessary external contracts. **Do not introduce a second general simulation
+engine, scheduler or self-developed generic numerical solver.** An execution group
+is a bounded numerical subproblem, not an alternative outer simulation engine.
+See the [C2a evidence](execution_groups_investigation.md),
+[group contracts](execution_groups_contract.md),
+[C2b builder](modular_builder_c2b.md) and
+[C2c coupling limitations](solar_tes_c2c.md). These studies support explicit choices;
+they do not establish a universally superior coupling strategy.
 
 ## 4. Configuration-first design
 
@@ -344,6 +411,11 @@ advance(state, inputs, dt) -> candidate_state, outputs
 snapshot(state) -> snapshot
 restore(snapshot) -> state
 ```
+
+Snapshot/restore denotes state isolation and rollback capability, not a requirement
+for a full deep copy on every evaluation. Use the smallest safe mechanism supported
+by the model contract; existing adapters' documented full-copy behavior remains
+unchanged until an implementation change proves equivalent isolation.
 
 For ODE-capable models, derivative/residual evaluation may be a more natural API than `advance()`. The PathSim adapter selects the appropriate lifecycle and commits physical state **only after an accepted integration step**. Rejected steps and trial evaluations must not leave mutations in the committed model state.
 
@@ -736,6 +808,59 @@ Data architecture:
 
 ## 10. Quality diagnostics and validation policy
 
+### Engineering accuracy first
+
+Accuracy must be proportionate to the application and to model, parameter and
+input-data uncertainties. Prefer the simplest sufficiently accurate model and
+calculation; examine analytical and explicit methods before adding numerical
+iterations. Compare strategies using relevant outputs rather than demanding
+numerical equivalence beyond engineering relevance. Increase accuracy only for a
+traceable application benefit.
+
+Keep model uncertainty, time-discretization error, algebraic residuals and
+conservation errors distinct. A small algebraic residual does not establish a
+small temporal error; a closed energy balance does not validate physical models.
+Control timing should match physically relevant controller sampling.
+
+The following are **provisional, application-dependent engineering targets** for
+long-term energy-system analysis. They are neither universal numerical limits nor
+validated default settings:
+
+| Quantity | Provisional target / assessment rule |
+| --- | --- |
+| Numerically induced deviation in key annual energy metrics | Aim for 1–2%; deviations up to 5% require justified application-specific assessment. |
+| Cumulative absolute artificial interface energy error | Aim for less than 0.5% of relevant energy throughput; declare the interface, period and throughput basis. |
+| Numerical storage-temperature deviation | Typical target range 0.1–0.5 K, for application-relevant temperature outputs. |
+| Algebraic temperature tolerance to investigate | 0.001–0.01 K; evaluate its effect on outputs and independently checked energy exchange. |
+| Control timing accuracy | According to the physically relevant controller sampling period. |
+
+Document the comparison/reference and relevant outputs when assessing deviations;
+these targets do not prescribe a common error budget for every component.
+Physical operating limits, safety requirements and independent balance checks
+remain mandatory. **Existing solver tolerances, conservation gates and test limits
+are unchanged.** Any future adjustment requires separate application evidence and
+implementation review; the targets alone do not authorize relaxing a gate.
+
+### Conservation by construction
+
+Where possible, use shared physical exchange quantities to construct mass and
+energy conservation. Actual exchanged energies over an accepted interval are
+distinct from instantaneous observations and actuator commands. A held command or
+endpoint temperature must not silently replace an interval exchange contract.
+Do not introduce unintended energy generation or hidden retrospective balance
+corrections.
+
+Measure remaining numerical coupling errors transparently and independently of
+the coupling solve, including individual interfaces and component inventories.
+Report both signed error and cumulative absolute error (sum of absolute interval
+errors); cancellation in a signed total must not conceal artificial exchange.
+Energy conservation is separate from temporal accuracy and physical validation.
+See [the interface contracts](execution_groups_contract.md) and
+[the TES coupling study](tes_coupling_investigation.md) for scoped implementation
+evidence.
+
+### Capability diagnostics and validation evidence
+
 Every compiled configuration should yield a machine-readable **Simulation Readiness Report** with severity and suggested remediation:
 
 - `ERROR`: cannot simulate correctly (incompatible medium, invalid units, missing mandatory connection, controller conflicts).
@@ -772,12 +897,25 @@ A compressed-air energy-storage **system** is a compound of compressor, tank, he
 
 ## 12. Performance strategy
 
+Before choosing a numerical architecture, ask whether the calculation is needed,
+whether it can be analytical/direct or use simpler coupling, whether commands and
+unchanged boundary conditions can be held, whether nested/repeated evaluations can
+be avoided, and whether an established library already solves the subproblem.
+Holding inputs must respect their declared sampling and interval semantics.
+
+Justify optimizations by measured bottlenecks and relevant system metrics. Do not
+require unnecessary model complexity, complete state copies or extensive diagnostic
+recording everywhere; retain necessary trial-state isolation and rollback. Existing
+audit implementations and their limitations remain as documented until changed.
+
 - Object orientation and validation live at **component/config boundaries**; numerical arrays and kernels remain NumPy/SciPy-native.
 - Avoid Python objects for every 1D finite-volume cell and avoid allocating unnecessary arrays within inner loops.
 - Profile actual PathSim evaluations and component solver time before adding optimization layers.
 - Prefer native optimized array/linear-algebra libraries; add Numba/Cython only for demonstrated hot spots. Rust/FastSim is **not** a required dependency and should not be assumed to JIT arbitrary external Python libraries.
 - Respect accepted/rejected-step and rollback semantics when integrating custom stepping solvers.
-- Benchmark one-year runs, snapshot performance and batches of independent design candidates with native tracing both enabled and disabled.
+- Select benchmarks to answer a concrete open question. Use representative short
+  scenarios first; measure annual runs, snapshot costs, candidate batches or tracing
+  overhead only when the decision requires that evidence.
 
 ## 13. Design optimization and control optimization boundary
 
@@ -785,7 +923,7 @@ The **initial optimization target is plant design**, not joint optimization of o
 
 - Design variables: PTES volume/geometry/insulation, collector area, generator nominal heat output and similar asset parameters.
 - Fixed or scenario-selected controllers operate each candidate plant.
-- Outer optimizer (e.g., CMA-ES) creates fresh configurations, launches independent simulations and evaluates capital + operational cost, emissions, delivered energy and hard feasibility constraints.
+- An established external optimizer (e.g., a CMA-ES library) creates fresh configurations, launches independent simulations and evaluates capital + operational cost, emissions, delivered energy and hard feasibility constraints.
 - Compare multiple predefined operating strategies to avoid fitting an optimal design solely to an arbitrary control setup.
 - Preserve reproducibility, independent RNG and exact scenario/weather provenance.
 - MPC and RL are part of the controller-development mission and may be studied separately, but are **not a prerequisite** for initial design optimization.

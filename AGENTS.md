@@ -1,8 +1,8 @@
 # AGENTS.md
 
-This repository develops a Python framework for dynamic energy-system simulation and
-control. The first application is a thermal system with seasonal pit thermal energy
-storage (PTES).
+EnerSysLab is a reusable Python framework for energy-system simulation, sizing and
+control development. Schloss Tempelhof and Solar-70 are initial applications,
+not permanent installation-specific architecture foundations.
 
 ## Architecture
 
@@ -10,32 +10,84 @@ Read [docs/architecture.md](docs/architecture.md) before changing model, control
 configuration, data, or simulation interfaces. Update it alongside deliberate changes
 to those contracts.
 
+- Assemble installations from registered, reusable components through YAML.
+  Prefer configuration of existing components and controllers for new applications;
+  new physical capabilities may require Python implementations. Extend architecture
+  for demonstrated needs, without speculative generic infrastructure.
+- Prefer composition over inheritance and installation-specific specialization.
+  Select model fidelity and control strategy independently, subject to explicit
+  physical port semantics and capability contracts. Keep logical component topology
+  separate from numerical execution groups.
 - Keep plant topology and design parameters, controller configuration, scenario
-  inputs, and runtime state separate. Define installations in YAML and validate the
-  configuration before execution. Declare units explicitly and use SI internally.
+  inputs, runtime state, physical models, numerical execution and reporting separate.
+  Define installations in YAML and validate the configuration before execution.
+  Declare units explicitly and use SI internally.
 - Keep physical models, controllers, and runtime data providers independent of
-  PathSim. The integration layer builds the PathSim graph. PathSim owns numerical
-  integration, scheduling, and simulation events.
+  PathSim. Controllers must also be independent of physical simulation internals.
+  The integration layer builds the PathSim graph. Reuse controller implementations
+  in simulation and future real deployments;
+  hardware safety and interlocks remain independent.
+- Use PathSim first for time, integration, step-size control, events, controller
+  sampling, acceptance/rejection and suitable native algebraic loops. Analytical
+  calculations, NumPy/SciPy subproblems, justified explicit execution groups,
+  specialized external models/solvers (especially TES-1D), minimal transactional
+  interval adapters and established optimization libraries are permitted.
+  Justify exceptions by physical suitability, robustness, performance or external
+  contracts; do not build a second general simulation engine, scheduler or generic
+  numerical solver. See architecture sections 3 and 12.
 - Keep weather preprocessing offline. Preserve source metadata and timestamp
   conventions. Interpolate temperature as specified by the scenario and preserve
   hourly irradiation when supplying interval-mean irradiance at subhourly times.
+- Prefer the simplest sufficiently accurate engineering method; examine analytical
+  and explicit methods before adding iterations. Evaluate accuracy against relevant
+  application outputs and model, parameter and input uncertainty. Architecture
+  section 10 defines provisional engineering targets, not new runtime defaults
+  or permission to relax existing tolerances, physical limits or safety checks.
+- Construct mass/energy conservation from shared physical exchanges. Distinguish
+  actual exchanged energy from instantaneous observations and commands. Record
+  remaining coupling errors independently, both signed and cumulatively absolute;
+  do not hide them with retrospective balance corrections. Conservation alone
+  proves neither temporal accuracy nor physical validity.
 - Record accepted integration steps with their actual simulation times and step
   sizes. Preserve committed state across rejected solver trials. Verify energy
   conservation and document model assumptions and numerical tolerances.
 
 ## Development
 
+- Prefer small, working, reviewable increments. Separate feasibility studies,
+  implementation and extensive validation where practical; reuse models, tests
+  and investigations. Do not expand unrequested architecture or generalize
+  speculatively. If scope grows unexpectedly, finish a working intermediate state
+  and document its limitations.
+- Before numerical optimization, question whether a calculation is needed, can be
+  analytical/direct or more simply coupled, or can reuse held commands, unchanged
+  boundaries or established libraries. Avoid nested/repeated work. Optimize measured
+  bottlenecks against relevant system metrics; preserve state isolation and rollback
+  without requiring full state copies or extensive diagnostics everywhere.
+- Use focused synthetic tests and a few representative scenarios. Large benchmark
+  matrices, annual runs, sensitivity studies and extensive convergence analyses
+  require a concrete open decision or evidence need.
 - Use `uv` for dependencies and keep `uv.lock` in sync when dependencies change.
 - Follow PEP 8 and the repository's Ruff configuration. Write code and comments
   in English.
-- Before handing off changes, run `uv run --locked ruff check .`,
+- Before handing off code changes, run `uv run --locked ruff check .`,
   `uv run --locked ruff format --check .`, and `uv run --locked pytest`.
+  For documentation-only changes, review the documentation and Git diff;
+  a full test suite is not required.
 - For configuration changes, validate the synthetic thermal-loop example with
   `uv run --locked enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml`.
   Once the simulation runtime is implemented, also verify changes to simulation
   behavior by running the relevant example through its YAML entry point.
 - Use small synthetic fixtures for tests and public examples. Keep private site
   measurements and unreviewed third-party data out of the public repository.
+
+## Documentation
+
+Keep these binding rules compact. Use [docs/architecture.md](docs/architecture.md)
+for long-term architecture, responsibilities, interfaces and rationale. Put detailed
+implementation descriptions and investigations in separate linked documents.
+Resolve conflicting normative statements locally; preserve historical descriptions
+with their scope and do not imply runtime capabilities without implementation.
 
 ## Language conventions
 
