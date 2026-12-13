@@ -1,0 +1,81 @@
+schema_version: '0.2'
+components:
+  lead:
+    kind: heat_generator
+    model: pellet_boiler_dynamic
+    medium: water
+    parameters:
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 12.0
+      start_energy_kwh: 0.1
+      minimum_load_efficiency: 0.8
+      nominal_efficiency: 0.88
+  follower:
+    kind: heat_generator
+    model: pellet_boiler_dynamic
+    medium: water
+    parameters:
+      nominal_heat_power_kw: 250.0
+      minimum_heat_power_kw: 75.0
+      start_duration_s: 17.0
+      start_energy_kwh: 0.15
+      minimum_load_efficiency: 0.8
+      nominal_efficiency: 0.88
+  station:
+    kind: thermal_load
+    model: aggregate_heat_substation
+    medium: water
+    parameters:
+      ua_w_per_k: 100000.0
+      secondary_return_temperature_deg_c: 35.0
+      secondary_capacity_rate_w_per_k: 40000.0
+      heat_loss_w_per_k: 20000.0
+      indoor_temperature_deg_c: 20.0
+      heating_limit_deg_c: 15.0
+      base_demand_kw: 30.0
+      return_temperature_deg_c: 45.0
+      design_outdoor_temperature_deg_c: -12.0
+      design_supply_temperature_deg_c: 60.0
+      minimum_supply_temperature_deg_c: 60.0
+  network_pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 8.0
+      mixing_bypass: false
+      minimum_mass_flow_kg_per_s: 0.5
+      maximum_mass_flow_kg_per_s: 8.0
+media:
+  water:
+    density_kg_per_m3: 1000.0
+    specific_heat_j_per_kg_k: 4180.0
+layout:
+  pump: network_pump
+  boilers:
+  - lead
+  - follower
+  load: station
+connections:
+- id: water_0
+  source: network_pump.outlet
+  target: lead.inlet
+- id: water_1
+  source: lead.outlet
+  target: follower.inlet
+- id: water_2
+  source: follower.outlet
+  target: station.inlet
+- id: water_3
+  source: station.outlet
+  target: network_pump.inlet
+execution_groups:
+- id: supply_interval
+  kind: interval
+  strategy: analytic
+  members:
+  - network_pump
+  - lead
+  - follower
+  - station

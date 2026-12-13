@@ -400,7 +400,26 @@ class Configuration(Contract):
 def load_modular(path):
     """Resolve plant/control paths relative to the YAML entry point."""
     path = Path(path).resolve()
-    entry = Reference.model_validate(read_yaml(path))
+    raw = read_yaml(path)
+    if isinstance(raw, dict) and raw.get("modular_version") == "heat-supply-1":
+        from enersyslab.heat_supply_config import (
+            SupplyConfiguration,
+            SupplyControls,
+            SupplyPlant,
+            SupplyReference,
+        )
+
+        entry = SupplyReference.model_validate(raw)
+        return SupplyConfiguration(
+            plant=SupplyPlant.model_validate(
+                read_yaml(path.parent / entry.plant)
+            ),
+            controls=SupplyControls.model_validate(
+                read_yaml(path.parent / entry.controls)
+            ),
+            scenario=entry.scenario,
+        )
+    entry = Reference.model_validate(raw)
     return Configuration(
         plant=Plant.model_validate(read_yaml(path.parent / entry.plant)),
         controls=Controls.model_validate(

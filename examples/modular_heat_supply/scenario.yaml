@@ -1,0 +1,40 @@
+modular_version: heat-supply-1
+plant: plant.yaml
+controls: controls.yaml
+scenario:
+  schema_version: '0.2'
+  duration_s: 310.0
+  max_dt_s: 7.0
+  initial_state:
+    lead:
+      mode: 0
+    follower:
+      mode: 0
+  inputs:
+  - time_s: 0.0
+    heat_demand_kw: 150.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 43.0
+    heat_demand_kw: 400.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 92.0
+    heat_demand_kw: 240.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 127.0
+    heat_demand_kw: 230.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 153.0
+    heat_demand_kw: 20.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 178.0
+    heat_demand_kw: 79.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 203.0
+    heat_demand_kw: 150.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 247.0
+    heat_demand_kw: 1000.0
+    required_supply_temperature_deg_c: 60.0
+  - time_s: 289.0
+    heat_demand_kw: 0.0
+    required_supply_temperature_deg_c: 60.0

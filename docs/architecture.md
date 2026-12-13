@@ -2037,3 +2037,81 @@ endpoints; `final_temperatures_k` retains the primary store profile. Group work
 counts sum members. See [the German C3a report](modular_storage_c3a.md) for scope,
 strategy recommendations and validation. Production routing, Solar-70 parameters,
 standard configuration and dependency pins are unchanged.
+
+### Modular pellet heat supply (C3b)
+
+The existing modular CLI also accepts the explicit entry discriminator
+`modular_version: heat-supply-1`. `heat_supply_config.SupplyConfiguration`
+validates a bounded lossless series circuit: one variable network pump, two
+independently configured dynamic pellet boilers and one aggregate substation,
+with a complete identified return path. Plant, controls and scenario retain
+separate schema 0.2 boundaries and canonical SI validation. The shared registry
+and production configuration are unchanged. Layout IDs, ordered boiler ownership
+and all design/control parameters come from YAML; duplicate/missing connections,
+wrong media/models, conflicting state/actuator ownership and incomplete execution
+group membership fail before simulation. This layout is an explicit assembly,
+not an arbitrary topology compiler. The original modular solar/TES layout remains
+available without changes and no C3a implementation is required.
+
+`heat_supply.cascade_interval` is a pure composition of the existing
+`controllers.pellet_cascade_command` and `pellet.boiler_interval`, including the
+production adapter's compensation against actual interval-mean follower heat
+during startup. Explicit design parameters, committed states, demand and control
+configuration yield immutable candidate states, commands and actual powers.
+Boiler modes, minimum/nominal power, startup splitting/loss, interpolated
+running efficiency and fuel counters keep their existing meaning. There is no
+new dispatch strategy, subminimum modulation, surplus sink or fuel-mass estimate.
+Initial modes and remaining startup times belong to the scenario, with counters
+starting at zero; these are initial conditions, not a full restart format.
+
+`heat_supply.supply_interval` composes that controller/model API with the existing
+`AggregateSubstation` and its bounded variable-flow operating-point calculation.
+The pump is sized at the scenario supply setpoint; the cascade request is the
+same temperature-ceiling-limited enthalpy lift used by production routing, held
+before evaluating startup availability. For this circuit without storage or
+pipe loss, delivered boiler power Q directly inverts the station relation
+`Q = conductance(m_dot, cp) * (T_supply - T_secondary_return)` when supply is
+limited. At full requested duty the specified supply operating point is retained
+because demand throttling makes hotter solutions nonunique. Return, capacity,
+delivered duty and unmet demand are evaluated by the unchanged epsilon-NTU model.
+With positive target duty but no available heat, supply/return equal the fixed
+secondary return; at zero target duty or standstill temperatures are finite
+setpoint proxies without transported enthalpy. No primary water inventory or
+startup thermal mass is introduced.
+Heating-curve design fields remain validated but explicit scenario demand and
+setpoint are used in this subset.
+
+Physics and local control import no PathSim. A separately declared numerical
+`interval/analytic` group owns the circuit's candidate lifecycle through
+`heat_supply_runtime.SupplyCoordinator`. Native Schedule events align forcing
+changes; RK trial stages reuse a private analytic candidate and native accepted
+`sample` commits both boiler states, all counters, observations and ledgers.
+`buffer`/`revert` discard candidates. PathSim remains the sole clock and acceptance
+owner. There is no additional scheduler, generic solver or external LTE claim.
+Startup completion is split exactly by the existing model even inside a step;
+controller allocation is held over each actual interval, as in production.
+
+Accepted endpoints and actual dt, interval-mean powers/network operating points,
+endpoint boiler modes and cumulative useful/fuel/loss counters are exported in
+`modular_result.json`; initial state at time zero is separate. A revalidatable
+`modular_configuration.json` accompanies it. Saved quantities use °C/kW/kWh,
+while domain values and conservation checks use SI. Independent boiler useful
+increments, primary enthalpy, demand split, whole water balance, individual fuel
+balances and the fuel-system balance use the established `1e-3 J + 1e-8 * scale`
+gate. Direct inversion introduces no new iterative coupling tolerance. Independent
+scalar-root tests check the limited-supply inversion to 1e-10 K and primary
+enthalpy to 1e-7 W on the small reference. These are regression tolerances for
+this stationary composition, not a general temporal accuracy claim. The targeted
+1/7/19 s comparison and limitations are in the
+[German C3b report](modular_heat_supply_c3b.md); the runnable fixture is
+[modular heat supply](../examples/modular_heat_supply/README.md).
+
+### Integrated modular baseline (I3)
+
+C3a storage and C3b heat supply coexist on the I3 baseline. The common CLI,
+model registry and parameter contracts serve both bounded assemblies; their
+configuration discriminators, runtime builders and acceptance units remain
+separate. No combined solar/storage/boiler assembly is implied. See
+[the I3 integration report](integration_i3.md) for validation and concrete C3c
+integration points. Existing production behavior and Solar-70 parameters remain
+unchanged by the integration.
