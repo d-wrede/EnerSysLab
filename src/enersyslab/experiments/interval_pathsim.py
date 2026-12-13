@@ -42,11 +42,14 @@ class IntervalCoordinator(Block):
         self.mass_residual_kg = 0.0
         self.throughput_j = 0.0
         self.evaluations = self.iterations = 0
+        self.maximum_temperature_residual_k = 0.0
         self.accepted = []
         self.boundaries = []
 
     def buffer(self, dt):
         super().buffer(dt)
+        if self.pending is not None:
+            self.external.discard(self.pending[0])
         self.pending = None
 
     def update(self, t):
@@ -84,16 +87,27 @@ class IntervalCoordinator(Block):
             withdrawal = (
                 candidate.withdrawal_means_k if advance else observation
             )
-            assembled = self.assembly(guess, withdrawal)
-            return (
-                np.array(assembled.interface_k) - guess,
-                candidate,
-                assembled,
-            )
+            try:
+                assembled = self.assembly(guess, withdrawal)
+                return (
+                    np.array(assembled.interface_k) - guess,
+                    candidate,
+                    assembled,
+                )
+            except Exception:
+                self.external.discard(candidate)
+                raise
 
+        candidate = None
         try:
+
+            def residual_only(guess):
+                residual, trial, _ = evaluate(guess, not explicit)
+                self.external.discard(trial)
+                return residual
+
             solution = root(
-                lambda guess: evaluate(guess, not explicit)[0],
+                residual_only,
                 initial,
                 method="hybr",
                 options={"xtol": 1e-10},
@@ -127,8 +141,12 @@ class IntervalCoordinator(Block):
             tolerance = 1e-3 + 1e-8 * max(abs(exchange), abs(dt * power))
             if abs(mismatch) > tolerance:
                 raise ValueError("Interval interface conservation gate failed")
+            self.maximum_temperature_residual_k = max(
+                self.maximum_temperature_residual_k, float(max(abs(residual)))
+            )
             self.pending = candidate, mismatch, errors, float(sum(abs(powers)))
         except Exception:
+            self.external.discard(candidate)
             self.revert()
             raise
         return True, 0.0, None

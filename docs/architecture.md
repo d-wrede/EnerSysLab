@@ -1666,3 +1666,32 @@ TES coupling and conservation gates remain unchanged. Proposed registration,
 YAML representation and thin future PathSim integration are documented with
 the validated limits in the
 [solar operating-point investigation](solar_operating_point_investigation.md).
+
+### Explicit numerical execution groups (C2a experimental proposal)
+
+Logical component composition and numerical evaluation can be selected separately.
+`experiments.execution_groups` composes existing `ThermalJunction` instances and
+replaceable temperature laws through one residual, evaluated by explicit affine
+elimination or SciPy's existing nonlinear root API. `execution_pathsim` publishes
+the grouped result as a memoryless PathSim function; native ODE integration,
+outer graph loops, scheduling, events and step acceptance remain with PathSim.
+Native component blocks remain an explicit alternative. No graph partitioning,
+solver selection, configuration compiler or production migration is introduced.
+
+`experiments.interval_group` extends the C1 held-interval contract with stable
+member-ordered boundaries, observations and exchanges. Two thermally connected
+TES-1D models share one residual vector and one acceptance unit. Each trial
+starts from complete private model/state copies; every interface and member
+balance must close independently. All members prepare before any state is
+installed, using an audited callback-free assignment phase. Preparation failure,
+rejection and reset cannot partially advance the physical group. Atomicity is
+limited to single-threaded acceptance with the audited adapters, not arbitrary
+external callbacks or process-crash recovery. Explicit single-step eligibility
+remains a per-member checked capability, without fallback.
+
+The [proposed contract and C2b gates](execution_groups_contract.md) specify
+ownership, units, lifecycle and the bounded future configuration boundary.
+The [German investigation](execution_groups_investigation.md) records measured
+speedups, remaining copy/root costs, temporal errors, production-Newton
+comparisons and actual PathSim rejections. Production runtime, schemas and
+standard numerical settings remain unchanged.

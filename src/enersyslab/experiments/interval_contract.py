@@ -32,11 +32,26 @@ class HeldBoundary:
 
 
 @dataclass(frozen=True)
+class GroupBoundary:
+    """Stable member ordering for one joint held communication interval."""
+
+    members: tuple[HeldBoundary, ...]
+
+    @property
+    def net_mass_flow_kg_per_s(self):
+        return tuple(b.net_mass_flow_kg_per_s for b in self.members)
+
+    @property
+    def inlet_temperature_k(self):
+        return tuple(b.inlet_temperature_k for b in self.members)
+
+
+@dataclass(frozen=True)
 class Exchange:
     """Stable upper/lower IDs, signed into storage; h=cp*T_K."""
 
-    mass_kg: tuple[float, float]
-    enthalpy_j: tuple[float, float]
+    mass_kg: tuple[float, ...]
+    enthalpy_j: tuple[float, ...]
     loss_j: float
 
 
@@ -49,8 +64,8 @@ class AssemblyEvaluation:
     the external model; separate entries must never cancel an acceptance gate.
     """
 
-    boundary: HeldBoundary
-    interface_k: tuple[float, float]
+    boundary: HeldBoundary | GroupBoundary
+    interface_k: tuple[float, ...]
     powers_w: tuple[float, ...]
     interface_residuals_w: tuple[float, ...]
 
@@ -59,11 +74,11 @@ class IntervalCandidate(Protocol):
     """Public trial observations and exchanges at the integration boundary."""
 
     end_time_s: float
-    endpoint_observations_k: tuple[float, float]
-    withdrawal_means_k: tuple[float, float]
+    endpoint_observations_k: tuple[float, ...]
+    withdrawal_means_k: tuple[float, ...]
     exchange: Exchange
     substeps: int
-    boundary: HeldBoundary
+    boundary: HeldBoundary | GroupBoundary
 
 
 class ThermalIntervalModel(Protocol):
@@ -77,11 +92,11 @@ class ThermalIntervalModel(Protocol):
     loss_j: float
 
     def reset(self) -> None: ...
-    def observe(self) -> tuple[float, float]: ...
+    def observe(self) -> tuple[float, ...]: ...
     def trial(
         self,
         dt: float,
-        boundary: HeldBoundary,
+        boundary: HeldBoundary | GroupBoundary,
         *,
         explicit_single: bool = False,
     ) -> IntervalCandidate: ...

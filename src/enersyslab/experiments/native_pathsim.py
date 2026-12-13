@@ -10,6 +10,8 @@ from pathsim.solvers import RKBS32
 
 from enersyslab.config import Water
 from enersyslab.controllers import solar_pump_command
+from enersyslab.experiments.execution_groups import HeaderCircuit
+from enersyslab.experiments.execution_pathsim import AlgebraicGroupBlock
 from enersyslab.junction_reference import two_header_storage
 from enersyslab.junctions import JunctionFlow, ThermalJunction
 from enersyslab.models import MixedWaterTank, heated_outlet
@@ -172,8 +174,8 @@ class FlowCommand(Constant):
 class Header(TemperatureFunction):
     """Native memoryless wrapper of the existing ThermalJunction only."""
 
-    def __init__(self, hot):
-        self.junction = ThermalJunction("water", WATER)
+    def __init__(self, hot, junction=None):
+        self.junction = junction or ThermalJunction("water", WATER)
         self.hot = hot
         self.evaluations = 0
         self.last = None
@@ -214,7 +216,13 @@ class Header(TemperatureFunction):
 
 
 def hydraulic_graph(
-    charge=3.0, discharge=1.0, storage_k=333.15, *, compact=False
+    charge=3.0,
+    discharge=1.0,
+    storage_k=333.15,
+    *,
+    compact=False,
+    group=None,
+    circuit=None,
 ):
     """Example B: two independently owned flows, reversible storage boundary.
 
@@ -223,13 +231,10 @@ def hydraulic_graph(
     The tank integrates net enthalpy and losses with PathSim, not in headers.
     """
     model = MixedWaterTank(1, 1000, CP, 5)
-    hot, cold = Header(True), Header(False)
-    source = TemperatureFunction(
-        lambda inlet: heated_outlet(inlet, 12 * CP, 1, CP)
-    )
-    load = TemperatureFunction(
-        lambda inlet: heated_outlet(inlet, -0.5 * CP * (inlet - 303.15), 1, CP)
-    )
+    circuit = circuit or HeaderCircuit(WATER)
+    hot, cold = Header(True, circuit.junction), Header(False, circuit.junction)
+    source = TemperatureFunction(circuit.source.evaluate)
+    load = TemperatureFunction(circuit.load.evaluate)
     c, d = FlowCommand(charge), FlowCommand(discharge)
 
     def rhs(x, u, t):
@@ -243,8 +248,8 @@ def hydraulic_graph(
         net = c - d
         inlet = upper if net > 0 else lower
         flow, loss = model.powers(x[0], ((abs(net), inlet),), 293.15)
-        source = c * CP * 12
-        load = d * CP * 0.5 * (upper - 303.15)
+        source = c * CP * (circuit.source.evaluate(lower) - lower)
+        load = d * CP * (upper - circuit.load.evaluate(upper))
         mismatch = flow - source + load
         return np.array(
             [
@@ -275,6 +280,28 @@ def hydraulic_graph(
     if compact:
         blocks = [tank, c, d, scope]
         connections = [Connection(c, tank[0]), Connection(d, tank[1])]
+    if group is not None:
+        if compact:
+            raise ValueError("Select either the C1 reference or a group")
+
+        grouped = AlgebraicGroupBlock(
+            group,
+            lambda storage, charge, discharge: (
+                charge,
+                discharge,
+                storage,
+                storage,
+            ),
+            [330.0, 310.0],
+        )
+        blocks = [tank, grouped, c, d, scope]
+        connections = [
+            Connection(tank[0], grouped[0]),
+            Connection(c, grouped[1], tank[2]),
+            Connection(d, grouped[2], tank[3]),
+            Connection(grouped[0], tank[0]),
+            Connection(grouped[1], tank[1]),
+        ]
     connections += [Connection(tank[i], scope[i]) for i in range(7)]
     modes = [(3, 1), (1, 3), (2, 2), (0, 0), (3, 0)]
 
