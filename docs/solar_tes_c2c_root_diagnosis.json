@@ -1,0 +1,78 @@
+[
+  {
+    "variant": "A",
+    "max_dt_s": 75,
+    "original_residual_k": [
+      4.2803094402188435e-11,
+      -2.3590018827235326e-10
+    ],
+    "withdrawal_k": [
+      333.4354427224094,
+      320.34273046585463
+    ],
+    "alternative_header_roots_k": [
+      [
+        365.6772017361855,
+        356.7059098701574
+      ]
+    ],
+    "interpretation": "Diagnostic algebraic roots only; no continued integrated solution"
+  },
+  {
+    "variant": "C",
+    "max_dt_s": 75,
+    "original_residual_k": [
+      3.137242490708843,
+      1.6038585270419503
+    ],
+    "withdrawal_k": [
+      333.7987661092703,
+      319.77071776397844
+    ],
+    "alternative_header_roots_k": [
+      [
+        345.82991030376587,
+        336.85861843773716
+      ]
+    ],
+    "interpretation": "Diagnostic algebraic roots only; no continued integrated solution"
+  },
+  {
+    "variant": "A",
+    "max_dt_s": 30,
+    "original_residual_k": [
+      4.297362465877086e-11,
+      -2.3715074348729104e-10
+    ],
+    "withdrawal_k": [
+      333.4353600433826,
+      320.3427229586804
+    ],
+    "alternative_header_roots_k": [
+      [
+        365.678169799718,
+        356.7068779336899
+      ]
+    ],
+    "interpretation": "Diagnostic algebraic roots only; no continued integrated solution"
+  },
+  {
+    "variant": "C",
+    "max_dt_s": 30,
+    "original_residual_k": [
+      3.139370628796314,
+      1.5986401658625482
+    ],
+    "withdrawal_k": [
+      333.79866721286595,
+      319.77081337192465
+    ],
+    "alternative_header_roots_k": [
+      [
+        345.8301609548463,
+        336.8588690888175
+      ]
+    ],
+    "interpretation": "Diagnostic algebraic roots only; no continued integrated solution"
+  }
+]

@@ -1773,3 +1773,11 @@ cover charging, discharging, simultaneous operation, standstill, off-grid input
 events, reset, real LTE rejection and explicit-step capability rejection. This
 is not an arbitrary hydraulic compiler, automatic partitioner, multirate engine,
 or a migration of Tempelhof.
+
+C2c's [integrated solar/TES comparison](solar_tes_c2c.md) uses this unchanged
+builder with `examples/solar_tes_comparison/` design/control YAMLs. Its offline
+script generates private weather entry points and instruments accepted exchanges
+and work; it adds no model, configuration interface or scheduler. Both A and C
+already hold flow commands across the outer TES residual. Full-week attempts
+currently fail the existing algebraic closure gate, including at 30 s; this
+limits performance/yield conclusions and requires a separate robustness task.

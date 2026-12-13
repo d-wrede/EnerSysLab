@@ -1,0 +1,1275 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "versions": {
+    "pathsim": "0.32.1",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "thermal-energy-storage-1d": "2.1.0"
+  },
+  "timing": "Runtime.run including reset, checks and light counters; excluding build, YAML parsing, export and full audit snapshots",
+  "file_sha256": {
+    "scripts/compare_solar_tes.py": "09d65d36d9c5fc85ef8af9deb3f0145c5fcd529e405771f04f5bd9a0754d68d8",
+    "uv.lock": "65066286f496de819d90fbe5fa7e4a034c835c46fee5867726fc938e7128e606",
+    "src/enersyslab/modular_runtime.py": "a6a1038d3a290d4da504a21894c33cc7e3a2aea0cbaf8a32b150eab1c2dd53e9",
+    "src/enersyslab/solar_control.py": "1ca7a30dc4e67e81d01aa0b2c8b8ccc5e58059fd827c00c8382cb114e811e2f4",
+    "src/enersyslab/solar_routing.py": "22bfdbfcdc9ae19a9f1fb8c287b38efb5221ebb249dc4760fbb0ed5e5454467c",
+    "examples/solar_tes_comparison/controls_a.yaml": "0e12e32cb48ef5f5b208ce95ed802e9cb732910e9b76f0eeaaca9cd7940471bc",
+    "examples/solar_tes_comparison/controls_c.yaml": "fd6c32e5379d43b4a8c772f497447cf96b3e16ddacdda82bfd87525910dcc643",
+    "examples/solar_tes_comparison/plant.yaml": "6cbbb5b16fe305c1bd15e9f99ec542d43cb90ceab7a3c8b48d20650f9677f70b",
+    "examples/solar_tes_comparison/scenario_template.yaml": "a925dfba02db7b3c5976398b2c2d1a0d4836711ba0aab4e9a4972926ac6ee5df"
+  },
+  "weather": {
+    "period": "July 12 00:00 to July 19 00:00, fixed MEZ, TRY2015",
+    "start_s": 16588800,
+    "duration_s": 604800,
+    "selection": "Fixed central July week, chosen before simulation",
+    "poa_kwh_per_m2": 38.30264636267122,
+    "july_daily_mean_poa_kwh_per_m2": 5.069812696898938,
+    "week_daily_mean_poa_kwh_per_m2": 5.471806623238746,
+    "daily_poa_kwh_per_m2": [
+      3.1964897551442157,
+      5.559587097055849,
+      7.756226819558461,
+      4.557350030274556,
+      7.75149049878624,
+      3.5246919970796102,
+      5.956810164772293
+    ],
+    "temperature_policy": "Linear source, offline 300 s midpoint hold",
+    "irradiance_policy": "Unchanged hourly means, IAM=1 legacy solar",
+    "source_sha256": {
+      "weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+      "metadata.json": "4d3e0c5079a2148cc969a3fa91aaaf06c5501c521c3978190daa7238f65f57ea",
+      "solar_south_30.csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+      "solar_south_30.metadata.json": "502c07c9fa91690797958a0b75e6003a14194d769b6ea1941dcc2156526d10c0"
+    },
+    "source_metadata": {
+      "method": "NOAA-midpoint/isotropic-v1; fixed MEZ; cos floor 0.1",
+      "geometry": {
+        "latitude_deg": 49.12812418,
+        "longitude_deg": 10.20565679,
+        "tilt_deg": 30.0,
+        "azimuth_deg": 180.0,
+        "albedo": 0.2
+      },
+      "weather_sha256": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+      "solar_sha256": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+      "radiation_policy": "hourly interval mean held constant"
+    }
+  },
+  "measurements": [
+    {
+      "variant": "A",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883826975084478
+        },
+        "committed_observation_k": [
+          333.4354427224094,
+          320.34273046585463
+        ],
+        "last_raw_header_k": [
+          365.67720173635684,
+          356.7059098702853
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67720173631403,
+            356.7059098705212
+          ],
+          [
+            333.4354427224094,
+            320.34273046585463
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.2803094402188435e-11,
+          -2.3590018827235326e-10
+        ]
+      },
+      "runtime_s": 4.087400159000026,
+      "work": {
+        "collector_evaluations": 26442,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 4061
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.8764704982406415,
+        "tes_discharge_kwh": 136.9344176781133,
+        "solar_delivered_kwh": 34.1264704982407,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36549810492574,
+        "pipe_loss_kwh": 3.2390276066867005,
+        "load_delivered_kwh": 168.184417678113,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.0849365284597,
+        "solar_supply_max_deg_c": 93.3328911554052,
+        "hot_min_deg_c": 60.66253408879692,
+        "hot_max_deg_c": 92.28767236539841
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 580,
+        "external_advances": 4640,
+        "external_copies": 4640,
+        "interval_evaluations": 4641,
+        "algebraic_residual_evaluations": 87531,
+        "component_energy_j": {
+          "collector.heat": 134515793.17773268,
+          "return_pipe.loss": -4827855.398795341,
+          "supply_pipe.loss": -6832643.985276779,
+          "load.heat": -605463903.6412067,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0008234381675720215,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0479084266989958e-07,
+          "supply_pipe.loss": 9.707434855954489e-08,
+          "load.heat": 9.065388439921662e-07,
+          "tes.net": 7.799371815053746e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.172639354597777e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4354427224094,
+          328.53219156820114,
+          323.8921191193217,
+          320.42738934474545,
+          320.34273046585463,
+          320.34273046585463
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "f524d4308f6b87dfdd69a1d957c027c3bb49183d36b5a55cc47a9c1659cfb769",
+      "repeat": 1
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328826118133987,
+          "mass_flow_kg_per_s": 0.310373223747276
+        },
+        "committed_observation_k": [
+          333.7987661092703,
+          319.77071776397844
+        ],
+        "last_raw_header_k": [
+          333.7987661092703,
+          324.3774840425226
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.66152361856143,
+            322.77362551548066
+          ],
+          [
+            333.7987661092703,
+            319.77071776397844
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.137242490708843,
+          1.6038585270419503
+        ]
+      },
+      "runtime_s": 3.145967266000298,
+      "work": {
+        "collector_evaluations": 8755,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 3375
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004662775005712692,
+        "tes_discharge_kwh": 137.19258751083655,
+        "solar_delivered_kwh": 0.31716277500571194,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.34890225082045073,
+        "pipe_loss_kwh": 0.0317394758147406,
+        "load_delivered_kwh": 137.50508751083623,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.47223680510251,
+        "solar_supply_max_deg_c": 80.47223680510251,
+        "hot_min_deg_c": 60.65358661786104,
+        "hot_max_deg_c": 69.87034937594859
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 482,
+        "external_advances": 3856,
+        "external_copies": 3856,
+        "interval_evaluations": 3857,
+        "algebraic_residual_evaluations": 65691,
+        "component_energy_j": {
+          "collector.heat": 1256048.1029536226,
+          "return_pipe.loss": -45570.603096985295,
+          "supply_pipe.loss": -68691.50983608085,
+          "load.heat": -495018315.0390104,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0007728934288024902,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.1084466677857563e-09,
+          "supply_pipe.loss": 1.3130829756846651e-09,
+          "load.heat": 8.933056960813701e-07,
+          "tes.net": 2.027263690251857e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.4005385057535022e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.7987661092703,
+          328.8706733410269,
+          324.1498178283491,
+          320.4501704127782,
+          319.77071776397844,
+          319.77071776397844
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "141f1d999ea4773c8fd6e50e1d72fa8432d457f53a7ec4bf5d3a1ed3580a5358",
+      "repeat": 1
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328826118133987,
+          "mass_flow_kg_per_s": 0.310373223747276
+        },
+        "committed_observation_k": [
+          333.7987661092703,
+          319.77071776397844
+        ],
+        "last_raw_header_k": [
+          333.7987661092703,
+          324.3774840425226
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.66152361856143,
+            322.77362551548066
+          ],
+          [
+            333.7987661092703,
+            319.77071776397844
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.137242490708843,
+          1.6038585270419503
+        ]
+      },
+      "runtime_s": 3.2402745309991587,
+      "work": {
+        "collector_evaluations": 8755,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 3375
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004662775005712692,
+        "tes_discharge_kwh": 137.19258751083655,
+        "solar_delivered_kwh": 0.31716277500571194,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.34890225082045073,
+        "pipe_loss_kwh": 0.0317394758147406,
+        "load_delivered_kwh": 137.50508751083623,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.47223680510251,
+        "solar_supply_max_deg_c": 80.47223680510251,
+        "hot_min_deg_c": 60.65358661786104,
+        "hot_max_deg_c": 69.87034937594859
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 482,
+        "external_advances": 3856,
+        "external_copies": 3856,
+        "interval_evaluations": 3857,
+        "algebraic_residual_evaluations": 65691,
+        "component_energy_j": {
+          "collector.heat": 1256048.1029536226,
+          "return_pipe.loss": -45570.603096985295,
+          "supply_pipe.loss": -68691.50983608085,
+          "load.heat": -495018315.0390104,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0007728934288024902,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.1084466677857563e-09,
+          "supply_pipe.loss": 1.3130829756846651e-09,
+          "load.heat": 8.933056960813701e-07,
+          "tes.net": 2.027263690251857e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.4005385057535022e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.7987661092703,
+          328.8706733410269,
+          324.1498178283491,
+          320.4501704127782,
+          319.77071776397844,
+          319.77071776397844
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "141f1d999ea4773c8fd6e50e1d72fa8432d457f53a7ec4bf5d3a1ed3580a5358",
+      "repeat": 2
+    },
+    {
+      "variant": "A",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883826975084478
+        },
+        "committed_observation_k": [
+          333.4354427224094,
+          320.34273046585463
+        ],
+        "last_raw_header_k": [
+          365.67720173635684,
+          356.7059098702853
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67720173631403,
+            356.7059098705212
+          ],
+          [
+            333.4354427224094,
+            320.34273046585463
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.2803094402188435e-11,
+          -2.3590018827235326e-10
+        ]
+      },
+      "runtime_s": 4.207666425001662,
+      "work": {
+        "collector_evaluations": 26442,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 4061
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.8764704982406415,
+        "tes_discharge_kwh": 136.9344176781133,
+        "solar_delivered_kwh": 34.1264704982407,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36549810492574,
+        "pipe_loss_kwh": 3.2390276066867005,
+        "load_delivered_kwh": 168.184417678113,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.0849365284597,
+        "solar_supply_max_deg_c": 93.3328911554052,
+        "hot_min_deg_c": 60.66253408879692,
+        "hot_max_deg_c": 92.28767236539841
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 580,
+        "external_advances": 4640,
+        "external_copies": 4640,
+        "interval_evaluations": 4641,
+        "algebraic_residual_evaluations": 87531,
+        "component_energy_j": {
+          "collector.heat": 134515793.17773268,
+          "return_pipe.loss": -4827855.398795341,
+          "supply_pipe.loss": -6832643.985276779,
+          "load.heat": -605463903.6412067,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0008234381675720215,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0479084266989958e-07,
+          "supply_pipe.loss": 9.707434855954489e-08,
+          "load.heat": 9.065388439921662e-07,
+          "tes.net": 7.799371815053746e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.172639354597777e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4354427224094,
+          328.53219156820114,
+          323.8921191193217,
+          320.42738934474545,
+          320.34273046585463,
+          320.34273046585463
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "f524d4308f6b87dfdd69a1d957c027c3bb49183d36b5a55cc47a9c1659cfb769",
+      "repeat": 2
+    },
+    {
+      "variant": "A",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883826975084478
+        },
+        "committed_observation_k": [
+          333.4354427224094,
+          320.34273046585463
+        ],
+        "last_raw_header_k": [
+          365.67720173635684,
+          356.7059098702853
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67720173631403,
+            356.7059098705212
+          ],
+          [
+            333.4354427224094,
+            320.34273046585463
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.2803094402188435e-11,
+          -2.3590018827235326e-10
+        ]
+      },
+      "runtime_s": 4.17522283299877,
+      "work": {
+        "collector_evaluations": 26442,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 4061
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.8764704982406415,
+        "tes_discharge_kwh": 136.9344176781133,
+        "solar_delivered_kwh": 34.1264704982407,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36549810492574,
+        "pipe_loss_kwh": 3.2390276066867005,
+        "load_delivered_kwh": 168.184417678113,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.0849365284597,
+        "solar_supply_max_deg_c": 93.3328911554052,
+        "hot_min_deg_c": 60.66253408879692,
+        "hot_max_deg_c": 92.28767236539841
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 580,
+        "external_advances": 4640,
+        "external_copies": 4640,
+        "interval_evaluations": 4641,
+        "algebraic_residual_evaluations": 87531,
+        "component_energy_j": {
+          "collector.heat": 134515793.17773268,
+          "return_pipe.loss": -4827855.398795341,
+          "supply_pipe.loss": -6832643.985276779,
+          "load.heat": -605463903.6412067,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0008234381675720215,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0479084266989958e-07,
+          "supply_pipe.loss": 9.707434855954489e-08,
+          "load.heat": 9.065388439921662e-07,
+          "tes.net": 7.799371815053746e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.172639354597777e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4354427224094,
+          328.53219156820114,
+          323.8921191193217,
+          320.42738934474545,
+          320.34273046585463,
+          320.34273046585463
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "f524d4308f6b87dfdd69a1d957c027c3bb49183d36b5a55cc47a9c1659cfb769",
+      "repeat": 3
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 75.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328826118133987,
+          "mass_flow_kg_per_s": 0.310373223747276
+        },
+        "committed_observation_k": [
+          333.7987661092703,
+          319.77071776397844
+        ],
+        "last_raw_header_k": [
+          333.7987661092703,
+          324.3774840425226
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.66152361856143,
+            322.77362551548066
+          ],
+          [
+            333.7987661092703,
+            319.77071776397844
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.137242490708843,
+          1.6038585270419503
+        ]
+      },
+      "runtime_s": 3.0080717189994175,
+      "work": {
+        "collector_evaluations": 8755,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 3375
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004662775005712692,
+        "tes_discharge_kwh": 137.19258751083655,
+        "solar_delivered_kwh": 0.31716277500571194,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.34890225082045073,
+        "pipe_loss_kwh": 0.0317394758147406,
+        "load_delivered_kwh": 137.50508751083623,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.47223680510251,
+        "solar_supply_max_deg_c": 80.47223680510251,
+        "hot_min_deg_c": 60.65358661786104,
+        "hot_max_deg_c": 69.87034937594859
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 482,
+        "external_advances": 3856,
+        "external_copies": 3856,
+        "interval_evaluations": 3857,
+        "algebraic_residual_evaluations": 65691,
+        "component_energy_j": {
+          "collector.heat": 1256048.1029536226,
+          "return_pipe.loss": -45570.603096985295,
+          "supply_pipe.loss": -68691.50983608085,
+          "load.heat": -495018315.0390104,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": -0.0007728934288024902,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.1084466677857563e-09,
+          "supply_pipe.loss": 1.3130829756846651e-09,
+          "load.heat": 8.933056960813701e-07,
+          "tes.net": 2.027263690251857e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.4005385057535022e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.7987661092703,
+          328.8706733410269,
+          324.1498178283491,
+          320.4501704127782,
+          319.77071776397844,
+          319.77071776397844
+        ]
+      },
+      "actual_dt_range_s": [
+        75.0,
+        75.0
+      ],
+      "configuration_sha256": "141f1d999ea4773c8fd6e50e1d72fa8432d457f53a7ec4bf5d3a1ed3580a5358",
+      "repeat": 3
+    },
+    {
+      "variant": "A",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883907098816642
+        },
+        "committed_observation_k": [
+          333.4353600433826,
+          320.3427229586804
+        ],
+        "last_raw_header_k": [
+          365.67816979988993,
+          356.7068779338182
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67816979984696,
+            356.70687793405534
+          ],
+          [
+            333.4353600433826,
+            320.3427229586804
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.297362465877086e-11,
+          -2.3715074348729104e-10
+        ]
+      },
+      "runtime_s": 12.487901850001435,
+      "work": {
+        "collector_evaluations": 74325,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 12181
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.875905504878712,
+        "tes_discharge_kwh": 136.95162347763252,
+        "solar_delivered_kwh": 34.125905504878766,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36494974694896,
+        "pipe_loss_kwh": 3.2390442420718464,
+        "load_delivered_kwh": 168.20162347763218,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.08413563533344,
+        "solar_supply_max_deg_c": 93.3332026242033,
+        "hot_min_deg_c": 60.66243535979635,
+        "hot_max_deg_c": 92.28863838768194
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1740,
+        "external_advances": 13920,
+        "external_copies": 13920,
+        "interval_evaluations": 13921,
+        "algebraic_residual_evaluations": 262563,
+        "component_energy_j": {
+          "collector.heat": 134513819.08901626,
+          "return_pipe.loss": -4827983.972386052,
+          "supply_pipe.loss": -6832575.299072594,
+          "load.heat": -605525844.5194758,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.000277101993560791,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0120970728166867e-07,
+          "supply_pipe.loss": 1.0381882020737976e-07,
+          "load.heat": 8.584629540564492e-07,
+          "tes.net": 7.76371052779723e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.085900844889693e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4353600433826,
+          328.5318352212168,
+          323.89140043543966,
+          320.4276437696579,
+          320.3427229586804,
+          320.3427229586804
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "e51385a0335d9c87dcf7a3a955f8e1c4c13b7953d79ceeb3324a56e2d0647b08",
+      "repeat": 1
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328162972051153,
+          "mass_flow_kg_per_s": 0.31038453634647584
+        },
+        "committed_observation_k": [
+          333.79866721286595,
+          319.77081337192465
+        ],
+        "last_raw_header_k": [
+          333.79866721286595,
+          324.3760561830877
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.65929658406964,
+            322.77741601722516
+          ],
+          [
+            333.79866721286595,
+            319.77081337192465
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.139370628796314,
+          1.5986401658625482
+        ]
+      },
+      "runtime_s": 8.998901747998389,
+      "work": {
+        "collector_evaluations": 24226,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 10123
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004667927589879578,
+        "tes_discharge_kwh": 137.20982785934268,
+        "solar_delivered_kwh": 0.3171679275898807,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.3489072821505818,
+        "pipe_loss_kwh": 0.03173935456070273,
+        "load_delivered_kwh": 137.52232785934234,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.4699831180032,
+        "solar_supply_max_deg_c": 80.47031896313678,
+        "hot_min_deg_c": 60.653487175412465,
+        "hot_max_deg_c": 69.87291032310117
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1446,
+        "external_advances": 11568,
+        "external_copies": 11568,
+        "interval_evaluations": 11569,
+        "algebraic_residual_evaluations": 196966,
+        "component_energy_j": {
+          "collector.heat": 1256066.2157420944,
+          "return_pipe.loss": -45572.66431074902,
+          "supply_pipe.loss": -68689.01210778081,
+          "load.heat": -495080380.2936324,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.00022327899932861328,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 6.582467904081568e-10,
+          "supply_pipe.loss": 8.782308213994838e-10,
+          "load.heat": 8.465394785162061e-07,
+          "tes.net": 1.944617906701751e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.272781784995459e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.79866721286595,
+          328.8703253057682,
+          324.149056643614,
+          320.4502966907337,
+          319.77081337192465,
+          319.77081337192465
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "65dd92901fa4f5325a6cc99724834a6f274b68bfe6a8f22d7fb57a65a3cb5ccd",
+      "repeat": 1
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328162972051153,
+          "mass_flow_kg_per_s": 0.31038453634647584
+        },
+        "committed_observation_k": [
+          333.79866721286595,
+          319.77081337192465
+        ],
+        "last_raw_header_k": [
+          333.79866721286595,
+          324.3760561830877
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.65929658406964,
+            322.77741601722516
+          ],
+          [
+            333.79866721286595,
+            319.77081337192465
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.139370628796314,
+          1.5986401658625482
+        ]
+      },
+      "runtime_s": 9.13055624700064,
+      "work": {
+        "collector_evaluations": 24226,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 10123
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004667927589879578,
+        "tes_discharge_kwh": 137.20982785934268,
+        "solar_delivered_kwh": 0.3171679275898807,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.3489072821505818,
+        "pipe_loss_kwh": 0.03173935456070273,
+        "load_delivered_kwh": 137.52232785934234,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.4699831180032,
+        "solar_supply_max_deg_c": 80.47031896313678,
+        "hot_min_deg_c": 60.653487175412465,
+        "hot_max_deg_c": 69.87291032310117
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1446,
+        "external_advances": 11568,
+        "external_copies": 11568,
+        "interval_evaluations": 11569,
+        "algebraic_residual_evaluations": 196966,
+        "component_energy_j": {
+          "collector.heat": 1256066.2157420944,
+          "return_pipe.loss": -45572.66431074902,
+          "supply_pipe.loss": -68689.01210778081,
+          "load.heat": -495080380.2936324,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.00022327899932861328,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 6.582467904081568e-10,
+          "supply_pipe.loss": 8.782308213994838e-10,
+          "load.heat": 8.465394785162061e-07,
+          "tes.net": 1.944617906701751e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.272781784995459e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.79866721286595,
+          328.8703253057682,
+          324.149056643614,
+          320.4502966907337,
+          319.77081337192465,
+          319.77081337192465
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "65dd92901fa4f5325a6cc99724834a6f274b68bfe6a8f22d7fb57a65a3cb5ccd",
+      "repeat": 2
+    },
+    {
+      "variant": "A",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883907098816642
+        },
+        "committed_observation_k": [
+          333.4353600433826,
+          320.3427229586804
+        ],
+        "last_raw_header_k": [
+          365.67816979988993,
+          356.7068779338182
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67816979984696,
+            356.70687793405534
+          ],
+          [
+            333.4353600433826,
+            320.3427229586804
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.297362465877086e-11,
+          -2.3715074348729104e-10
+        ]
+      },
+      "runtime_s": 12.793248640000456,
+      "work": {
+        "collector_evaluations": 74325,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 12181
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.875905504878712,
+        "tes_discharge_kwh": 136.95162347763252,
+        "solar_delivered_kwh": 34.125905504878766,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36494974694896,
+        "pipe_loss_kwh": 3.2390442420718464,
+        "load_delivered_kwh": 168.20162347763218,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.08413563533344,
+        "solar_supply_max_deg_c": 93.3332026242033,
+        "hot_min_deg_c": 60.66243535979635,
+        "hot_max_deg_c": 92.28863838768194
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1740,
+        "external_advances": 13920,
+        "external_copies": 13920,
+        "interval_evaluations": 13921,
+        "algebraic_residual_evaluations": 262563,
+        "component_energy_j": {
+          "collector.heat": 134513819.08901626,
+          "return_pipe.loss": -4827983.972386052,
+          "supply_pipe.loss": -6832575.299072594,
+          "load.heat": -605525844.5194758,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.000277101993560791,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0120970728166867e-07,
+          "supply_pipe.loss": 1.0381882020737976e-07,
+          "load.heat": 8.584629540564492e-07,
+          "tes.net": 7.76371052779723e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.085900844889693e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4353600433826,
+          328.5318352212168,
+          323.89140043543966,
+          320.4276437696579,
+          320.3427229586804,
+          320.3427229586804
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "e51385a0335d9c87dcf7a3a955f8e1c4c13b7953d79ceeb3324a56e2d0647b08",
+      "repeat": 2
+    },
+    {
+      "variant": "A",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 43500.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": 0.0,
+          "mass_flow_kg_per_s": 0.3883907098816642
+        },
+        "committed_observation_k": [
+          333.4353600433826,
+          320.3427229586804
+        ],
+        "last_raw_header_k": [
+          365.67816979988993,
+          356.7068779338182
+        ],
+        "last_raw_inputs_k": [
+          [
+            365.67816979984696,
+            356.70687793405534
+          ],
+          [
+            333.4353600433826,
+            320.3427229586804
+          ]
+        ],
+        "last_raw_residual_k": [
+          4.297362465877086e-11,
+          -2.3715074348729104e-10
+        ]
+      },
+      "runtime_s": 12.420066470000165,
+      "work": {
+        "collector_evaluations": 74325,
+        "inverse_calls": 581,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 12181
+      },
+      "metrics": {
+        "tes_charge_kwh": 2.875905504878712,
+        "tes_discharge_kwh": 136.95162347763252,
+        "solar_delivered_kwh": 34.125905504878766,
+        "solar_active_s": 7500.0,
+        "permitted_s": 43500.0,
+        "command_without_delivery_s": 0.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36000.0,
+        "collector_kwh": 37.36494974694896,
+        "pipe_loss_kwh": 3.2390442420718464,
+        "load_delivered_kwh": 168.20162347763218,
+        "load_requested_kwh": 181.25,
+        "solar_supply_min_deg_c": 79.08413563533344,
+        "solar_supply_max_deg_c": 93.3332026242033,
+        "hot_min_deg_c": 60.66243535979635,
+        "hot_max_deg_c": 92.28863838768194
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1740,
+        "external_advances": 13920,
+        "external_copies": 13920,
+        "interval_evaluations": 13921,
+        "algebraic_residual_evaluations": 262563,
+        "component_energy_j": {
+          "collector.heat": 134513819.08901626,
+          "return_pipe.loss": -4827983.972386052,
+          "supply_pipe.loss": -6832575.299072594,
+          "load.heat": -605525844.5194758,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.000277101993560791,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 1.0120970728166867e-07,
+          "supply_pipe.loss": 1.0381882020737976e-07,
+          "load.heat": 8.584629540564492e-07,
+          "tes.net": 7.76371052779723e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 8.085900844889693e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.4353600433826,
+          328.5318352212168,
+          323.89140043543966,
+          320.4276437696579,
+          320.3427229586804,
+          320.3427229586804
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "e51385a0335d9c87dcf7a3a955f8e1c4c13b7953d79ceeb3324a56e2d0647b08",
+      "repeat": 3
+    },
+    {
+      "variant": "C",
+      "max_dt_s": 30.0,
+      "duration_s": 604800.0,
+      "completed_s": 36150.0,
+      "failure": "Algebraic group did not converge",
+      "failure_context": {
+        "command": {
+          "mode": "DELIVERY",
+          "integral_kg_per_s": -0.003328162972051153,
+          "mass_flow_kg_per_s": 0.31038453634647584
+        },
+        "committed_observation_k": [
+          333.79866721286595,
+          319.77081337192465
+        ],
+        "last_raw_header_k": [
+          333.79866721286595,
+          324.3760561830877
+        ],
+        "last_raw_inputs_k": [
+          [
+            330.65929658406964,
+            322.77741601722516
+          ],
+          [
+            333.79866721286595,
+            319.77081337192465
+          ]
+        ],
+        "last_raw_residual_k": [
+          3.139370628796314,
+          1.5986401658625482
+        ]
+      },
+      "runtime_s": 8.705604636999851,
+      "work": {
+        "collector_evaluations": 24226,
+        "inverse_calls": 0,
+        "inverse_calls_in_assembly": 0,
+        "outer_residual_evaluations": 10123
+      },
+      "metrics": {
+        "tes_charge_kwh": 0.004667927589879578,
+        "tes_discharge_kwh": 137.20982785934268,
+        "solar_delivered_kwh": 0.3171679275898807,
+        "solar_active_s": 75.0,
+        "permitted_s": 36150.0,
+        "command_without_delivery_s": 3675.0,
+        "solar_below_requirement_s": 0.0,
+        "load_below_requirement_s": 36075.0,
+        "collector_kwh": 0.3489072821505818,
+        "pipe_loss_kwh": 0.03173935456070273,
+        "load_delivered_kwh": 137.52232785934234,
+        "load_requested_kwh": 150.625,
+        "solar_supply_min_deg_c": 80.4699831180032,
+        "solar_supply_max_deg_c": 80.47031896313678,
+        "hot_min_deg_c": 60.653487175412465,
+        "hot_max_deg_c": 69.87291032310117
+      },
+      "result": {
+        "passed": false,
+        "accepted_intervals": 1446,
+        "external_advances": 11568,
+        "external_copies": 11568,
+        "interval_evaluations": 11569,
+        "algebraic_residual_evaluations": 196966,
+        "component_energy_j": {
+          "collector.heat": 1256066.2157420944,
+          "return_pipe.loss": -45572.66431074902,
+          "supply_pipe.loss": -68689.01210778081,
+          "load.heat": -495080380.2936324,
+          "tes.net": 0.0
+        },
+        "balance_residual_j": 0.00022327899932861328,
+        "component_interface_absolute_j": {
+          "collector.heat": 0.0,
+          "return_pipe.loss": 6.582467904081568e-10,
+          "supply_pipe.loss": 8.782308213994838e-10,
+          "load.heat": 8.465394785162061e-07,
+          "tes.net": 1.944617906701751e-06
+        },
+        "mass_residual_kg": 0.0,
+        "interface_absolute_j": 2.272781784995459e-06,
+        "temperature_residual_k": 0.0,
+        "final_temperatures_k": [
+          333.79866721286595,
+          328.8703253057682,
+          324.149056643614,
+          320.4502966907337,
+          319.77081337192465,
+          319.77081337192465
+        ]
+      },
+      "actual_dt_range_s": [
+        15.0,
+        30.0
+      ],
+      "configuration_sha256": "65dd92901fa4f5325a6cc99724834a6f274b68bfe6a8f22d7fb57a65a3cb5ccd",
+      "repeat": 3
+    }
+  ]
+}
