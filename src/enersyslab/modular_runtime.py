@@ -419,6 +419,13 @@ class Control(Block):
 
 def build_modular(configuration):
     """Build the explicitly validated groups and coupling method."""
+    from enersyslab.heat_supply_config import SupplyConfiguration
+
+    if isinstance(configuration, SupplyConfiguration):
+        from enersyslab.heat_supply_runtime import build_heat_supply
+
+        return build_heat_supply(configuration)
+
     from enersyslab.experiments.external_interval import Design, ExternalTES
     from enersyslab.experiments.interval_pathsim import IntervalCoordinator
 

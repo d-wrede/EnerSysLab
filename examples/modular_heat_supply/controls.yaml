@@ -1,0 +1,11 @@
+schema_version: '0.2'
+pump: network_pump
+cascade:
+  model: pellet_cascade
+  actuator: lead
+  follower: follower
+  maximum_temperature_deg_c: 80.0
+  enabled: true
+  restart_hysteresis_kw: 5.0
+  stage_on_hysteresis_kw: 10.0
+  stage_off_hysteresis_kw: 20.0
