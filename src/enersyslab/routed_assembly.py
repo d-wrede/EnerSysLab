@@ -11,8 +11,12 @@ from pathlib import Path
 import numpy as np
 from pathsim.events import Schedule
 
+from enersyslab.analytic_buffer import AnalyticBuffer, BufferBoundary
 from enersyslab.demand import load_demand
-from enersyslab.experiments.interval_contract import AssemblyEvaluation
+from enersyslab.experiments.interval_contract import (
+    AssemblyEvaluation,
+    GroupBoundary,
+)
 from enersyslab.experiments.interval_group import IntervalGroup
 from enersyslab.experiments.interval_pathsim import IntervalCoordinator
 from enersyslab.experiments.storage_interfaces import (
@@ -22,6 +26,8 @@ from enersyslab.experiments.storage_interfaces import (
 )
 from enersyslab.heat_supply_runtime import _gate
 from enersyslab.junctions import ThermalJunction
+from enersyslab.models import MixedWaterTank
+from enersyslab.modular_results import storage_observations
 from enersyslab.modular_runtime import Runtime
 from enersyslab.pellet import BoilerState
 from enersyslab.plant_runtime import AssemblyRuntime
@@ -85,6 +91,8 @@ class RoutedAssembly:
             )
             for n in self.layout.stores
         )
+        self.mixed_buffer = isinstance(external.members[1], AnalyticBuffer)
+        self.unknown_indices = (0, 1) if self.mixed_buffer else (0, 1, 2, 3)
         self.charge_attempted = False
         self.blocked = False
 
@@ -132,6 +140,7 @@ class RoutedAssembly:
             )
         )
         self.charge_attempted = self.blocked = False
+        self._route_key = None
 
     def __call__(self, interface, withdrawal):
         hot, cold, buffer_hot, buffer_cold = interface
@@ -145,23 +154,29 @@ class RoutedAssembly:
             / self.dt,
             ptes_charge_enabled=self.enabled and not self.blocked,
         )
-        route = self.supervisor.network_interval(
-            RoutingObservations(
-                cold,
-                hot,
-                self.committed[0],
-                buffer_hot,
-                buffer_cold,
-                self.committed[2],
-                self.ambient,
-                self.irradiance,
-            ),
-            self.requirements,
-            self.routing_state,
-            limits,
-            self.states,
-            self.dt,
-        )
+        key = (*interface, self.blocked)
+        if key == self._route_key:
+            route = self._route
+        else:
+            self.routing_evaluations += 1
+            route = self.supervisor.network_interval(
+                RoutingObservations(
+                    cold,
+                    hot,
+                    self.committed[0],
+                    buffer_hot,
+                    buffer_cold,
+                    self.committed[2],
+                    self.ambient,
+                    self.irradiance,
+                ),
+                self.requirements,
+                self.routing_state,
+                limits,
+                self.states,
+                self.dt,
+            )
+            self._route_key, self._route = key, route
         r = route.rates
         ptes = StorageStreams(*route.ptes_streams[0], *route.ptes_streams[1])
         self.charge_attempted |= ptes.charge_mass_flow_kg_per_s > 0
@@ -182,18 +197,43 @@ class RoutedAssembly:
         buffer = StorageStreams(charge, inlet, discharge, returned)
         streams = (ptes, buffer)
         physical = IndependentStorageAssembly(
-            self.junctions, streams, self.air
-        )(interface, withdrawal)
+            self.junctions[:1] if self.mixed_buffer else self.junctions,
+            streams[:1] if self.mixed_buffer else streams,
+            self.air[:1] if self.mixed_buffer else self.air,
+        )(
+            interface[:2] if self.mixed_buffer else interface,
+            withdrawal[:2] if self.mixed_buffer else withdrawal,
+        )
+        if self.mixed_buffer:
+            physical = AssemblyEvaluation(
+                GroupBoundary(
+                    (
+                        *physical.boundary.members,
+                        BufferBoundary(
+                            r["existing_charge"],
+                            r["buffer_discharge"],
+                            self.air[1],
+                        ),
+                    )
+                ),
+                (*physical.interface_k, *self.committed[2:]),
+                (),
+                (),
+            )
         claims = (
             r["new_charge"],
             -r["ptes_discharge"],
             r["existing_charge"],
             -r["buffer_discharge"],
         )
-        # Compare independently evaluated physical header powers against the
-        # supervisor's receiver claims, not two copies of one ledger.
+        # TES header powers independently check the supervisor's claims.
+        # Ideal mixed-buffer exchangers impose their shared power directly;
+        # the analytic adapter independently checks loss and inventory change.
         actual = []
         for i, stream in enumerate(streams):
+            if self.mixed_buffer and i == 1:
+                actual.extend(claims[2:])
+                continue
             result = stream.evaluate(
                 self.junctions[i], withdrawal[2 * i : 2 * i + 2]
             )
@@ -211,10 +251,21 @@ class RoutedAssembly:
 class RoutedCoordinator(IntervalCoordinator):
     """Prepare TES, cascade, routing flags and ledgers in one participant."""
 
-    def __init__(self, external, assembly, tolerance):
+    def __init__(
+        self,
+        external,
+        assembly,
+        tolerance,
+        nonlinear_solver="hybr",
+        strategy="iterative",
+    ):
         self.config, self.name = assembly.config, assembly.name
         super().__init__(
-            external, assembly, "iterative", tolerance_k=tolerance
+            external,
+            assembly,
+            strategy,
+            tolerance_k=tolerance,
+            nonlinear_solver=nonlinear_solver,
         )
         s = self.config.scenario
         epochs = [f.time_s for f in s.inputs[self.name][1:]]
@@ -245,7 +296,14 @@ class RoutedCoordinator(IntervalCoordinator):
         self.initial_energies = tuple(
             m.model.get_stored_energy(m.state) for m in self.external.members
         )
+        self.initial_observations = {
+            name: storage_observations(member)
+            for name, member in zip(
+                a.stores, self.external.members, strict=True
+            )
+        }
         self.active_set_retries = 0
+        self.assembly.routing_evaluations = 0
 
     def step(self, t, dt):
         if self.pending is not None:
@@ -394,6 +452,19 @@ class RoutedCoordinator(IntervalCoordinator):
         row = dict(
             time_s=t,
             dt_s=dt,
+            ambient_temperature_k=self.assembly.ambient,
+            irradiance_w_per_m2=self.assembly.irradiance,
+            diagnostics=dict(
+                coupling_evaluations=self.evaluations,
+                coupling_iterations=self.iterations,
+                maximum_temperature_residual_k=self.maximum_temperature_residual_k,
+                interface_signed_energy_j=self.interface_signed_j
+                + self.pending[1],
+                interface_absolute_energy_j=self.interface_absolute_j
+                + abs(self.pending[1]),
+                tes_copies=sum(m.copies for m in self.external.members),
+                tes_advances=sum(m.advances for m in self.external.members),
+            ),
             network=asdict(o),
             routing=dict(r),
             routing_state=asdict(route.state),
@@ -401,6 +472,7 @@ class RoutedCoordinator(IntervalCoordinator):
             storages={
                 n: dict(
                     **asdict(stream),
+                    observations=storage_observations(member, candidate=c),
                     upper_header_temperature_k=headers[2 * i],
                     lower_header_temperature_k=headers[2 * i + 1],
                     withdrawal_means_k=list(c.withdrawal_means_k),
@@ -413,11 +485,12 @@ class RoutedCoordinator(IntervalCoordinator):
                     port_energy_j=list(c.exchange.enthalpy_j),
                     loss_energy_j=c.exchange.loss_j,
                 )
-                for i, (n, stream, c) in enumerate(
+                for i, (n, stream, c, member) in enumerate(
                     zip(
                         self.assembly.layout.stores,
                         streams,
                         candidate.members,
+                        self.external.members,
                         strict=True,
                     )
                 )
@@ -563,6 +636,7 @@ class RoutedRuntime:
             maximum_temperature_residual_k=b.maximum_temperature_residual_k,
             evaluations=b.evaluations,
             active_set_retries=b.active_set_retries,
+            routing_evaluations=b.assembly.routing_evaluations,
             boilers={
                 n: asdict(s)
                 for n, s in zip(
@@ -631,6 +705,19 @@ def build_routed_assembly(config, name):
             s.storage_inputs[n],
         )
         water = p.media[p.components[n].medium]
+        if p.components[n].model == "mixed_water_tank":
+            members.append(
+                AnalyticBuffer(
+                    MixedWaterTank(
+                        volume_m3=params["volume_m3"],
+                        ua_w_per_k=params["ua_w_per_k"],
+                        density_kg_per_m3=water.density_kg_per_m3,
+                        specific_heat_j_per_kg_k=water.specific_heat_j_per_kg_k,
+                    ),
+                    state.temperature_k,
+                )
+            )
+            continue
         members.append(
             ExternalTES(
                 Design(
@@ -658,7 +745,11 @@ def build_routed_assembly(config, name):
     assembly = RoutedAssembly(config, name, external)
     group = next(g for g in p.execution_groups if g.members == a.stores)
     coordinator = RoutedCoordinator(
-        external, assembly, group.temperature_tolerance_k or 1e-10
+        external,
+        assembly,
+        group.temperature_tolerance_k or 1e-10,
+        group.nonlinear_solver,
+        group.strategy,
     )
     return AssemblyRuntime(
         RoutedRuntime(config, name, coordinator),

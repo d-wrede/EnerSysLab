@@ -25,9 +25,13 @@ class IntervalCoordinator(Block):
         strategy,
         *,
         tolerance_k=1e-10,
+        nonlinear_solver="hybr",
     ):
-        if strategy not in ("explicit-single", "iterative"):
+        if strategy not in ("explicit-single", "explicit", "iterative"):
             raise ValueError("Unknown coupling strategy")
+        if nonlinear_solver not in ("hybr", "production"):
+            raise ValueError("Unknown interval nonlinear solver")
+        self.nonlinear_solver = nonlinear_solver
         self.tolerance_k = tolerance_k
         super().__init__()
         # Opt into native buffer/step/revert lifecycle.
@@ -84,13 +88,22 @@ class IntervalCoordinator(Block):
             return True, 0.0, None
         observation = self.external.observe()
         initial = np.array(observation)
-        explicit = self.strategy == "explicit-single"
+        if self.nonlinear_solver == "production":
+            # Initialize zero-volume headers without advancing either store.
+            initial = np.asarray(
+                self.assembly(initial, observation).interface_k
+            )
+        explicit = self.strategy in ("explicit-single", "explicit")
 
         def evaluate(guess, advance):
             self.evaluations += 1
             boundary = self.assembly(guess, observation).boundary
             candidate = (
-                self.external.trial(dt, boundary, explicit_single=explicit)
+                self.external.trial(
+                    dt,
+                    boundary,
+                    explicit_single=self.strategy == "explicit-single",
+                )
                 if advance
                 else None
             )
@@ -116,19 +129,91 @@ class IntervalCoordinator(Block):
                 self.external.discard(trial)
                 return residual
 
-            solution = root(
-                residual_only,
-                initial,
-                method="hybr",
-                options={"xtol": 1e-10},
-            )
-            self.iterations += solution.nfev
-            residual, candidate, assembled = evaluate(solution.x, True)
-            if (
-                not np.all(np.isfinite(residual))
-                or max(abs(residual)) > self.tolerance_k
-            ):
-                raise ValueError("Interval interface did not converge")
+            if self.nonlinear_solver == "production":
+                # Same bounded damped Newton method as TwoCircuitStorage.
+                # Keep the converged candidate: no post-solve TES repetition.
+                indices = getattr(
+                    self.assembly,
+                    "unknown_indices",
+                    tuple(range(len(initial))),
+                )
+                full_evaluate = evaluate
+
+                def reduced_evaluate(guess, advance):
+                    full = initial.copy()
+                    full[list(indices)] = guess
+                    residual, trial, evaluation = full_evaluate(full, advance)
+                    return residual[list(indices)], trial, evaluation
+
+                evaluate = reduced_evaluate
+                guess = initial[list(indices)]
+                residual, candidate, assembled = evaluate(guess, not explicit)
+                # A single direct substitution resolves inactive headers and
+                # one-substep upwind outlets without a numerical Jacobian.
+                if np.all(np.isfinite(residual)) and (
+                    np.max(np.abs(residual)) > self.tolerance_k
+                ):
+                    guess = guess + residual
+                    self.external.discard(candidate)
+                    residual, candidate, assembled = evaluate(
+                        guess, not explicit
+                    )
+                for _ in range(40):
+                    self.iterations += 1
+                    error = np.linalg.norm(residual, ord=np.inf)
+                    if np.isfinite(error) and error <= self.tolerance_k:
+                        break
+                    if not np.isfinite(error):
+                        raise ValueError("Interval interface did not converge")
+                    jacobian = np.empty((len(guess), len(guess)))
+                    for i in range(len(guess)):
+                        shifted = guess.copy()
+                        shifted[i] += 1e-4
+                        difference = residual_only(shifted)
+                        jacobian[:, i] = (difference - residual) / 1e-4
+                    try:
+                        correction = np.linalg.solve(jacobian, -residual)
+                    except np.linalg.LinAlgError:
+                        raise ValueError(
+                            "Interval interface did not converge"
+                        ) from None
+                    for damping in (1, 0.5, 0.25, 0.125, 0.0625, 0.03125):
+                        proposed = guess + damping * correction
+                        difference, trial, evaluation = evaluate(
+                            proposed, not explicit
+                        )
+                        if np.linalg.norm(difference, ord=np.inf) < error:
+                            self.external.discard(candidate)
+                            guess, residual = proposed, difference
+                            candidate, assembled = trial, evaluation
+                            break
+                        self.external.discard(trial)
+                    else:
+                        raise ValueError("Interval interface did not converge")
+                else:
+                    raise ValueError("Interval interface did not converge")
+            else:
+                solution = root(
+                    residual_only,
+                    initial,
+                    method="hybr",
+                    options={"xtol": 1e-10},
+                )
+                self.iterations += solution.nfev
+                residual, candidate, assembled = evaluate(solution.x, True)
+                if (
+                    not np.all(np.isfinite(residual))
+                    or max(abs(residual)) > self.tolerance_k
+                ):
+                    raise ValueError("Interval interface did not converge")
+            if explicit and self.nonlinear_solver == "production":
+                residual, candidate, assembled = evaluate(guess, True)
+                if not np.all(np.isfinite(residual)) or (
+                    max(abs(residual)) > self.tolerance_k
+                ):
+                    raise ValueError(
+                        "Explicit interface requires coupled withdrawal means"
+                    )
             if assembled.member_powers_w:
                 members = getattr(candidate, "members", (candidate,))
                 if len(members) != len(

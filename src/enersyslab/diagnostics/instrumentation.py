@@ -171,16 +171,20 @@ def optional_profiler(selection):
     return Profiler()
 
 
-def reproducibility(scenario_path, plant, scenario, mode, initial_state):
+def reproducibility(
+    scenario_path, plant, scenario, mode, initial_state, *, configuration=None
+):
     effective = dict(
         plant=plant.model_dump(by_alias=True), scenario=scenario.model_dump()
     )
-    if scenario.controls:
+    if getattr(scenario, "controls", None):
         from enersyslab.config import Controls, read_yaml
 
         effective["controls"] = Controls.model_validate(
             read_yaml(Path(scenario.controls))
         ).model_dump()
+    if configuration is not None:
+        effective = configuration.model_dump()
     canonical = json.dumps(effective, sort_keys=True, separators=(",", ":"))
     root = Path(__file__).resolve().parents[3]
 
@@ -211,7 +215,21 @@ def reproducibility(scenario_path, plant, scenario, mode, initial_state):
         except importlib.metadata.PackageNotFoundError:
             versions[name] = None
     status = git("status", "--porcelain", "--untracked-files=normal")
-    source_paths = [*scenario._source_files, root / "uv.lock"]
+    source_paths = [*getattr(scenario, "_source_files", []), root / "uv.lock"]
+    if configuration is not None:
+        from enersyslab.modular_config import read_yaml
+
+        raw = read_yaml(scenario_path)
+        source_paths += [scenario_path.resolve()]
+        source_paths += [
+            (scenario_path.parent / raw[field]).resolve()
+            for field in ("plant", "controls")
+        ]
+        if initial_state:
+            restart = Path(initial_state)
+            if restart.is_dir():
+                restart /= "restart_state.yaml"
+            source_paths.append(restart.resolve())
     source_paths += sorted((root / "src/enersyslab").rglob("*.py"))
     source_hashes = {
         str(p): hashlib.sha256(p.read_bytes()).hexdigest()

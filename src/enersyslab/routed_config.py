@@ -1,6 +1,6 @@
 """Validation of the demonstrated independent-store routing assembly."""
 
-from enersyslab.config import GroundParameters
+from enersyslab.config import GroundParameters, TankState
 from enersyslab.modular_config import (
     InitialState,
     RoutedForcing,
@@ -111,12 +111,19 @@ def validate_routed(config, name):
         or len(interval) != 1
         or len(algebraic) != 1
         or interval[0].members != a.stores
-        or interval[0].strategy != "iterative"
+        or interval[0].strategy not in ("iterative", "explicit")
         or algebraic[0].strategy != "root"
         or set(algebraic[0].members) != members - set(a.stores)
     ):
         raise ValueError(
             "Routing requires joint iterative stores and root circuit"
+        )
+    if interval[0].strategy == "explicit" and (
+        interval[0].nonlinear_solver != "production"
+        or p.components[a.buffer].model != "mixed_water_tank"
+    ):
+        raise ValueError(
+            "Explicit routing requires production solver and mixed buffer"
         )
     if not set(a.stores) <= s.storage_inputs.keys():
         raise ValueError(
@@ -137,6 +144,16 @@ def validate_routed(config, name):
             )
     for store in a.stores:
         component = p.components[store]
+        if store == a.buffer and component.model == "mixed_water_tank":
+            boundary = s.storage_inputs[store]
+            if not isinstance(s.initial_state[store], TankState) or (
+                boundary.ambient_temperature_source != "constant"
+                or boundary.far_ground_temperature_k is not None
+            ):
+                raise ValueError(
+                    "Mixed buffer requires scalar state and constant air"
+                )
+            continue
         if component.model != "stratified_water_1d":
             raise ValueError("Routed stores require stratified endpoint ports")
         params, state = component.parameters, s.initial_state[store]

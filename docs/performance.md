@@ -399,3 +399,85 @@ are unrelated to these transfers.
 The follow-up [quick-win and solver-tolerance study](performance_quickwins.md)
 compares the unchanged routing-cost baseline with production optimizations,
 independently tests coupling tolerances and retains all conservation gates.
+
+
+## Modular runtime
+
+The same `simulate --profile` and optional `--profiler pyinstrument` options work
+with modular YAML, including the `simulate-modular` compatibility entry point.
+See the [Solar-70 command sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+Files and nesting semantics remain those documented above. `group.step`,
+`group.routing`, `group.prepare_sample` and `group.install_sample` measure bounded
+execution-group work; shared physical/controller work is not arbitrarily split
+among component IDs. `tes.trial`, `tes.copy_trial_model`,
+`tes.advance_trial_model` and `tes.prepare_commit` identify each storage owner.
+`recording.storage` measures profile observation, and `export.*` measures common
+trace/JSON/manifest writes. Saved solver traces additionally expose cumulative
+outer coupling evaluations/iterations, copy/advance counts and signed/absolute
+interface errors. Native accepted/rejected attempt counts come from PathSim.
+
+Modular total wall time covers construction, simulation and export, excluding
+configuration loading and diagnostics generation. Export phase time subtracts
+the nested simulation once; its child writer scopes remain included. Effective
+configuration, source hashes, dependency versions and Git metadata use the same
+reproducibility helper as production profiling. Ordinary CLI runs disable full
+per-attempt audit fingerprints with or without profiling; direct library builds
+retain them for targeted rejection tests. Fingerprints contain current state and
+at most the last accepted row, so growing history is never recopied per attempt.
+Accepted result recording and compact attempt decisions grow linearly. Disabled
+profiling installs no timers or wrappers and imports no optional profiler.
+
+
+## Independent seasonal full-plant regression windows
+
+`scripts/benchmark_modular_seasons.py` reuses an existing legacy accepted-step
+archive, never executing a year. `prepare` streams water, all soil cells, boiler
+modes and remaining startup times at January 1, April 10, July 1 and October 1.
+These dates use the existing C3d monthly operation and inventory comparison.
+The generated private `windows.json` records source hashes and initialization.
+Each run resets unavailable routing hysteresis identically and zeros energy
+books; it is an independent window, not a continuous stitched physical series.
+The old runtime's benchmark adapter restores boiler states after native reset
+and queries full original providers with the saved source offset. This also
+preserves temperature interpolation across the preceding hour. Prepared solar
+values and their original calendar geometry are never recalculated.
+
+```bash
+uv sync --locked --extra tes-1d --extra profiling
+uv run --locked python scripts/benchmark_modular_seasons.py prepare \
+  --archive /tmp/c3d/legacy-annual --output /tmp/solar70-seasons
+uv run --locked python scripts/benchmark_modular_seasons.py run \
+  --output /tmp/solar70-seasons --season summer --variant E --days 1
+```
+
+A/B select legacy/modular stratified iterative storage; C/D select legacy/modular
+mixed-buffer iterative storage; E selects modular mixed-buffer explicit PTES.
+All use unchanged physical/control parameters and maximum communication step
+75 s. A mixed buffer starts with the same volume-weighted inventory, rather than
+an arbitrary uniform temperature. Use `--days 7` for each of the four independent
+weeks, after a one-day winter/summer matrix. No energies are annualized. After the runs, use `summarize --output
+/tmp/solar70-seasons` with the same script to aggregate actual window totals and
+compare energy, boiler starts and temperature trajectories; comparisons flag
+whether physical models are equal.
+`--temperature-tolerance-k` probes a modular acceptance tolerance without relaxing
+physical energy gates. There is deliberately no full-year duration option.
+
+Run variants serially in fresh processes on an otherwise idle machine. Repeat
+plain runs separately from `--profile`: the latter uses existing nested exclusive
+wall-clock scopes for PathSim, TES copies/advances/preparation, routing, solar
+operating points, network return closure, cascade, recording and export. Parent
+exclusive scopes retain outer-solver/validation overhead and Python dispatch;
+they are not fabricated pure component costs. No timing threshold belongs in
+pytest. Measurements, common native CSV exports and modular YAML entry points
+are written below `--output`; private inputs and benchmark results are not
+committed. Accepted intervals, residual work, TES versus analytic advances,
+substeps, active-set recoveries, energy totals, boiler counters, layer endpoints
+and all existing physical balance gates accompany timings. The modular generated
+`scenario.yaml` can also be executed with `enersyslab simulate`.
+
+For a before/after comparison, retain a source snapshot and invoke the same
+script with `PYTHONPATH=/path/to/baseline/src` and `--modular-scenario` pointing to
+that baseline's unchanged YAML. Keep the same `windows.json` and dependency lock.
+Compare equal physics (A/B, C/D, D/E) separately from the mixed-versus-stratified
+modeling choice. Portable CSVs preserve native interval means and actual times;
+compare temperature trajectories on a common time grid if PathSim rejects trials.

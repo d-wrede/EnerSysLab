@@ -18,6 +18,7 @@ from enersyslab.config import (
     Positive,
     StratifiedInputs,
     StratifiedState,
+    TankState,
     VersionedContract,
     Water,
     _normalize_quantities,
@@ -104,9 +105,12 @@ class Layout(Contract):
 class Group(Contract):
     id: Identifier
     kind: Literal["algebraic", "interval"]
-    strategy: Literal["root", "iterative", "explicit-single", "analytic"]
+    strategy: Literal[
+        "root", "iterative", "explicit-single", "explicit", "analytic"
+    ]
     members: list[Identifier] = Field(min_length=1)
     temperature_tolerance_k: Positive | None = None
+    nonlinear_solver: Literal["hybr", "production"] = "hybr"
 
 
 class Plant(ComponentPlant):
@@ -627,7 +631,7 @@ class PlantControls(VersionedContract):
 class PlantScenario(VersionedContract):
     duration_s: Positive
     max_dt_s: Positive
-    initial_state: dict[Identifier, InitialState | SupplyInitial]
+    initial_state: dict[Identifier, InitialState | SupplyInitial | TankState]
     storage_inputs: dict[Identifier, StratifiedInputs] = Field(
         default_factory=dict
     )
@@ -734,6 +738,8 @@ class ModularConfiguration(Contract):
             )
         # Supply groups deliberately have no TES temperature tolerance.
         for group in plant["execution_groups"]:
+            if group.pop("nonlinear_solver", "hybr") != "hybr":
+                raise ValueError("Analytic supply has no nonlinear solver")
             if group.get("temperature_tolerance_k") is not None:
                 raise ValueError(
                     "Analytic supply has no temperature tolerance"
@@ -794,7 +800,7 @@ class ModularConfiguration(Contract):
         return self
 
 
-def load_modular(path):
+def _load_modular(path):
     """Resolve plant/control paths relative to the YAML entry point."""
     path = Path(path).resolve()
     raw = read_yaml(path)
@@ -835,3 +841,42 @@ def load_modular(path):
         ),
         scenario=entry.scenario,
     )
+
+
+def load_modular(path, *, initial_state_from=None, duration_s=None):
+    """Load and revalidate physical restart and short-run overrides."""
+    from enersyslab.config import RestartState
+
+    config = _load_modular(path)
+    data = config.model_dump()
+    if initial_state_from is not None:
+        restart = Path(initial_state_from)
+        if restart.is_dir():
+            restart /= "restart_state.yaml"
+        saved = RestartState.model_validate(read_yaml(restart))
+        for name, state in saved.initial_state.items():
+            component = config.plant.components.get(name)
+            if component is None or component.kind != "thermal_storage":
+                raise ValueError(f"Restart state: unknown storage {name!r}")
+            if name not in config.scenario.initial_state:
+                raise ValueError(f"Restart state: unowned storage {name!r}")
+            # RestartState has already normalized each payload to SI.
+            state_type = (
+                TankState
+                if component.model == "mixed_water_tank"
+                else InitialState
+            )
+            data["scenario"]["initial_state"][name] = state_type(
+                **state
+            ).model_dump()
+    if duration_s is not None:
+        if duration_s > config.scenario.duration_s:
+            raise ValueError(
+                "Duration override must not exceed configured duration"
+            )
+        data["scenario"]["duration_s"] = duration_s
+        inputs = data["scenario"]["inputs"]
+        schedules = inputs.values() if isinstance(inputs, dict) else [inputs]
+        for schedule in schedules:
+            schedule[:] = [f for f in schedule if f["time_s"] < duration_s]
+    return type(config).model_validate(data)

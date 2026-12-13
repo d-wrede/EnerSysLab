@@ -1,12 +1,13 @@
 """Joint external execution group with a prepare-before-install barrier.
 
-Only the audited ExternalTES adapter is supported. Single-threaded PathSim
+The audited TES and analytic-buffer adapters are supported. PathSim
 acceptance is atomic with respect to validation failures; process crashes and
 concurrent access are outside the contract.
 """
 
 from dataclasses import dataclass
 
+from enersyslab.analytic_buffer import AnalyticBuffer
 from enersyslab.experiments.external_interval import ExternalTES
 from enersyslab.experiments.interval_contract import Exchange, GroupBoundary
 
@@ -56,9 +57,12 @@ class IntervalGroup:
         if (
             not self.members
             or len({id(m) for m in self.members}) != len(self.members)
-            or any(type(m) is not ExternalTES for m in self.members)
+            or any(
+                type(m) not in (ExternalTES, AnalyticBuffer)
+                for m in self.members
+            )
         ):
-            raise ValueError("Distinct audited ExternalTES members required")
+            raise ValueError("Distinct audited storage adapters required")
 
     @property
     def energy_j(self):

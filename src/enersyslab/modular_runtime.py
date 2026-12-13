@@ -551,6 +551,16 @@ def build_solar_assembly(configuration):
         def reset(self):
             super().reset()
             self.energies = np.zeros(len(assembly.claim_ids))
+            from enersyslab.modular_results import storage_observations
+
+            self.observations = [
+                {
+                    name: storage_observations(member)
+                    for name, member in zip(
+                        p.layout.stores, members, strict=True
+                    )
+                }
+            ]
 
         def prepare_sample(self, t, dt):
             powers = None
@@ -564,12 +574,25 @@ def build_solar_assembly(configuration):
             energies = self.energies
             if powers is not None:
                 energies = energies + dt * np.asarray(powers)
-            return ready, energies
+            observations = None
+            if self.pending is not None:
+                from enersyslab.modular_results import storage_observations
+
+                candidates = getattr(candidate, "members", (candidate,))
+                observations = {
+                    name: storage_observations(member, candidate=c)
+                    for name, member, c in zip(
+                        p.layout.stores, members, candidates, strict=True
+                    )
+                }
+            return ready, energies, observations
 
         def install_sample(self, ready):
-            physical, energies = ready
+            physical, energies, observations = ready
             super().install_sample(physical)
             self.energies = energies
+            if observations is not None:
+                self.observations.append(observations)
 
     strategy = next(
         g.strategy for g in p.execution_groups if g.kind == "interval"
@@ -582,6 +605,7 @@ def build_solar_assembly(configuration):
         assembly,
         strategy,
         tolerance_k=interval_group.temperature_tolerance_k or 1e-10,
+        nonlinear_solver=interval_group.nonlinear_solver,
     )
     scope = AcceptedScope()
     blocks = [coordinator, scope, control]
@@ -767,4 +791,7 @@ class Runtime:
         (path / "modular_result.json").write_text(
             json.dumps(convert_document(portable), indent=2) + "\n"
         )
+        from enersyslab.modular_results import export_reference
+
+        export_reference(self, result, path)
         return result

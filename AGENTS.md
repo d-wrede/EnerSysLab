@@ -78,6 +78,10 @@ to those contracts.
   `uv run --locked enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml`.
   Once the simulation runtime is implemented, also verify changes to simulation
   behavior by running the relevant example through its YAML entry point.
+- After substantial runtime or architecture changes, run a short end-to-end
+  benchmark of the complete reference plant. Reuse the independent seasonal
+  windows in `scripts/benchmark_modular_seasons.py`; keep long benchmarks out
+  of the mandatory unit-test run.
 - Use small synthetic fixtures for tests and public examples. Keep private site
   measurements and unreviewed third-party data out of the public repository.
 

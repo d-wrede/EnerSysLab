@@ -109,10 +109,14 @@ assembly, not a topology compiler. The component roles are `solar_collector`,
 and `load`. Each role resolves a component from the same existing registry.
 The declared charge/discharge loops represent the established ideal exchanger
 and bypass assembly. Validation requires all fourteen directed connections,
-a common medium, coincident storage endpoint elevations, one owner per component,
+a common medium, coincident TES endpoint elevations, one owner per component,
 complete controller/state ownership, one root circuit group and one joint
-iterative storage group. Arbitrary internal storage ports and alternate routed
-layouts require a separately demonstrated capability.
+interval storage group. Its `iterative` reference supports both stratified and
+analytic mixed buffers; guarded `explicit` external PTES coupling requires the
+mixed buffer and `nonlinear_solver: production`. Arbitrary internal TES ports
+and alternate layouts require a separately demonstrated capability. The mixed
+buffer uses the existing held-power ideal exchangers, not net water transport;
+see the [storage simplification contract](architecture.md#routed-storage-simplification-and-bounded-numerical-work-c3f).
 
 The assembly's controls retain the existing `config.Controls` document, including
 its routing settings, collector control and pellet cascade. Scenario `inputs`
@@ -137,8 +141,10 @@ Far-ground temperature and initial soil are never reset from air.
 
 `routed_assembly` contributes one `IntervalCoordinator` subclass through the same
 `AssemblyRuntime` and `plant_simulation` builder. Four header temperatures close
-one joint residual with the existing SciPy root calculation, `IntervalGroup`,
-`ExternalTES`, `RoutingSupervisor` and `IndependentStorageAssembly`. The routing
+the stratified joint residual; with an analytic mixed buffer only PTES headers
+are unknowns in the production solver. The bounded production Newton recipe or
+existing SciPy `hybr` calculation composes `IntervalGroup`, `ExternalTES`,
+`RoutingSupervisor` and `IndependentStorageAssembly`. The routing
 supervisor receives charge-return/discharge-header guesses and separate committed
 receiving-layer temperatures. Its common-field allocation, inverse solar point,
 buffer inventory limits, serial network preheat and actual startup-limited
@@ -147,7 +153,7 @@ available only on a failed interface convergence after attempted PTES charging;
 model and energy failures remain errors. No generic solver, new dispatch policy,
 extra scheduler or external LTE estimate is introduced.
 
-Every store receives independent gross `StorageStreams`. Existing
+Gross `StorageStreams` describe each circuit. For TES-1D, existing
 `ThermalJunction` functions mix their external upper/lower headers. Only the net
 flow crosses the two physical TES ports; TES-1D therefore does not mix the same
 opposing gross streams a second time. Header mixing uses the private candidate's
@@ -177,5 +183,26 @@ final soil profiles and independent water/soil books. Summary balances also
 compare gross circuit totals with physical net port totals and boiler useful heat
 with independently accumulated network pellet heat. Signed and cumulative
 absolute interface errors remain separate. Existing legacy display-unit exports
-are unchanged; full Plotly/replay/restart/profiling compatibility of the common
-archive is a C3e task. No parallel reporting format is added.
+are unchanged. The common saved-run adaptation now supplies the established CSV,
+manifest, balance, calendar, replay and restart contracts, using the existing
+writers and reducers. The SI modular archive remains available beside these
+portable presentation files; `read_result_json` recognizes its explicit SI tag.
+Full water and soil observations are prepared with accepted rows, without
+reconstructing missing historical profiles. Unknown initial interval quantities
+remain missing; actual initial states and cumulative books are recorded at zero.
+
+Regular CLI commands detect the YAML family; explicit modular commands retain
+compatibility. Short duration overrides filter only future forcing events and
+revalidate the complete configuration. Physical restart validates complete
+per-owner water/soil profiles through the existing unit mechanism. It starts a
+new scenario and new books, not a numerical continuation. Source offsets govern
+weather/sun/calendar display and calendar aggregation, while CSV times retain
+scenario-relative seconds. Replay roles are saved explicitly; the existing fixed
+renderer accepts one routed assembly, not arbitrary graph layouts.
+
+Opt-in profiling reuses `Timings`, `SolverStatistics`, reproducibility metadata,
+the existing diagnostics files and optional Pyinstrument. Execution-group scopes
+report shared routing/controller work honestly; TES copy/advance scopes identify
+individual owners. Recording and export are timed separately. CLI runs skip full
+rollback fingerprints; direct library audits remain available and fingerprint
+only current state and the last row, not growing historical row lists.

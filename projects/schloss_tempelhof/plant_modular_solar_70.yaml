@@ -217,6 +217,7 @@ execution_groups:
 - id: stores
   kind: interval
   strategy: iterative
+  nonlinear_solver: production
   members:
   - ptes
   - buffer

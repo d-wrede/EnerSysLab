@@ -164,8 +164,7 @@ class ExternalTES:
         if pickle.dumps(self.model.config) != self._configuration:
             raise ValueError("Unsupported mutated external configuration")
         # One deepcopy preserves aliases within, but none across, candidates.
-        model, state = copy.deepcopy((self.model, self.state))
-        self.copies += 1
+        model, state = self.copy_trial_model()
         net, inlet = (
             boundary.net_mass_flow_kg_per_s,
             boundary.inlet_temperature_k,
@@ -198,7 +197,8 @@ class ExternalTES:
             raise ValueError(
                 "Explicit coupling requires a verified single step"
             )
-        result = model.step(
+        result = self.advance_trial_model(
+            model,
             state,
             dt,
             StorageInputs(
@@ -211,7 +211,6 @@ class ExternalTES:
                 - 273.15,
             ),
         )
-        self.advances += 1
         self.internal_substeps += substeps
         upper, lower = self.observe()
         mass = (dt * net, -dt * net)
@@ -243,6 +242,18 @@ class ExternalTES:
             boundary,
             dt,
         )
+
+    def copy_trial_model(self):
+        """Private copy boundary exposed to optional existing profiling."""
+        copied = copy.deepcopy((self.model, self.state))
+        self.copies += 1
+        return copied
+
+    def advance_trial_model(self, model, state, dt, inputs):
+        """External advance boundary, preserving the existing model call."""
+        result = model.step(state, dt, inputs)
+        self.advances += 1
+        return result
 
     def _validate_ground(self, model, state, total_loss):
         """Use the existing ground ledger independently of water energy."""

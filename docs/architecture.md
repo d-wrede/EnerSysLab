@@ -2013,8 +2013,9 @@ initial states. There is no additional scheduler, external LTE estimator or
 retrospective energy correction. Existing energy and temperature tolerances remain.
 
 Coupling strategy remains explicit and group-wide. `iterative` permits external
-explicit substeps or implicit water integration; transient ground uses explicit
-TES integration and iterative communication coupling only. `explicit-single`
+explicit substeps or implicit water integration; in this C3a layout transient ground uses explicit
+TES integration and iterative communication coupling only. The routed C3f
+layout below separately supports guarded explicit external coupling. `explicit-single`
 requires explicit integration, no transient ground, and exactly one actual
 internal substep for every member on every attempt. It retains immediate header
 mixing and checks actual withdrawal means after advancement. Large layer volume
@@ -2214,6 +2215,103 @@ installation. PathSim continues to own events, time and rejection. There is no
 new simulation engine, physical model, sequential charging strategy or automatic
 solver choice. The existing common result archive records accepted intervals,
 SI channel semantics, source provenance and component/interface/system balances.
-Full presentation/restart compatibility and broader seasonal validation remain
-separate follow-up work. See the [extended shared interface contract](modular_plant_interfaces.md#integrated-routed-assembly) and the [runnable Solar-70
+Presentation/restart compatibility is implemented below; broader seasonal
+validation remains separate follow-up work. See the [extended shared interface contract](modular_plant_interfaces.md#integrated-routed-assembly) and the [runnable Solar-70
 entries](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+
+
+### Modular tooling and saved-run compatibility
+
+Regular CLI validation and simulation select production or modular loading from
+YAML, retaining the explicit modular commands. Duration and physical-state
+overrides are revalidated before graph construction. Plant/control/design values,
+physical equations, routing policy and numerical tolerances remain unchanged.
+The effective normalized modular snapshot remains independently revalidatable.
+
+`modular_results` adapts accepted runtime observations to the existing result
+writers, channel metadata, calendar reducer and fixed replay roles. It adds no
+reporting engine or physical solve. Both Plotly and Matplotlib consume the same
+SI saved-run reader and curve preparation, including the existing point budgets.
+Native accepted times and dt are unchanged. Water/ground profiles and inventories
+are sampled from the actual candidate in prepare and appended only in install;
+failed trials append nothing. Header temperatures and mass-weighted withdrawals
+are interval means, distinct from endpoint temperatures. Initial unknown interval
+observations remain missing. Report integrals use accepted interval claims and
+actual dt; no endpoint-power integration or retrospective balance correction is
+introduced. Calendar totals include source offsets and combined PTES/buffer
+inventory, with boiler fuel/loss/start counters and routing splits. Monthly start
+counts use endpoint events rather than interpolation into fractional starts.
+
+Physical restart reuses the existing schema 0.2 temperature YAML for complete
+per-storage water/soil profiles. Restart replaces initial conditions and resets
+time, controller/boiler state and energy books; it does not restore a PathSim
+checkpoint, solver caches or an old forcing position. Programmatic rejection
+audits remain available. CLI runs retain native attempt decisions but skip full
+per-attempt fingerprints, and fingerprints inspect only current state and the
+last accepted row, never complete historical row lists. Optional existing timing
+scopes aggregate TES, execution-group, solver, recording and export costs without
+installing instrumentation on ordinary runs. See the [usage sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points)
+and [shared interface details](modular_plant_interfaces.md).
+
+
+### Routed storage simplification and bounded numerical work (C3f)
+
+The routed interval group accepts `nonlinear_solver: production` or `hybr`
+(default for existing YAML). Solar-70 selects `production` without changing
+physical parameters. This reuses the established bounded damped Newton recipe:
+40 convergence checks, 1e-4 K finite differences and six damping factors from
+1 down to 1/32. A stationary header initialization and one direct substitution
+precede a Jacobian when necessary. Every candidate is tested immediately against
+`temperature_tolerance_k` (Solar-70 remains 1e-10 K); a converged candidate is
+retained without another TES advance. `hybr` retains SciPy's 1e-10 relative
+iterate tolerance and separate residual acceptance test. Neither setting replaces
+independent port, circuit, member, water, soil, fuel or station balance gates.
+
+Routing depends on header guesses and held committed observations, not the
+candidate withdrawal argument. One-entry reuse within an attempt avoids repeated
+supervisor, solar and boiler calculations at the same headers. The key includes
+the blocked charge branch and is cleared by `hold`; no candidate/control state
+survives a rejected attempt through this cache. Work counters include failed
+attempts and active-set recovery; physical states and energy books remain
+transactional. Histories grow linearly and are not copied inside residuals.
+
+A routed `buffer` may select the existing `mixed_water_tank` registry model with
+`volume_m3`, `ua_w_per_k` and scalar `temperature_deg_c`. The alternative remains
+`stratified_water_1d` with its existing port geometry and profile. Both use the
+same water properties, volume, total UA and controls. For model comparisons,
+initialize the mixed temperature from the stratified volume-weighted inventory.
+The mixed model has no layer conduction or stratification. As in the legacy
+runtime, it receives held ideal-exchanger powers and uses
+`MixedWaterTank.constant_power_temperature`; it is not a one-cell TES-1D model.
+Its charge/discharge thermal exchanges carry zero mass. Recorded gross circuit
+flows describe the ideal exchangers, while the adapter net water flow is zero.
+Its two exchange energies represent positive charge and negative discharge heat,
+not the absolute cp*T enthalpies at TES-1D upper/lower water ports. Scalar endpoint
+observation, analytic loss integration and independent inventory closure are
+preserved in the common result/restart tools. The adapter owns no clock or solver.
+
+Only PTES header unknowns enter the production residual with a mixed buffer;
+its accepted uniform temperature is held for routing, and its simple analytic
+candidate is prepared with PTES, ground, boilers and supervisor state by the
+existing plant acceptance barrier. `hybr` remains available for comparison with
+the same physics and strict balance gates.
+
+For this mixed-buffer routed layout, `strategy: explicit` with
+`nonlinear_solver: production` closes only the instantaneous zero-volume header
+mixing against accepted water observations, then advances PTES once for the
+interval. TES-1D still chooses its internal water substeps and integrates its
+transient soil. The old `explicit-single` guard is deliberately unchanged:
+its original no-soil rule belongs to that historical fixture's capability audit,
+not a physical prohibition on explicit external soil coupling.
+
+The new explicit strategy checks actual TES withdrawal means and port energies
+after advancement. It retains all existing strict conservation gates and records
+signed and cumulative absolute interface errors; no approximate energy budget or
+retrospective energy correction is introduced. One explicit upwind TES step uses
+start-of-step withdrawal temperatures even though endpoint water/soil evolve;
+this makes the external strategy conservative for the tested Solar-70 windows.
+Multiple internal steps are not suppressed, but changed withdrawal means that
+fail closure stop the run with an explicit diagnostic. Use `iterative` in such
+cases; there is no silent fallback or general multi-step eligibility claim.
+PathSim remains the sole time, event, rejection and acceptance owner. Neither
+strategy estimates communication-step temporal error.

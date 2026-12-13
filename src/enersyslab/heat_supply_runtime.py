@@ -331,6 +331,9 @@ class SupplyRuntime:
         (path / "modular_result.json").write_text(
             json.dumps(portable, indent=2) + "\n"
         )
+        from enersyslab.modular_results import export_reference
+
+        export_reference(self, result, path)
         return result
 
 
