@@ -1608,3 +1608,34 @@ The existing directed pair registry, production YAML schemas and Tempelhof
 routing remain unchanged. The proposed port/YAML extension, analytical example,
 equivalence conditions, tolerances and adapter recommendations are documented in
 [thermal junctions](thermal_junctions.md).
+
+### Isolated reusable solar operation prototype
+
+`solar_operating_point` provides a receiver-independent experimental domain API:
+`CollectorModel.evaluate` computes physical heat at prescribed flow;
+`NativeCollector` wraps the existing analytical collector with a copied immutable
+parameter mapping; `SolarCircuit.solve(OperatingInputs, SolverOptions)` composes
+that model with optional existing `ThermalPipe` instances. Results distinguish
+collector heat, delivered heat, signed pipe losses and curtailed potential.
+All domain values use SI; configuration validation and unit conversion remain
+at the existing boundaries. No new registry, port abstraction or production
+YAML schema is introduced.
+
+`LocalSolarController.decide` receives external delivery requirements, flow
+limits and permission plus explicit immutable `ControllerState`; it returns a
+candidate `SolarDecision`. Repeated calls do not advance state. The integrating
+runtime owns atomic acceptance/discard with physical state, reset and event
+scheduling. Receiver identities, priorities, capacities and branch allocation
+belong to a supervisor/assembly; return mixing belongs to `ThermalJunction`.
+Instantaneous observations and interval-mean coupling returns are distinct
+caller-selected inputs; neither is inferred from a temperature value alone.
+
+The implementation has analytical lossless native flow inversions and a bounded
+sample/peak/Brent search with SciPy bisection and checked-sample fallback.
+Physical admission is independent of root convergence. Search scope is reported
+explicitly: finite sampling is not a guarantee of exhaustive feasible-interval
+detection for arbitrary discontinuous or narrow branches. Production routing,
+TES coupling and conservation gates remain unchanged. Proposed registration,
+YAML representation and thin future PathSim integration are documented with
+the validated limits in the
+[solar operating-point investigation](solar_operating_point_investigation.md).
