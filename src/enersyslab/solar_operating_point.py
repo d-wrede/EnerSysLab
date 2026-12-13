@@ -124,6 +124,7 @@ class NumericalDiagnostics:
     temperature_residual_k: float | None
     feasible_regions: int
     search_scope: str
+    scalar_residual_evaluations: int = 0
 
 
 @dataclass(frozen=True)

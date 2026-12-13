@@ -1695,3 +1695,21 @@ The [German investigation](execution_groups_investigation.md) records measured
 speedups, remaining copy/root costs, temporal errors, production-Newton
 comparisons and actual PathSim rejections. Production runtime, schemas and
 standard numerical settings remain unchanged.
+
+### D2 reusable solar model and sampled-control intermediate state
+
+The isolated D2 modules retain production routing and default configuration.
+`solar_control` supplies immutable instantaneous observations and pure sampled
+candidate transitions, independent of physical fidelity and PathSim.
+`dynamic_solar` supplies inventory-conserving lumped collector and pipe models;
+`solar_search` adds certified native target-feasibility paths with the existing
+checked general fallback. `NumericalDiagnostics.scalar_residual_evaluations`
+has a backward-compatible zero default and distinguishes target-expression work
+from physical collector evaluations.
+
+`experiments.solar_comparison` builds A–D on the C1 native acceptance lifecycle;
+PathSim owns sampled events, numerical integration and recording. Its separate
+validated example YAML does not extend production configuration. The physical,
+control, rollback and energy contracts, coefficient compatibility and remaining
+model limitations are documented in [D2 interfaces](dynamic_solar_interfaces.md).
+The reduced investigation is in the [German D2 report](dynamic_solar_control_investigation.md).
