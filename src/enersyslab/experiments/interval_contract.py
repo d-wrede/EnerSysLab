@@ -18,10 +18,16 @@ class NumericalCapabilities:
 
 @dataclass(frozen=True)
 class HeldBoundary:
-    """Positive net flow enters upper connection, negative enters lower."""
+    """Positive net flow enters upper connection, negative enters lower.
+
+    Ambient air is sampled at the committed interval start and held for the
+    entire attempt, including all coupling evaluations and TES substeps.
+    None retains the adapter's constant design boundary. Far soil is separate.
+    """
 
     net_mass_flow_kg_per_s: float
     inlet_temperature_k: float
+    ambient_temperature_k: float | None = None
 
     def __post_init__(self):
         if not np.isfinite(self.net_mass_flow_kg_per_s) or (
@@ -29,6 +35,11 @@ class HeldBoundary:
             or self.inlet_temperature_k <= 0
         ):
             raise ValueError("Invalid held SI boundary")
+        if self.ambient_temperature_k is not None and (
+            not np.isfinite(self.ambient_temperature_k)
+            or self.ambient_temperature_k <= 0
+        ):
+            raise ValueError("Invalid held ambient temperature")
 
 
 @dataclass(frozen=True)
@@ -37,6 +48,11 @@ class GroupBoundary:
 
     members: tuple[HeldBoundary, ...]
 
+    def __post_init__(self):
+        object.__setattr__(self, "members", tuple(self.members))
+        if not self.members:
+            raise ValueError("A group boundary requires members")
+
     @property
     def net_mass_flow_kg_per_s(self):
         return tuple(b.net_mass_flow_kg_per_s for b in self.members)
@@ -44,6 +60,10 @@ class GroupBoundary:
     @property
     def inlet_temperature_k(self):
         return tuple(b.inlet_temperature_k for b in self.members)
+
+    @property
+    def ambient_temperature_k(self):
+        return tuple(b.ambient_temperature_k for b in self.members)
 
 
 @dataclass(frozen=True)
