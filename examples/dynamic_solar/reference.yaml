@@ -1,0 +1,23 @@
+# Isolated D2 schema; not the production system-builder schema.
+version: 1
+plant:
+  area_m2: 100.0
+  eta_0: 0.8
+  a1_w_per_m2_k: 3.0
+  a2_w_per_m2_k2: 0.01
+  collector_capacity_j_per_m2_k: 8000.0
+  pipe_length_m: 20.0
+  pipe_linear_loss_w_per_m_k: 0.3
+  pipe_inner_diameter_m: 0.04
+  pipe_cells: 3
+controls:
+  strategy: feedforward_pi
+  minimum_flow_kg_per_s: 0.01
+  maximum_flow_kg_per_s: 2.0
+  target_reserve_k: 5.0
+scenario:
+  duration_s: 21600.0
+  initial_temperature_deg_c: 40.0
+  sample_period_s: 75.0
+  max_dt_s: 75.0
+  relative_tolerance: 1.0e-7
