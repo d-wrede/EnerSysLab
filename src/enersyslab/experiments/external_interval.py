@@ -37,6 +37,11 @@ class Design:
     cp_j_per_kg_k: float = 4180.0
     solver: str = "explicit"
     initial_temperatures_k: tuple[float, ...] | None = None
+    parameters: dict | None = None
+    ambient_temperature_k: float = 293.15
+    ground_temperature_k: float | None = None
+    ground_temperatures_k: tuple[tuple[float, ...], ...] | None = None
+    far_ground_temperature_k: float | None = None
 
 
 @dataclass
@@ -68,8 +73,9 @@ class ExternalTES:
     """PathSim-independent model wrapper; full copies isolate mutable caches.
 
     Immutable design is separate from committed model/numerical state. The
-    fixture's construction fixes point diffusors, upwind, constant properties,
-    no headspace/exchanger, and zero ambient loss. Unknown pins fail closed.
+    construction fixes point diffusors, upwind and constant water properties.
+    Geometry and losses reuse the production adapter's construction. The old
+    lossless fixture remains the default. Unknown pins fail closed.
     """
 
     def __init__(self, design=Design()):
@@ -85,25 +91,44 @@ class ExternalTES:
 
     def reset(self):
         d = self.design
-        self.model = ThermalStorage1D(
-            StorageConfig(
-                volume=d.volume_m3,
-                height=d.height_m,
-                n_nodes=d.layers,
-                rho=d.density_kg_per_m3,
-                cp=d.cp_j_per_kg_k,
+        if d.parameters is not None:
+            from types import SimpleNamespace
+
+            from enersyslab.adapters.tes_factory import create_storage
+
+            self.model, self.state, _ = create_storage(
+                d.parameters,
+                SimpleNamespace(
+                    density_kg_per_m3=d.density_kg_per_m3,
+                    specific_heat_j_per_kg_k=d.cp_j_per_kg_k,
+                ),
+                d.initial_temperatures_k,
+                d.ambient_temperature_k,
+                ground_temperature=d.ground_temperature_k,
+                ground_temperatures=d.ground_temperatures_k,
+                far_ground_temperature=d.far_ground_temperature_k,
                 solver=d.solver,
-                advection_scheme="upwind",
-                lambda_fluid=0.6,
-                lambda_eff_factor=1.0,
-                loss_model=ConstantAmbientLoss(0, 20),
             )
-        )
-        self.state = self.model.initialize(
-            np.linspace(60, 30, d.layers)
-            if d.initial_temperatures_k is None
-            else np.asarray(d.initial_temperatures_k) - 273.15
-        )
+        else:
+            self.model = ThermalStorage1D(
+                StorageConfig(
+                    volume=d.volume_m3,
+                    height=d.height_m,
+                    n_nodes=d.layers,
+                    rho=d.density_kg_per_m3,
+                    cp=d.cp_j_per_kg_k,
+                    solver=d.solver,
+                    advection_scheme="upwind",
+                    lambda_fluid=0.6,
+                    lambda_eff_factor=1.0,
+                    loss_model=ConstantAmbientLoss(0, 20),
+                )
+            )
+            self.state = self.model.initialize(
+                np.linspace(60, 30, d.layers)
+                if d.initial_temperatures_k is None
+                else np.asarray(d.initial_temperatures_k) - 273.15
+            )
         self.owner = object()
         self.generation = 0
         self.copies = self.advances = self.internal_substeps = 0
@@ -159,12 +184,22 @@ class ExternalTES:
             else 1
         )
         if explicit_single and (
-            self.design.solver != "explicit" or substeps != 1
+            (self.design.parameters or {}).get("loss_model")
+            == "transient_ground"
+            or self.design.solver != "explicit"
+            or substeps != 1
         ):
             raise ValueError(
                 "Explicit coupling requires a verified single step"
             )
-        result = model.step(state, dt, StorageInputs(ports=ports))
+        result = model.step(
+            state,
+            dt,
+            StorageInputs(
+                ports=ports,
+                T_ambient=self.design.ambient_temperature_k - 273.15,
+            ),
+        )
         self.advances += 1
         self.internal_substeps += substeps
         upper, lower = self.observe()
@@ -197,6 +232,23 @@ class ExternalTES:
             boundary,
             dt,
         )
+
+    def _validate_ground(self, model, state, total_loss):
+        """Use the existing ground ledger independently of water energy."""
+        if (self.design.parameters or {}).get(
+            "loss_model"
+        ) != "transient_ground":
+            return
+        if not np.all(np.isfinite(state.loss_state)):
+            raise ValueError("Nonfinite candidate ground state")
+        air, _, stored, far, *_ = model.config.loss_model.observations(
+            state.loss_state, total_loss
+        )
+        residual = total_loss - air - stored - far
+        if not np.isfinite(residual) or abs(residual) > (
+            1e-3 + 1e-8 * max(abs(total_loss), abs(air), abs(stored), abs(far))
+        ):
+            raise ValueError("Candidate ground conservation gate failed")
 
     def prepare_commit(self, candidate):
         """Validate all fallible work before a group transfers any state.
@@ -266,6 +318,11 @@ class ExternalTES:
             1e-3 + 1e-8 * max(abs(delta), abs(energy))
         ):
             raise ValueError("Candidate energy conservation gate failed")
+        self._validate_ground(
+            candidate.model,
+            candidate.result.state,
+            self.loss_j + exchange.loss_j,
+        )
         return (
             candidate.model,
             candidate.result.state,

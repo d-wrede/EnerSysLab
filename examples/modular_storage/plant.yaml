@@ -1,0 +1,156 @@
+schema_version: '0.2'
+media:
+  water:
+    density_kg_per_m3: 1000.0
+    specific_heat_j_per_kg_k: 4180.0
+components:
+  pump:
+    kind: pump
+    model: prescribed_mass_flow
+    medium: water
+    parameters:
+      mass_flow_kg_per_s: 2.0
+      minimum_mass_flow_kg_per_s: 0.01
+      maximum_mass_flow_kg_per_s: 2.0
+  return_pipe:
+    kind: thermal_pipe
+    model: stationary_thermal_pipe
+    medium: water
+    parameters:
+      length_m: 5.0
+      linear_loss_w_per_m_k: 0.2
+      ambient_temperature_deg_c: 20.0
+  collector:
+    kind: solar_thermal
+    model: quadratic_collector
+    medium: water
+    parameters:
+      reference_area_m2: 100
+      reference_area_basis: aperture
+      eta_0: 0.8
+      a1_w_per_m2_k: 3.0
+      a2_w_per_m2_k2: 0.01
+  supply_pipe:
+    kind: thermal_pipe
+    model: stationary_thermal_pipe
+    medium: water
+    parameters:
+      length_m: 5.0
+      linear_loss_w_per_m_k: 0.2
+      ambient_temperature_deg_c: 20.0
+  hot:
+    kind: junction
+    model: thermal_junction
+    medium: water
+  cold:
+    kind: junction
+    model: thermal_junction
+    medium: water
+  tes:
+    kind: thermal_storage
+    model: tes_1d_storage
+    medium: water
+    parameters:
+      geometry: truncated_pyramid
+      volume_m3: 10.0
+      height_m: 2.3076923076923075
+      layers: 6
+      charge_in_height_m: 2.3076923076923075
+      charge_out_height_m: 0.0
+      discharge_in_height_m: 0.0
+      discharge_out_height_m: 2.3076923076923075
+      loss_model: transient_ground
+      effective_conductivity_w_per_m_k: 0.6
+      advection_scheme: upwind
+      solver: explicit
+      top_side_length_m: 3.0
+      bottom_side_length_m: 1.0
+      u_lid_w_per_m2_k: 0.15
+      ground:
+        conductivity_w_per_m_k: 2.0
+        density_kg_per_m3: 2000.0
+        specific_heat_j_per_kg_k: 800.0
+        thickness_m: 0.6
+        layers: 3
+  load:
+    kind: thermal_load
+    model: bounded_heat_demand
+    medium: water
+  buffer:
+    kind: thermal_storage
+    model: tes_1d_storage
+    medium: water
+    parameters:
+      geometry: cylinder
+      volume_m3: 0.15
+      height_m: 1.0
+      layers: 5
+      charge_in_height_m: 1.0
+      charge_out_height_m: 0.0
+      discharge_in_height_m: 0.0
+      discharge_out_height_m: 1.0
+      loss_model: constant_ambient
+      ua_w_per_k: 1.5
+      effective_conductivity_w_per_m_k: 0.6
+      advection_scheme: upwind
+      solver: explicit
+layout:
+  hot: hot
+  cold: cold
+  storage: tes
+  load: load
+  charge_path:
+  - pump
+  - return_pipe
+  - collector
+  - supply_pipe
+  buffer: buffer
+connections:
+- id: link_0
+  source: cold.solar
+  target: pump.inlet
+- id: link_1
+  source: pump.outlet
+  target: return_pipe.inlet
+- id: link_2
+  source: return_pipe.outlet
+  target: collector.inlet
+- id: link_3
+  source: collector.outlet
+  target: supply_pipe.inlet
+- id: link_4
+  source: supply_pipe.outlet
+  target: hot.solar
+- id: link_5
+  source: hot.load
+  target: load.inlet
+- id: link_6
+  source: load.outlet
+  target: cold.load
+- id: link_7
+  source: hot.storage
+  target: tes.upper
+- id: link_8
+  source: buffer.lower
+  target: cold.storage
+- id: storage_exchange
+  source: tes.lower
+  target: buffer.upper
+execution_groups:
+- id: circuit
+  kind: algebraic
+  strategy: root
+  members:
+  - pump
+  - return_pipe
+  - collector
+  - supply_pipe
+  - hot
+  - cold
+  - load
+- id: storage
+  kind: interval
+  strategy: iterative
+  members:
+  - tes
+  - buffer

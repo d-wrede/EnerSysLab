@@ -68,6 +68,21 @@ class IntervalGroup:
     def loss_j(self):
         return sum(m.loss_j for m in self.members)
 
+    @property
+    def copies(self):
+        return sum(m.copies for m in self.members)
+
+    @property
+    def advances(self):
+        return sum(m.advances for m in self.members)
+
+    @property
+    def internal_substeps(self):
+        return sum(m.internal_substeps for m in self.members)
+
+    def fingerprint(self):
+        return tuple(m.fingerprint() for m in self.members)
+
     def reset(self):
         for member in self.members:
             member.reset()

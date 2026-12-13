@@ -1,0 +1,10 @@
+schema_version: '0.2'
+variant: A
+pump: pump
+sample_period_s: 5
+solar:
+  strategy: feedforward_pi
+  minimum_flow_kg_per_s: 0.01
+  maximum_flow_kg_per_s: 0.2
+  target_reserve_k: 5.0
+maximum_temperature_deg_c: 95.0

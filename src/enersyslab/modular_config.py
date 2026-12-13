@@ -11,9 +11,12 @@ from enersyslab.config import (
     MODEL_REGISTRY,
     Component,
     Contract,
+    GroundParameters,
     Identifier,
     NonNegative,
     Positive,
+    StratifiedInputs,
+    StratifiedState,
     VersionedContract,
     Water,
     _normalize_quantities,
@@ -54,8 +57,14 @@ class Layout(Contract):
     hot: Identifier
     cold: Identifier
     storage: Identifier
+    buffer: Identifier | None = None
     load: Identifier
     charge_path: list[Identifier] = Field(min_length=4)
+
+    @property
+    def stores(self):
+        """Storage order from the hot header towards the cold header."""
+        return [self.storage] + ([self.buffer] if self.buffer else [])
 
 
 class Group(Contract):
@@ -76,7 +85,7 @@ class Plant(VersionedContract):
     @model_validator(mode="after")
     def supported_graph(self):
         c, a = self.components, self.layout
-        roles = [a.hot, a.cold, a.storage, a.load, *a.charge_path]
+        roles = [a.hot, a.cold, *a.stores, a.load, *a.charge_path]
         if len(set(roles)) != len(roles) or set(roles) != set(c):
             raise ValueError(
                 "Every component must have exactly one layout role"
@@ -84,13 +93,18 @@ class Plant(VersionedContract):
         expected = {
             a.hot: "thermal_junction",
             a.cold: "thermal_junction",
-            a.storage: "tes_1d_two_port",
             a.load: "bounded_heat_demand",
             a.charge_path[0]: "prescribed_mass_flow",
         }
         for name, model in expected.items():
             if c[name].model != model:
                 raise ValueError(f"Role {name} requires model {model}")
+        for name in a.stores:
+            if c[name].model not in ("tes_1d_two_port", "tes_1d_storage"):
+                raise ValueError(
+                    f"Role {name} requires model tes_1d_two_port "
+                    "or tes_1d_storage"
+                )
         models = [c[n].model for n in a.charge_path[1:]]
         # One return pipe; one collector; one or two supply pipes.
         if models not in (
@@ -141,8 +155,12 @@ class Plant(VersionedContract):
                 (f"{a.hot}.load", f"{a.load}.inlet"),
                 (f"{a.load}.outlet", f"{a.cold}.load"),
                 (f"{a.hot}.storage", f"{a.storage}.upper"),
-                (f"{a.storage}.lower", f"{a.cold}.storage"),
+                (f"{a.stores[-1]}.lower", f"{a.cold}.storage"),
             ]
+        )
+        links.extend(
+            (f"{left}.lower", f"{right}.upper")
+            for left, right in zip(a.stores, a.stores[1:], strict=False)
         )
         actual = [(link.source, link.target) for link in self.connections]
         ids = [link.id for link in self.connections]
@@ -171,19 +189,21 @@ class Plant(VersionedContract):
             len(algebraic) != 1
             or len(interval) != 1
             or algebraic[0].strategy != "root"
-            or set(algebraic[0].members) != set(c) - {a.storage}
-            or interval[0].members != [a.storage]
+            or set(algebraic[0].members) != set(c) - set(a.stores)
+            or interval[0].members != a.stores
             or interval[0].strategy not in ("iterative", "explicit-single")
         ):
             raise ValueError(
                 "Supported groups: root algebraic circuit and one TES interval"
             )
-        if (
-            interval[0].strategy == "explicit-single"
-            and c[a.storage].parameters["solver"] != "explicit"
+        if interval[0].strategy == "explicit-single" and any(
+            c[name].parameters["solver"] != "explicit"
+            or c[name].parameters.get("loss_model") == "transient_ground"
+            for name in a.stores
         ):
             raise ValueError(
-                "Explicit-single requires the explicit TES adapter"
+                "Explicit-single requires the explicit TES adapter "
+                "without transient ground"
             )
         return self
 
@@ -230,8 +250,8 @@ class Forcing(Contract):
         return self
 
 
-class InitialState(Contract):
-    temperatures_k: list[Positive] = Field(min_length=2)
+class InitialState(StratifiedState):
+    """Existing water and optional ground initial profiles, per owner."""
 
 
 class Scenario(VersionedContract):
@@ -240,6 +260,10 @@ class Scenario(VersionedContract):
     def input_units(cls, data):
         if isinstance(data, dict) and data.get("schema_version") == "0.2":
             data = dict(data)
+            data["storage_inputs"] = {
+                name: _normalize_quantities(value)
+                for name, value in data.get("storage_inputs", {}).items()
+            }
             data["inputs"] = [
                 _normalize_quantities(value)
                 for value in data.get("inputs", [])
@@ -249,6 +273,9 @@ class Scenario(VersionedContract):
     duration_s: Positive
     max_dt_s: Positive
     initial_state: dict[Identifier, InitialState]
+    storage_inputs: dict[Identifier, StratifiedInputs] = Field(
+        default_factory=dict
+    )
     inputs: list[Forcing] = Field(min_length=1)
 
 
@@ -285,17 +312,71 @@ class Configuration(Contract):
             raise ValueError(
                 "Controller flow bounds must lie inside explicit pump bounds"
             )
-        if set(s.initial_state) != {a.storage}:
+        if set(s.initial_state) != set(a.stores):
             raise ValueError(
                 "Initial state must belong only to the TES state owner"
             )
-        temperatures = s.initial_state[a.storage].temperatures_k
-        if len(temperatures) != p.components[a.storage].parameters[
-            "layers"
-        ] or any(not (0 < t < float("inf")) for t in temperatures):
+        physical = {
+            name
+            for name in a.stores
+            if p.components[name].model == "tes_1d_storage"
+        }
+        if set(s.storage_inputs) != physical:
             raise ValueError(
-                "Initial TES temperatures must match layers and be finite"
+                "Storage inputs must belong to physical TES owners"
             )
+        for name in a.stores:
+            state = s.initial_state[name]
+            params = p.components[name].parameters
+            if len(state.temperatures_k) != params["layers"]:
+                raise ValueError("Initial TES temperatures must match layers")
+            transient = params.get("loss_model") == "transient_ground"
+            supplied = sum(
+                value is not None
+                for value in (
+                    state.ground_temperature_k,
+                    state.ground_temperatures_k,
+                )
+            )
+            if supplied != int(transient):
+                raise ValueError(
+                    "Exactly one ground initial temperature or "
+                    "profile required for transient ground only"
+                )
+            if state.ground_temperatures_k is not None and (
+                len(state.ground_temperatures_k) != params["layers"]
+                or any(
+                    len(row) != params["ground"]["layers"]
+                    for row in state.ground_temperatures_k
+                )
+            ):
+                raise ValueError(
+                    "Ground profile must match water/ground layers"
+                )
+            if name in physical:
+                boundary = s.storage_inputs[name]
+                if (
+                    boundary.ambient_temperature_source != "constant"
+                    or boundary.ambient_temperature_k is None
+                ):
+                    raise ValueError(
+                        "Modular storage requires constant ambient"
+                    )
+                if (
+                    boundary.far_ground_temperature_k is not None
+                ) != transient:
+                    raise ValueError(
+                        "Far ground temperature required only "
+                        "for transient ground"
+                    )
+            if (
+                transient
+                and s.max_dt_s
+                > GroundParameters.model_validate(params["ground"]).max_dt_s
+            ):
+                raise ValueError(
+                    "max_dt_s exceeds the ground RC stability limit"
+                )
         epochs = [f.time_s for f in s.inputs]
         if epochs[0] != 0 or any(
             y <= x for x, y in zip(epochs, epochs[1:], strict=False)

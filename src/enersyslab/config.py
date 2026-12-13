@@ -748,6 +748,38 @@ class TwoPortTESParameters(Contract):
     solver: Literal["explicit", "implicit"]
 
 
+class PhysicalTwoPortTESParameters(StratifiedParameters):
+    """Existing stratified model restricted to coincident endpoint ports."""
+
+    solver: Literal["explicit", "implicit"] = "explicit"
+
+    @model_validator(mode="after")
+    def endpoint_ports(self) -> Self:
+        if (
+            self.charge_in_height_m != self.height_m
+            or self.discharge_out_height_m != self.height_m
+            or self.charge_out_height_m != 0
+            or self.discharge_in_height_m != 0
+        ):
+            raise ValueError("Two-port storage requires top/bottom endpoints")
+        if self.loss_model == "transient_ground" and self.solver != "explicit":
+            raise ValueError(
+                "Transient ground requires explicit TES integration"
+            )
+        return self
+
+
+register_model(
+    "tes_1d_storage",
+    ModelDefinition(
+        "thermal_storage",
+        PhysicalTwoPortTESParameters,
+        (),
+        bidirectional_ports=("upper", "lower"),
+    ),
+)
+
+
 register_model(
     "tes_1d_two_port",
     ModelDefinition(

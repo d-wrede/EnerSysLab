@@ -1880,7 +1880,8 @@ epochs. All three use the existing schema 0.2 unit normalization into canonical
 0.1 SI. Duplicate YAML keys and interface IDs fail before graph construction.
 The logical graph is verified against the declared bounded layout. Exactly one
 root `AlgebraicGroup` owns the memoryless circuit and one `IntervalCoordinator`
-owns the sole external TES state. Groups must partition the logical components.
+owns the external TES state (a single store in the original C2b layout). Groups
+must partition the logical components; C3a extends interval ownership below.
 The only topology variation is a second stationary supply pipe; equal supply-pipe
 ambient temperatures permit exact series-UA composition for inverse control A.
 Every pipe's configured ambient is respected independently of collector weather.
@@ -1892,8 +1893,8 @@ net storage exchange independently. `iterative` and guarded `explicit-single`
 are explicit choices. The latter requires the explicit external method and an
 actual single internal substep on every attempted interval, with no fallback.
 The audited adapter additionally accepts initial SI layer profiles; its previous
-default remains unchanged. Joint multi-storage groups and D2 dynamic models
-remain available through their existing assemblies, outside this YAML subset.
+default remains unchanged. C3a adds joint multi-storage groups to this YAML subset as described below.
+D2 dynamic models remain available through their existing assemblies.
 
 Native PathSim Schedule events stage input and controller changes; accepted
 sampling commits them for the next interval. Controller A reuses the production
@@ -1971,3 +1972,68 @@ circulation. Existing independent per-component absolute errors
 remain available. Neither this ratio nor conservation establishes temporal
 accuracy. See [the German C2d result report](modular_coupling_c2d.md) for the
 bounded weather-week and scaled seasonal-store comparison and limitations.
+
+
+### Modular storage integration (C3a)
+
+The modular registry entry `tes_1d_storage` is an upper/lower point-port view of
+existing TES-1D physics, not a new storage model. Its parameters reuse
+`StratifiedParameters` with an explicit `solver` choice (default `explicit`).
+The four existing charge/discharge elevations must coincide at the top/bottom
+endpoints; interior ports are outside this view. Cylinder and truncated-pyramid
+geometry, derived layer volumes, constant-ambient and separate lid/side/floor
+losses, and transient ground reuse `adapters.tes_factory.create_storage`.
+This factory is extracted from the existing production adapter, which continues
+to use the same equations and default explicit solver. The external interval
+adapter remains independent of PathSim. The old lossless `tes_1d_two_port` and
+all existing single-store YAMLs retain their defaults.
+
+The bounded layout optionally adds `layout.buffer`. Its only additional topology
+is a series storage branch: hot header → first store upper/lower → buffer
+upper/lower → cold header, with the shared internal connection expressed through
+the registered bidirectional ports and an identified YAML connection. Existing
+`ThermalJunction` laws mix the hot/cold header streams. Series flow is prescribed
+by the existing solar/load flow difference, and reverses during discharge; no
+hydraulic network solver, independent store routing or Solar-70 policy is added.
+Each store has independent design, initial water/soil profiles and constant
+scenario boundaries in `storage_inputs`, reusing `StratifiedInputs`. Weather
+boundaries are not yet supported in this modular storage contract. Ground needs
+exactly one initial scalar or water-layer × ground-cell profile, a far boundary,
+and a scenario maximum dt respecting the existing explicit RC stability limit.
+
+One existing C2a `IntervalGroup` owns both exact audited `ExternalTES` members in
+layout order. The existing coordinator solves their joint four-temperature
+residual, checks each member's independently predicted net circuit exchange via
+optional `AssemblyEvaluation.member_powers_w`, and separately gates the shared
+connection. Every member prepares before any physical installation. Ground state
+finiteness and its independent energy ledger are checked during preparation as
+well as in final results. Actual external exchanges, physical state and caches
+commit only at accepted PathSim sampling; reset recreates both water and soil
+initial states. There is no additional scheduler, external LTE estimator or
+retrospective energy correction. Existing energy and temperature tolerances remain.
+
+Coupling strategy remains explicit and group-wide. `iterative` permits external
+explicit substeps or implicit water integration; transient ground uses explicit
+TES integration and iterative communication coupling only. `explicit-single`
+requires explicit integration, no transient ground, and exactly one actual
+internal substep for every member on every attempt. It retains immediate header
+mixing and checks actual withdrawal means after advancement. Large layer volume
+alone does not establish eligibility: geometry-specific volumes, flow and
+conduction determine the external substeps. Mixed coupling strategies would need
+a different residual/capability contract and are deferred; use joint iterative
+coupling when either member is ineligible. No automatic fallback is introduced.
+The limited fixed-loss PTES comparison does not establish explicit suitability
+for transient ground or long-term accuracy.
+
+`examples/modular_storage/coupled.yaml` exercises charging, standstill and
+reverse discharge of two unequal, thermally connected stores. Results add a
+`storages` mapping with independent water inventories, actual net port/loss
+energies, accepted upper/lower histories, final water/soil profiles and ground
+transfer/inventory/far-boundary ledgers. Existing circuit claim energies retain
+their meaning: zero-valued `.net`/`.exchange` claims are conservation checks,
+not per-store exchanged energies; those are `storages.<id>.port_energy_j`.
+The existing top-level temperature history follows the two outer storage-branch
+endpoints; `final_temperatures_k` retains the primary store profile. Group work
+counts sum members. See [the German C3a report](modular_storage_c3a.md) for scope,
+strategy recommendations and validation. Production routing, Solar-70 parameters,
+standard configuration and dependency pins are unchanged.

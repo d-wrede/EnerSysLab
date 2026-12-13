@@ -68,6 +68,7 @@ class AssemblyEvaluation:
     interface_k: tuple[float, ...]
     powers_w: tuple[float, ...]
     interface_residuals_w: tuple[float, ...]
+    member_powers_w: tuple[float, ...] = ()
 
 
 class IntervalCandidate(Protocol):

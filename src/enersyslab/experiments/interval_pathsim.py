@@ -127,6 +127,23 @@ class IntervalCoordinator(Block):
                 or max(abs(residual)) > self.tolerance_k
             ):
                 raise ValueError("Interval interface did not converge")
+            if assembled.member_powers_w:
+                members = getattr(candidate, "members", (candidate,))
+                if len(members) != len(
+                    assembled.member_powers_w
+                ) or not np.all(np.isfinite(assembled.member_powers_w)):
+                    raise ValueError("Member power cardinality differs")
+                for member, power in zip(
+                    members, assembled.member_powers_w, strict=True
+                ):
+                    actual = sum(member.exchange.enthalpy_j)
+                    expected = dt * power
+                    if abs(actual - expected) > (
+                        1e-3 + 1e-8 * max(abs(actual), abs(expected))
+                    ):
+                        raise ValueError(
+                            "Member interface conservation gate failed"
+                        )
             exchange = sum(candidate.exchange.enthalpy_j)
             powers = dt * np.asarray(assembled.powers_w)
             errors = dt * np.asarray(assembled.interface_residuals_w)

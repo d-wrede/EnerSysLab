@@ -80,6 +80,15 @@ class Assembly:
             f"{a.load}.heat",
             f"{a.storage}.net",
         ]
+        if a.buffer:
+            self.claim_ids.append(
+                next(
+                    f"{link.id}.exchange"
+                    for link in p.connections
+                    if link.source == f"{a.storage}.lower"
+                    and link.target == f"{a.buffer}.upper"
+                )
+            )
         self.group = AlgebraicGroup(
             lambda x, withdrawal: np.asarray(self.raw(x, withdrawal)[0]) - x,
             None,
@@ -240,24 +249,57 @@ class Assembly:
     def __call__(self, interface, withdrawal):
         from enersyslab.experiments.interval_contract import (
             AssemblyEvaluation,
+            GroupBoundary,
             HeldBoundary,
         )
 
-        _, (temperatures, result, powers, errors) = self.solve_headers(
-            withdrawal
+        a = self.config.plant.layout
+        _, (headers, result, powers, errors) = self.solve_headers(
+            (withdrawal[0], withdrawal[-1])
         )
+        net = result.storage_mass_flow_kg_per_s
+        interfaces = []
+        boundaries = []
+        member_powers = []
+        for i, _ in enumerate(a.stores):
+            upper = headers[0] if i == 0 else withdrawal[2 * i - 1]
+            lower = (
+                headers[1] if i == len(a.stores) - 1 else withdrawal[2 * i + 2]
+            )
+            interfaces.extend((upper, lower))
+            boundaries.append(
+                HeldBoundary(
+                    net, float(interface[2 * i if net > 0 else 2 * i + 1])
+                )
+            )
+            member_powers.append(
+                net
+                * self.cp
+                * (
+                    upper - withdrawal[2 * i + 1]
+                    if net > 0
+                    else withdrawal[2 * i] - lower
+                )
+            )
+        if a.buffer:
+            powers.append(0.0)
+            # Independently gate the shared connection, without cancellation
+            # against either external circuit or storage inventory.
+            errors.append(
+                net
+                * self.cp
+                * (
+                    interface[2] - withdrawal[1]
+                    if net > 0
+                    else withdrawal[2] - interface[1]
+                )
+            )
         return AssemblyEvaluation(
-            HeldBoundary(
-                result.storage_mass_flow_kg_per_s,
-                float(
-                    interface[0]
-                    if result.storage_mass_flow_kg_per_s > 0
-                    else interface[1]
-                ),
-            ),
-            tuple(temperatures),
+            GroupBoundary(tuple(boundaries)) if a.buffer else boundaries[0],
+            tuple(interfaces),
             tuple(powers),
             tuple(errors),
+            tuple(member_powers),
         )
 
 
@@ -304,7 +346,7 @@ class Control(Block):
         forcing = inputs[
             bisect_right([f.time_s for f in inputs], t + 1e-10) - 1
         ]
-        _, lower = a.external.observe()
+        lower = a.external.observe()[-1]
         i = a.inputs(forcing, lower)
         circuit = a.circuit(forcing)
         if c.variant == "A":
@@ -424,18 +466,45 @@ def build_modular(configuration):
 
     config = Configuration.model_validate(configuration.model_dump())
     p, s = config.plant, config.scenario
-    store = p.layout.storage
-    water = p.media[p.components[store].medium]
-    external = ExternalTES(
-        Design(
-            **p.components[store].parameters,
-            density_kg_per_m3=water.density_kg_per_m3,
-            cp_j_per_kg_k=water.specific_heat_j_per_kg_k,
-            initial_temperatures_k=tuple(
-                s.initial_state[store].temperatures_k
-            ),
+    from enersyslab.experiments.interval_group import IntervalGroup
+
+    members = []
+    for store in p.layout.stores:
+        component = p.components[store]
+        water = p.media[component.medium]
+        parameters = dict(component.parameters)
+        state = s.initial_state[store]
+        boundary = s.storage_inputs.get(store)
+        physical = component.model == "tes_1d_storage"
+        members.append(
+            ExternalTES(
+                Design(
+                    volume_m3=parameters["volume_m3"],
+                    height_m=parameters["height_m"],
+                    layers=parameters["layers"],
+                    solver=parameters["solver"],
+                    parameters=parameters if physical else None,
+                    density_kg_per_m3=water.density_kg_per_m3,
+                    cp_j_per_kg_k=water.specific_heat_j_per_kg_k,
+                    initial_temperatures_k=tuple(state.temperatures_k),
+                    ambient_temperature_k=(
+                        boundary.ambient_temperature_k if boundary else 293.15
+                    ),
+                    ground_temperature_k=state.ground_temperature_k,
+                    ground_temperatures_k=(
+                        tuple(
+                            tuple(row) for row in state.ground_temperatures_k
+                        )
+                        if state.ground_temperatures_k is not None
+                        else None
+                    ),
+                    far_ground_temperature_k=(
+                        boundary.far_ground_temperature_k if boundary else None
+                    ),
+                )
+            )
         )
-    )
+    external = IntervalGroup(members) if p.layout.buffer else members[0]
     assembly = Assembly(config, external)
     control = Control(assembly)
 
@@ -471,7 +540,10 @@ def build_modular(configuration):
     scope = AcceptedScope()
     simulation = AuditSimulation(
         [coordinator, scope, control],
-        [Connection(coordinator[i], scope[i]) for i in range(4)],
+        [
+            Connection(coordinator[i], scope[i])
+            for i in range(2 * len(members) + 2)
+        ],
         Solver=RKBS32,
         dt=s.max_dt_s,
         dt_max=s.max_dt_s,
@@ -504,10 +576,13 @@ class Runtime:
 
     def run(self):
         self.simulation.reset()
-        initial = self.external.model.get_stored_energy(self.external.state)
+        members = getattr(self.external, "members", (self.external,))
+        initial_members = [m.model.get_stored_energy(m.state) for m in members]
+        initial = sum(initial_members)
         self.simulation.run(self.config.scenario.duration_s, reset=False)
         e, b = self.external, self.coordinator
-        delta = e.model.get_stored_energy(e.state) - initial
+        final = sum(m.model.get_stored_energy(m.state) for m in members)
+        delta = final - initial
         residual = delta - sum(b.energies) + e.loss_j
         tolerance = 1e-3 + 1e-8 * max(abs(delta), b.throughput_j)
         if abs(residual) > tolerance:
@@ -528,7 +603,7 @@ class Runtime:
                 else None
             ),
             initial_storage_energy_j=initial,
-            final_storage_energy_j=e.model.get_stored_energy(e.state),
+            final_storage_energy_j=final,
             algebraic_temperature_residual_k=self.assembly.group.max_residual_k,
             algebraic_retries=self.assembly.group.retries,
             curtailed_solves=self.assembly.curtailed_solves,
@@ -546,8 +621,25 @@ class Runtime:
             time_s=times.tolist(),
             dt_s=self.scope.step_sizes,
             upper_temperature_k=data[0].tolist(),
-            lower_temperature_k=data[1].tolist(),
-            final_temperatures_k=(e.state.temperatures + 273.15).tolist(),
+            lower_temperature_k=data[2 * len(members) - 1].tolist(),
+            final_temperatures_k=(
+                members[0].state.temperatures + 273.15
+            ).tolist(),
+            storages={
+                name: dict(
+                    self.storage_result(member, energy),
+                    upper_temperature_k=data[2 * i].tolist(),
+                    lower_temperature_k=data[2 * i + 1].tolist(),
+                )
+                for i, (name, member, energy) in enumerate(
+                    zip(
+                        self.config.plant.layout.stores,
+                        members,
+                        initial_members,
+                        strict=True,
+                    )
+                )
+            },
             accepted_intervals=len(b.accepted),
             rejected_attempts=sum(not a[0] for a in self.simulation.attempts),
             external_advances=e.advances,
@@ -562,11 +654,48 @@ class Runtime:
             transitions_s=[t for t, _ in self.control.transitions],
         )
 
+    @staticmethod
+    def storage_result(member, initial):
+        """Independent water inventory and existing ground observations."""
+        final = member.model.get_stored_energy(member.state)
+        result = dict(
+            initial_energy_j=initial,
+            final_energy_j=final,
+            port_energy_j=member.energy_j,
+            loss_energy_j=member.loss_j,
+            water_residual_j=final - initial - member.energy_j + member.loss_j,
+            final_temperatures_k=(member.state.temperatures + 273.15).tolist(),
+            time_s=member.state.time,
+        )
+        if (member.design.parameters or {}).get(
+            "loss_model"
+        ) == "transient_ground":
+            observations = member.model.config.loss_model.observations(
+                member.state.loss_state, member.loss_j
+            )
+            air, transfer, stored, far = observations[:4]
+            residual = transfer - stored - far
+            if abs(residual) > 1e-3 + 1e-8 * max(
+                abs(transfer), abs(stored), abs(far)
+            ):
+                raise ValueError("Modular ground energy balance failed")
+            result.update(
+                air_loss_energy_j=air,
+                ground_transfer_energy_j=transfer,
+                ground_stored_energy_j=stored,
+                ground_far_energy_j=far,
+                ground_residual_j=residual,
+                final_ground_temperatures_k=(
+                    member.state.loss_state[1:, :-1] + 273.15
+                ).tolist(),
+            )
+        return result
+
     def export(self, output):
         result = self.run()
         path = Path(output)
         path.mkdir(parents=True, exist_ok=True)
-        snapshot = convert_document(self.config.model_dump())
+        snapshot = convert_document(self.config.model_dump(exclude_none=True))
         for section in ("plant", "controls", "scenario"):
             snapshot[section]["schema_version"] = "0.2"
         (path / "modular_configuration.json").write_text(

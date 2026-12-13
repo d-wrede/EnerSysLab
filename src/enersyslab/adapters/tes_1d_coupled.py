@@ -6,19 +6,13 @@ import pickle
 
 import numpy as np
 from pathsim.blocks import Block
-from thermal_energy_storage_model import (
-    ConstantAmbientLoss,
-    CylinderGeometry,
-    LossModel,
-    Port,
-    StorageConfig,
-    StorageInputs,
-    ThermalStorage1D,
-    TruncatedPyramidGeometry,
-)
+from thermal_energy_storage_model import Port, StorageInputs
 
 from enersyslab.adapters.tes_1d import TransactionalStorage
-from enersyslab.adapters.tes_ground import PitGroundLoss
+from enersyslab.adapters.tes_factory import (
+    SurfaceAmbientLoss as SurfaceAmbientLoss,
+)
+from enersyslab.adapters.tes_factory import create_storage
 
 ENERGIES = [
     "solar_energy_j",
@@ -41,34 +35,6 @@ ENERGIES = [
 
 class CircuitCouplingError(ValueError):
     """No consistent interval-mean circuit outlet temperatures were found."""
-
-
-class SurfaceAmbientLoss(LossModel):
-    """Separate lid, side and floor U-values against one ambient boundary.
-
-    TES-1D includes lid/floor in the boundary cells' wall areas. Correct only
-    those cap contributions, preserving the lateral area of both end cells.
-    Positive heat flow follows TES-1D's convention: into the water.
-    """
-
-    air_temperature_attr = "T_ambient"
-
-    def __init__(self, parameters, geometry, ambient_deg_c):
-        self.T_ambient = ambient_deg_c
-        self.u_side = parameters["u_side_w_per_m2_k"]
-        self.lid_ua_correction = (
-            parameters["u_lid_w_per_m2_k"] - self.u_side
-        ) * geometry.A_cross(geometry.height)
-        self.floor_ua_correction = (
-            parameters["u_floor_w_per_m2_k"] - self.u_side
-        ) * geometry.A_cross(0.0)
-
-    def Q_loss_nodes(self, T_nodes, A_wall_nodes, z_node_centers):
-        del z_node_centers
-        conductance = self.u_side * A_wall_nodes.copy()
-        conductance[0] += self.lid_ua_correction
-        conductance[-1] += self.floor_ua_correction
-        return conductance * (self.T_ambient - T_nodes)
 
 
 class TwoCircuitStorage(TransactionalStorage):
@@ -169,54 +135,15 @@ class TwoCircuitStorage(TransactionalStorage):
     def reset(self):
         Block.reset(self)
         p = self.parameters
-        if p.get("geometry", "cylinder") == "truncated_pyramid":
-            geometry = TruncatedPyramidGeometry(
-                a_top=p["top_side_length_m"],
-                b_top=p["top_side_length_m"],
-                a_bottom=p["bottom_side_length_m"],
-                b_bottom=p["bottom_side_length_m"],
-                height=p["height_m"],
-            )
-        else:
-            geometry = CylinderGeometry.from_volume(
-                p["volume_m3"], p["height_m"]
-            )
-        self.node_volumes = geometry.V_nodes(p["layers"])
-        if p["loss_model"] == "surface_ambient":
-            loss = SurfaceAmbientLoss(p, geometry, self.ambient_at(0) - 273.15)
-        elif p["loss_model"] == "transient_ground":
-            initial = (
-                self.ground_initial_temperatures_k
-                if self.ground_initial_temperatures_k is not None
-                else self.ground_initial_temperature_k
-            )
-            loss = PitGroundLoss(
-                p,
-                geometry,
-                self.ambient_at(0.0) - 273.15,
-                np.asarray(initial) - 273.15,
-                self.far_ground_temperature_k - 273.15,
-            )
-        else:
-            loss = ConstantAmbientLoss(
-                p["ua_w_per_k"]
-                / float(sum(geometry.A_wall_nodes(p["layers"]))),
-                self.ambient_at(0) - 273.15,
-            )
-        config = StorageConfig(
-            volume=p["volume_m3"],
-            height=p["height_m"],
-            geometry=geometry,
-            n_nodes=p["layers"],
-            rho=self.water.density_kg_per_m3,
-            cp=self.water.specific_heat_j_per_kg_k,
-            lambda_fluid=p["effective_conductivity_w_per_m_k"],
-            lambda_eff_factor=1.0,
-            advection_scheme=p["advection_scheme"],
-            loss_model=loss,
+        self.model, self.committed, self.node_volumes = create_storage(
+            p,
+            self.water,
+            self.initial,
+            self.ambient_at(0),
+            ground_temperature=self.ground_initial_temperature_k,
+            ground_temperatures=self.ground_initial_temperatures_k,
+            far_ground_temperature=self.far_ground_temperature_k,
         )
-        self.model = ThermalStorage1D(config)
-        self.committed = self.model.initialize(np.array(self.initial) - 273.15)
         self.outlet_ports = [
             Port(z=p[f"{name}_height_m"], m_dot=-1.0)
             for name in ("charge_out", "discharge_out")
