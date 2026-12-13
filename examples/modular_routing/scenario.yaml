@@ -1,0 +1,46 @@
+modular_version: plant-1
+plant: ../../projects/schloss_tempelhof/plant_modular_solar_70.yaml
+controls: ../../projects/schloss_tempelhof/controls_modular_solar_70.yaml
+scenario:
+  schema_version: '0.2'
+  duration_s: 1800
+  max_dt_s: 75
+  initial_state:
+    ptes:
+      temperatures_deg_c:
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.3
+      - 48.4
+      - 47.8
+      - 47.8
+      ground_temperature_deg_c: 30.0
+    buffer:
+      temperatures_deg_c:
+      - 50.0
+      - 50.0
+      - 50.0
+      - 50.0
+      - 50.0
+    boiler: {}
+    boiler_2: {}
+  storage_inputs:
+    ptes:
+      ambient_temperature_deg_c: 10
+      far_ground_temperature_deg_c: 10
+    buffer:
+      ambient_temperature_deg_c: 20.0
+  inputs:
+    thermal:
+    - time_s: 0
+      heat_demand_kw: 400
+    - time_s: 750
+      irradiance_w_per_m2: 800
+      ambient_temperature_deg_c: 20
+      heat_demand_kw: 30
+    - time_s: 1500
+      heat_demand_kw: 0

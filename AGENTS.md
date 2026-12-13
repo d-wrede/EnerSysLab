@@ -91,8 +91,11 @@ with their scope and do not imply runtime capabilities without implementation.
 
 ## Language conventions
 
-- Communicate with the client in German.
-- Write investigation reports, benchmark analyses and result reports in German.
+- Communicate and hand off tasks in German. Summarize results, relevant measured
+  values, decisions, limitations, tests, commit ID and branch in the final chat.
+- Do not create separate result reports for ordinary implementation, integration
+  or bugfix tasks unless explicitly requested. Keep durable technical documentation
+  in English; prefer extending existing documents over new task-specific files.
 - Write source code, identifiers, comments, docstrings and test descriptions in English.
 - Write architecture documentation and technical interface contracts in English.
 - Do not rewrite existing documents solely to change their language.

@@ -14,7 +14,11 @@ from pathsim.blocks import Block
 from pathsim.solvers import RKBS32
 
 from enersyslab.experiments.native_pathsim import AuditSimulation
-from enersyslab.modular_config import Layout, ModularConfiguration
+from enersyslab.modular_config import (
+    Layout,
+    ModularConfiguration,
+    RoutedLayout,
+)
 
 
 class AcceptanceParticipant(Protocol):
@@ -147,10 +151,14 @@ class PlantRuntime:
 def build_plant(configuration):
     from enersyslab.heat_supply_runtime import build_supply_assembly
     from enersyslab.modular_runtime import build_solar_assembly
+    from enersyslab.routed_assembly import build_routed_assembly
 
     config = ModularConfiguration.model_validate(configuration.model_dump())
     parts = {}
     for name, layout in config.plant.assemblies.items():
+        if isinstance(layout, RoutedLayout):
+            parts[name] = build_routed_assembly(config, name)
+            continue
         builder = (
             build_solar_assembly
             if isinstance(layout, Layout)

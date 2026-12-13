@@ -287,3 +287,45 @@ buffer/PTES discharge priority and network-only pellet backup. It shares Task
 are configurable in `controls_tempelhof_direct_buffer.yaml`.
 [Assumptions, commands and separated outputs](../../docs/tempelhof_direct_buffer.md)
 document the combined comparison against Task 1 and the **70.7% Solites reference**.
+
+## Modular Solar-70 entry points
+
+`plant_modular_solar_70.yaml` and `controls_modular_solar_70.yaml` migrate the
+complete common field, pipe pair, transient-ground PTES, stratified 15 m³ buffer,
+independent storage circuits and two-boiler network to the shared `plant-1`
+runtime. Physical component dictionaries and controller settings match the
+original Solar-70 YAMLs exactly. Assembly roles, identified links, execution
+groups, explicit initially-off boilers and forcing-source references are
+structural configuration changes. The common runtime keeps its native PathSim
+clock, acceptance barrier and configured joint iterative coupling.
+
+Prepare the existing local weather/solar/demand inputs as described above, then
+run from the repository root:
+
+```bash
+uv run --locked --extra tes-1d enersyslab validate-modular \
+  projects/schloss_tempelhof/scenarios/modular_solar_70.yaml
+uv run --locked --extra tes-1d enersyslab simulate-modular \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_summer.yaml \
+  --output results/modular-solar70-summer
+uv run --locked --extra tes-1d enersyslab simulate-modular \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_winter.yaml \
+  --output results/modular-solar70-winter
+```
+
+The full-period entry preserves the original 365-day forcing coverage; validation
+does not execute that period. The short entries each run 24 hours at maximum
+75 s: January 1 and July 1 of the prepared TRY year, respectively. Their source
+offsets select weather/demand, while the original water/soil initial states are
+applied at each run's own time zero. These are representative integration
+windows, not seasonally warmed inventories or annual-yield predictions.
+
+A short synthetic complete-plant case requiring no local data is available as
+`examples/modular_routing/scenario.yaml` with the same `simulate-modular` CLI.
+The existing common result JSONs retain component identities, SI quantities,
+accepted interval timing, actual versus commanded boiler heat, gross circuit
+versus physical net storage exchanges, layer profiles, independent balances and
+source provenance. Plotly, replay, restart and profiling compatibility of this
+common archive is reserved for C3e. Longer seasonal/annual validation belongs
+to C3d. The old `scenarios/tempelhof_solar_70.yaml` remains executable through
+`enersyslab simulate` as the comparison reference.

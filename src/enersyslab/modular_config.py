@@ -22,6 +22,9 @@ from enersyslab.config import (
     Water,
     _normalize_quantities,
 )
+from enersyslab.config import (
+    Controls as RoutingControls,
+)
 from enersyslab.solar_control import SampledSolarConfig
 
 
@@ -571,15 +574,54 @@ class SupplyConfiguration(Contract):
         return self
 
 
+class RoutedLayout(Contract):
+    """Independent storage circuits and a preheated network."""
+
+    solar_collector: Identifier
+    solar_pump: Identifier
+    supply_pipe: Identifier
+    return_pipe: Identifier
+    storage: Identifier
+    buffer: Identifier
+    buffer_charge_pump: Identifier
+    buffer_discharge_pump: Identifier
+    network_pump: Identifier
+    boilers: list[Identifier] = Field(min_length=2, max_length=2)
+    load: Identifier
+
+    @property
+    def stores(self):
+        return [self.storage, self.buffer]
+
+
+class RoutedForcing(Contract):
+    time_s: NonNegative = 0
+    irradiance_w_per_m2: NonNegative = 0
+    ambient_temperature_k: Positive = 293.15
+    heat_demand_w: NonNegative = 0
+    supply_temperature_k: Positive = 333.15
+    return_temperature_k: Positive = 318.15
+    charge_enabled: bool = True
+
+
+class RoutedSources(Contract):
+    weather_csv: str
+    solar_csv: str
+    demand_csv: str
+    time_offset_s: NonNegative = 0
+
+
 class PlantConfiguration(ComponentPlant):
     """One registry-backed plant with explicitly bounded assembly layouts."""
 
-    assemblies: dict[Identifier, Layout | SupplyLayout] = Field(min_length=1)
+    assemblies: dict[Identifier, Layout | SupplyLayout | RoutedLayout] = Field(
+        min_length=1
+    )
     execution_groups: list[Group] = Field(min_length=1)
 
 
 class PlantControls(VersionedContract):
-    assemblies: dict[Identifier, Controls | SupplyControls]
+    assemblies: dict[Identifier, Controls | SupplyControls | RoutingControls]
 
 
 class PlantScenario(VersionedContract):
@@ -589,7 +631,10 @@ class PlantScenario(VersionedContract):
     storage_inputs: dict[Identifier, StratifiedInputs] = Field(
         default_factory=dict
     )
-    inputs: dict[Identifier, list[Forcing] | list[SupplyForcing]]
+    inputs: dict[
+        Identifier, list[Forcing] | list[SupplyForcing] | list[RoutedForcing]
+    ]
+    sources: dict[Identifier, RoutedSources] = Field(default_factory=dict)
 
     @model_validator(mode="before")
     @classmethod
@@ -616,6 +661,10 @@ class PlantReference(Contract):
 
 def layout_members(layout):
     """Physical ownership for the two demonstrated assembly capabilities."""
+    if isinstance(layout, RoutedLayout):
+        return [
+            v for k, v in layout.model_dump().items() if k != "boilers"
+        ] + list(layout.boilers)
     if isinstance(layout, Layout):
         return [
             layout.hot,
@@ -642,6 +691,10 @@ class ModularConfiguration(Contract):
     def assembly_configuration(self, name):
         p, s = self.plant, self.scenario
         layout = p.assemblies[name]
+        if isinstance(layout, RoutedLayout):
+            from enersyslab.routed_config import validate_routed
+
+            return validate_routed(self, name)
         members = set(layout_members(layout))
         stores = set(layout.stores) if isinstance(layout, Layout) else set()
         states = stores if stores else set(layout.boilers)
@@ -715,13 +768,13 @@ class ModularConfiguration(Contract):
         stores = {
             n
             for a in p.assemblies.values()
-            if isinstance(a, Layout)
+            if isinstance(a, (Layout, RoutedLayout))
             for n in a.stores
         }
         boilers = {
             n
             for a in p.assemblies.values()
-            if isinstance(a, SupplyLayout)
+            if isinstance(a, (SupplyLayout, RoutedLayout))
             for n in a.boilers
         }
         if set(s.initial_state) != stores | boilers:
@@ -730,6 +783,10 @@ class ModularConfiguration(Contract):
             )
         if not set(s.storage_inputs) <= stores:
             raise ValueError("Storage inputs require a storage owner")
+        if not set(s.sources) <= names or any(
+            not isinstance(p.assemblies[n], RoutedLayout) for n in s.sources
+        ):
+            raise ValueError("Data sources require a routed assembly owner")
         # Projection validates models, media, links, ordered group membership,
         # actuator ownership, state profiles, forcing epochs and SI limits.
         for name in p.assemblies:
@@ -754,6 +811,13 @@ def load_modular(path):
         )
     if isinstance(raw, dict) and raw.get("modular_version") == "plant-1":
         entry = PlantReference.model_validate(raw)
+        for source in entry.scenario.sources.values():
+            for field in ("weather_csv", "solar_csv", "demand_csv"):
+                setattr(
+                    source,
+                    field,
+                    str((path.parent / getattr(source, field)).resolve()),
+                )
         return ModularConfiguration(
             plant=PlantConfiguration.model_validate(
                 read_yaml(path.parent / entry.plant)

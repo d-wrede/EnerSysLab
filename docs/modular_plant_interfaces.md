@@ -97,3 +97,85 @@ A routed coupled assembly will need its explicit bounded layout validation and
 provides the shared ownership and acceptance boundary, not that physical routing
 or a speculative generic routing plug-in. Temperature and energy tolerances,
 TES physics, production routing and Solar-70 parameters are unchanged.
+
+## Integrated routed assembly
+
+`RoutedLayout` adds the demonstrated common-field / independent-two-store /
+preheated-two-boiler-station capability to `plant-1`. This supersedes the earlier
+statement that only separate circuits are executable. It is an explicit bounded
+assembly, not a topology compiler. The component roles are `solar_collector`,
+`solar_pump`, `supply_pipe`, `return_pipe`, `storage`, `buffer`,
+`buffer_charge_pump`, `buffer_discharge_pump`, `network_pump`, ordered `boilers`
+and `load`. Each role resolves a component from the same existing registry.
+The declared charge/discharge loops represent the established ideal exchanger
+and bypass assembly. Validation requires all fourteen directed connections,
+a common medium, coincident storage endpoint elevations, one owner per component,
+complete controller/state ownership, one root circuit group and one joint
+iterative storage group. Arbitrary internal storage ports and alternate routed
+layouts require a separately demonstrated capability.
+
+The assembly's controls retain the existing `config.Controls` document, including
+its routing settings, collector control and pellet cascade. Scenario `inputs`
+for the assembly are ordered `RoutedForcing` values (time, ambient, irradiance,
+demand, supply/return reference, optional charge permission). Schema 0.2 converts
+kW/°C once at the common configuration boundary. `storage_inputs` retain separate
+constant/weather air and far-ground settings; initial water/soil and boiler
+modes belong to `initial_state`. The existing mode/remaining-startup-time
+validation applies to the boiler initial conditions. Counters start at zero.
+
+Optional scenario `sources.<assembly>` names prepared `weather_csv`, `solar_csv`,
+`demand_csv` and `time_offset_s`. Paths resolve relative to the scenario YAML.
+Existing readers validate coverage, solar checksums, hourly grids and radiation
+components. No online preprocessing occurs. Source time is seconds since January
+1 00:00 fixed MEZ; the offset selects a representative window without advancing
+or warming up the initial states. Air is centre-linear, irradiation and demand
+are held hourly. Native PathSim Schedule events align hourly discontinuities,
+including a first partial hour, and explicit synthetic forcing changes. For each
+attempt, weather and all environmental inputs are sampled at the committed
+interval start and held across every residual evaluation and TES substep.
+Far-ground temperature and initial soil are never reset from air.
+
+`routed_assembly` contributes one `IntervalCoordinator` subclass through the same
+`AssemblyRuntime` and `plant_simulation` builder. Four header temperatures close
+one joint residual with the existing SciPy root calculation, `IntervalGroup`,
+`ExternalTES`, `RoutingSupervisor` and `IndependentStorageAssembly`. The routing
+supervisor receives charge-return/discharge-header guesses and separate committed
+receiving-layer temperatures. Its common-field allocation, inverse solar point,
+buffer inventory limits, serial network preheat and actual startup-limited
+cascade power are retained. The bounded production charge-active-set retry is
+available only on a failed interface convergence after attempted PTES charging;
+model and energy failures remain errors. No generic solver, new dispatch policy,
+extra scheduler or external LTE estimate is introduced.
+
+Every store receives independent gross `StorageStreams`. Existing
+`ThermalJunction` functions mix their external upper/lower headers. Only the net
+flow crosses the two physical TES ports; TES-1D therefore does not mix the same
+opposing gross streams a second time. Header mixing uses the private candidate's
+actual mass-weighted interval withdrawal means. Its charge/discharge powers are
+checked separately against the supervisor's receiver powers, and every member's
+net port enthalpy is checked independently. The interval coordinator retains the
+configured temperature tolerance and the existing `1e-3 J + 1e-8 * scale` exchange
+gates. Total gates use actual involved energies, including losses/inventory
+change during standstill; no balance correction is applied.
+
+The coordinator prepares both water/soil states, cascade states, routing flags,
+energy increments and observations before the plant barrier installs any of
+them. Preparation checks the station law and enthalpy, demand split, actual
+network heat, collector/pipe split, boiler water increments and fuel books.
+A later preparation failure discards all private candidates. Native event/LTE
+rejection and reset retain their original semantics. Work counts are diagnostic,
+not physical state. Tests force rejection and failures in either store, soil,
+boiler and network observations.
+
+The existing common `modular_configuration.json` and `modular_result.json` export
+is used; its shared configuration snapshot and routed result values are canonical
+SI. Component IDs remain identity keys. Results identify units/time semantics,
+source paths/checksums and source offset, actual accepted times/dt, routing powers,
+boiler modes/commands/actual heat/fuel/loss counters and water temperatures,
+storage layer profiles/header means/withdrawals/physical port energies/used air,
+final soil profiles and independent water/soil books. Summary balances also
+compare gross circuit totals with physical net port totals and boiler useful heat
+with independently accumulated network pellet heat. Signed and cumulative
+absolute interface errors remain separate. Existing legacy display-unit exports
+are unchanged; full Plotly/replay/restart/profiling compatibility of the common
+archive is a C3e task. No parallel reporting format is added.

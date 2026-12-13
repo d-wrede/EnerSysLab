@@ -2193,3 +2193,27 @@ pure functions add no independent commit lifecycle. Central modular builders,
 production adapters and TES contracts are unchanged. Interface details, the
 retained inverse-solar calculation limitation and deterministic reference
 assemblies are documented in [the C3c.3 report](modular_routing_c3c3.md).
+
+### Integrated modular solar/storage/network assembly
+
+`plant-1` now also supports `RoutedLayout`, the bounded common solar-field,
+independent PTES/buffer and serial boiler/substation assembly. This completes the
+physical coupling deferred in C3c.1–3 above, while retaining those earlier solar,
+series-storage and separate supply capabilities. Explicit YAML roles resolve
+registered components, controls and state ownership. Solar-70's migrated YAML
+preserves the original physical parameters and control settings; the old YAML
+and production runtime remain comparison references.
+
+The numerical contribution composes the existing `RoutingSupervisor`, thermal
+headers, `StorageStreams`, audited external TES group and joint iterative
+coordinator. Header mixing sees actual interval withdrawals; physical TES ports
+see only net transport, with separate independent gross circuit claims. Held
+weather air is distinct from initial/far soil. One plant-wide acceptance barrier
+prepares water, ground, boilers, routing state and all energy books before any
+installation. PathSim continues to own events, time and rejection. There is no
+new simulation engine, physical model, sequential charging strategy or automatic
+solver choice. The existing common result archive records accepted intervals,
+SI channel semantics, source provenance and component/interface/system balances.
+Full presentation/restart compatibility and broader seasonal validation remain
+separate follow-up work. See the [extended shared interface contract](modular_plant_interfaces.md#integrated-routed-assembly) and the [runnable Solar-70
+entries](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).

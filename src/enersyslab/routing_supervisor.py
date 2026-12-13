@@ -262,7 +262,7 @@ def _candidate(rates, streams, remaining, cascade=None):
         tuple(tuple(stream) for stream in streams),
         RoutingState(
             *(
-                rates[key] > 0
+                bool(rates[key] > 0)
                 for key in (
                     "existing_direct",
                     "existing_charge",
