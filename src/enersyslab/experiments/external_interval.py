@@ -192,19 +192,95 @@ class ExternalTES:
             dt,
         )
 
-    def commit(self, candidate):
+    def prepare_commit(self, candidate):
+        """Validate all fallible work before a group transfers any state.
+
+        The returned tuple is a private prepared assignment, never a signal.
+        Groups are single-threaded and may not call user code between prepare
+        and installation. This is an acceptance barrier, not crash recovery.
+        """
         if (
             not candidate.active
             or candidate.owner is not self.owner
-            or (candidate.generation != self.generation)
+            or candidate.generation != self.generation
         ):
             raise ValueError("Foreign or stale external candidate")
-        # Transfer ownership; coordinator never exposes candidates as signals.
-        self.model, self.state = candidate.model, candidate.result.state
-        self.energy_j += sum(candidate.exchange.enthalpy_j)
-        self.loss_j += candidate.exchange.loss_j
-        self.generation += 1
+        if (
+            candidate.dt_s <= 0
+            or not np.isfinite(candidate.dt_s)
+            or not np.isfinite(candidate.end_time_s)
+            or abs(candidate.end_time_s - self.state.time - candidate.dt_s)
+            > 1e-10
+        ):
+            raise ValueError("Invalid candidate endpoint")
+        exchange = candidate.exchange
+        values = (*exchange.mass_kg, *exchange.enthalpy_j, exchange.loss_j)
+        if not np.all(np.isfinite(values)):
+            raise ValueError("Nonfinite candidate exchange")
+        expected = candidate.dt_s * candidate.boundary.net_mass_flow_kg_per_s
+        if (
+            max(abs(np.asarray(exchange.mass_kg) - (expected, -expected)))
+            > 1e-12
+        ):
+            raise ValueError("Candidate mass conservation gate failed")
+        means = np.asarray(candidate.withdrawal_means_k)
+        if not np.all(np.isfinite(means)) or np.any(means <= 0):
+            raise ValueError("Invalid candidate withdrawal means")
+        net = candidate.boundary.net_mass_flow_kg_per_s
+        inlet = candidate.boundary.inlet_temperature_k
+        expected_enthalpy = (
+            (
+                expected * self.design.cp_j_per_kg_k * inlet,
+                -expected * self.design.cp_j_per_kg_k * means[1],
+            )
+            if net > 0
+            else (
+                expected * self.design.cp_j_per_kg_k * means[0],
+                -expected * self.design.cp_j_per_kg_k * inlet,
+            )
+            if net < 0
+            else (0.0, 0.0)
+        )
+        enthalpy = np.asarray(exchange.enthalpy_j)
+        if np.any(
+            abs(enthalpy - expected_enthalpy)
+            > (
+                1e-3
+                + 1e-8 * np.maximum(abs(enthalpy), np.abs(expected_enthalpy))
+            )
+        ):
+            raise ValueError("Candidate port enthalpy gate failed")
+        delta = candidate.model.get_stored_energy(candidate.result.state) - (
+            candidate.model.get_stored_energy(self.state)
+        )
+        energy = sum(exchange.enthalpy_j)
+        if not np.all(np.isfinite(candidate.result.state.temperatures)):
+            raise ValueError("Nonfinite candidate state")
+        if not np.isfinite(delta) or abs(delta - energy + exchange.loss_j) > (
+            1e-3 + 1e-8 * max(abs(delta), abs(energy))
+        ):
+            raise ValueError("Candidate energy conservation gate failed")
+        return (
+            candidate.model,
+            candidate.result.state,
+            self.energy_j + energy,
+            self.loss_j + exchange.loss_j,
+            self.generation + 1,
+        )
+
+    def _install_commit(self, candidate, prepared):
+        # Only plain attribute transfers; no callback, solve, or validation.
+        (
+            self.model,
+            self.state,
+            self.energy_j,
+            self.loss_j,
+            self.generation,
+        ) = prepared
         candidate.active = False
+
+    def commit(self, candidate):
+        self._install_commit(candidate, self.prepare_commit(candidate))
 
     def discard(self, candidate):
         """Discard by dropping the caller's reference; no committed writes."""
