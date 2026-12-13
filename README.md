@@ -122,6 +122,11 @@ component models, channel units/timing and layer ordering/heights. Unversioned
 older runs remain readable using their SI column suffixes; absent signals are
 not reconstructed from source inputs.
 
+Regular `validate` and `simulate` also recognize modular YAML. Modular Solar-70
+exports use these same plot/replay/restart/profiling tools; see the
+[complete usage sequence](projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+The explicit `validate-modular` and `simulate-modular` commands remain supported.
+
 ### Offline PTES replay
 
 ```bash

@@ -185,7 +185,11 @@ def read_result_json(path):
         if manifest_path.exists()
         else {}
     )
-    if manifest.get("result_version") == "2.0":
+    canonical_modular = content.get("units") == "SI" or (
+        path.name == "modular_configuration.json"
+        and content.get("scenario", {}).get("schema_version") == "0.1"
+    )
+    if manifest.get("result_version") == "2.0" and not canonical_modular:
         content = convert_document(content, to_si=True)
         if path.name == "manifest.json":
             for section in ("plant", "controls", "scenario"):

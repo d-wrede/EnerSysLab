@@ -399,3 +399,30 @@ are unrelated to these transfers.
 The follow-up [quick-win and solver-tolerance study](performance_quickwins.md)
 compares the unchanged routing-cost baseline with production optimizations,
 independently tests coupling tolerances and retains all conservation gates.
+
+
+## Modular runtime
+
+The same `simulate --profile` and optional `--profiler pyinstrument` options work
+with modular YAML, including the `simulate-modular` compatibility entry point.
+See the [Solar-70 command sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+Files and nesting semantics remain those documented above. `group.step`,
+`group.routing`, `group.prepare_sample` and `group.install_sample` measure bounded
+execution-group work; shared physical/controller work is not arbitrarily split
+among component IDs. `tes.trial`, `tes.copy_trial_model`,
+`tes.advance_trial_model` and `tes.prepare_commit` identify each storage owner.
+`recording.storage` measures profile observation, and `export.*` measures common
+trace/JSON/manifest writes. Saved solver traces additionally expose cumulative
+outer coupling evaluations/iterations, copy/advance counts and signed/absolute
+interface errors. Native accepted/rejected attempt counts come from PathSim.
+
+Modular total wall time covers construction, simulation and export, excluding
+configuration loading and diagnostics generation. Export phase time subtracts
+the nested simulation once; its child writer scopes remain included. Effective
+configuration, source hashes, dependency versions and Git metadata use the same
+reproducibility helper as production profiling. Ordinary CLI runs disable full
+per-attempt audit fingerprints with or without profiling; direct library builds
+retain them for targeted rejection tests. Fingerprints contain current state and
+at most the last accepted row, so growing history is never recopied per attempt.
+Accepted result recording and compact attempt decisions grow linearly. Disabled
+profiling installs no timers or wrappers and imports no optional profiler.

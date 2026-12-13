@@ -22,7 +22,7 @@ def summary_lines(balances, directory):
     """Missing metrics stay absent; generation alone is never coverage."""
     directory = Path(directory)
     totals = {}
-    if "network" in balances and "ptes_interface" in balances:
+    if (directory / "routing_summary.json").exists():
         totals = json.loads((directory / "routing_summary.json").read_text())
     else:
         # Single-store weather runtime already exports these energies in SI.

@@ -2214,6 +2214,40 @@ installation. PathSim continues to own events, time and rejection. There is no
 new simulation engine, physical model, sequential charging strategy or automatic
 solver choice. The existing common result archive records accepted intervals,
 SI channel semantics, source provenance and component/interface/system balances.
-Full presentation/restart compatibility and broader seasonal validation remain
-separate follow-up work. See the [extended shared interface contract](modular_plant_interfaces.md#integrated-routed-assembly) and the [runnable Solar-70
+Presentation/restart compatibility is implemented below; broader seasonal
+validation remains separate follow-up work. See the [extended shared interface contract](modular_plant_interfaces.md#integrated-routed-assembly) and the [runnable Solar-70
 entries](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+
+
+### Modular tooling and saved-run compatibility
+
+Regular CLI validation and simulation select production or modular loading from
+YAML, retaining the explicit modular commands. Duration and physical-state
+overrides are revalidated before graph construction. Plant/control/design values,
+physical equations, routing policy and numerical tolerances remain unchanged.
+The effective normalized modular snapshot remains independently revalidatable.
+
+`modular_results` adapts accepted runtime observations to the existing result
+writers, channel metadata, calendar reducer and fixed replay roles. It adds no
+reporting engine or physical solve. Both Plotly and Matplotlib consume the same
+SI saved-run reader and curve preparation, including the existing point budgets.
+Native accepted times and dt are unchanged. Water/ground profiles and inventories
+are sampled from the actual candidate in prepare and appended only in install;
+failed trials append nothing. Header temperatures and mass-weighted withdrawals
+are interval means, distinct from endpoint temperatures. Initial unknown interval
+observations remain missing. Report integrals use accepted interval claims and
+actual dt; no endpoint-power integration or retrospective balance correction is
+introduced. Calendar totals include source offsets and combined PTES/buffer
+inventory, with boiler fuel/loss/start counters and routing splits. Monthly start
+counts use endpoint events rather than interpolation into fractional starts.
+
+Physical restart reuses the existing schema 0.2 temperature YAML for complete
+per-storage water/soil profiles. Restart replaces initial conditions and resets
+time, controller/boiler state and energy books; it does not restore a PathSim
+checkpoint, solver caches or an old forcing position. Programmatic rejection
+audits remain available. CLI runs retain native attempt decisions but skip full
+per-attempt fingerprints, and fingerprints inspect only current state and the
+last accepted row, never complete historical row lists. Optional existing timing
+scopes aggregate TES, execution-group, solver, recording and export costs without
+installing instrumentation on ordinary runs. See the [usage sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points)
+and [shared interface details](modular_plant_interfaces.md).

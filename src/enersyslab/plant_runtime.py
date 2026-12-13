@@ -125,6 +125,7 @@ class PlantRuntime:
         }
         return dict(
             result_version="2.0",
+            units="SI",
             passed=all(r["passed"] for r in results.values()),
             accepted_intervals=next(iter(results.values()))[
                 "accepted_intervals"
@@ -145,6 +146,9 @@ class PlantRuntime:
         (path / "modular_result.json").write_text(
             json.dumps(result, indent=2) + "\n"
         )
+        from enersyslab.modular_results import export_routed
+
+        export_routed(self, result, path)
         return result
 
 

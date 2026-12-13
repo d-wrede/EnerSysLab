@@ -63,6 +63,7 @@ class AuditSimulation(Simulation):
     """Observe native decisions and lifecycle order without changing them."""
 
     def __init__(self, *args, **kwargs):
+        self.capture_audits = True
         self.attempts = []
         self.audit = lambda: None
         self.update_calls = self.loop_iterations = 0
@@ -87,9 +88,10 @@ class AuditSimulation(Simulation):
                 block.inputs[0] = 300.0
 
     def _timestep(self, dt=None, adaptive=True):
-        before = self.audit()
+        before = self.audit() if self.capture_audits else None
         outcome = super()._timestep(dt, adaptive)
-        self.attempts.append((bool(outcome[0]), before, self.audit()))
+        after = self.audit() if self.capture_audits else None
+        self.attempts.append((bool(outcome[0]), before, after))
         return outcome
 
 

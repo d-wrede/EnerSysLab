@@ -126,13 +126,22 @@ def build_replay(
     manifest, balance, traces = load_run(directory)
     plant = manifest.get("plant", {})
     components = plant.get("components", {})
-    routing = plant.get("solar_routing")
+    modular_roles = manifest.get("modular_roles", {})
+    if len(modular_roles) > 1:
+        raise ValueError("Fixed replay layout requires one routed assembly")
+    saved_roles = next(iter(modular_roles.values()), None)
+    routing = (
+        "direct_buffer_ptes" if saved_roles else plant.get("solar_routing")
+    )
     stores = [
         t
         for t in traces
         if "solar_energy_j" in t.data
         and "stored_energy_j" in t.data
-        and (routing != "direct_buffer_ptes" or t.name == "ptes")
+        and (
+            routing != "direct_buffer_ptes"
+            or t.name == (saved_roles["storage"] if saved_roles else "ptes")
+        )
     ]
     if len(stores) != 1 or routing not in (None, "direct_buffer_ptes"):
         raise ValueError("Unsupported Tempelhof replay storage/routing")
@@ -142,9 +151,14 @@ def build_replay(
         raise ValueError("Replay traces require matching positive coverage")
     if end / step_s > 200_000:
         raise ValueError("Replay grid exceeds 200000 intervals")
-    # Retain hourly forcing boundaries even with a non-divisor step size.
+    offset = manifest.get("time_reference", {}).get("source_time_offset_s", 0)
+    # Retain source-hour boundaries even with a non-divisor step or offset.
     grid = np.unique(
-        np.r_[np.arange(0, end, step_s), np.arange(0, end, 3600), end]
+        np.r_[
+            np.arange(0, end, step_s),
+            np.arange(3600 - offset % 3600, end, 3600),
+            end,
+        ]
     )
     warnings = []
     exported = {}
@@ -252,19 +266,22 @@ def build_replay(
             "Fehlende Erdzellen bleiben schraffiert; für vollständige Werte "
             "die Simulation mit dem erweiterten Ergebnisexport neu ausführen."
         )
-    forcing = _forcing(manifest, grid, warnings)
-    sun = np.array([sun_vector(t, latitude, longitude) for t in grid])
+    calendar_grid = grid + offset
+    forcing = _forcing(manifest, calendar_grid, warnings)
+    sun = np.array([sun_vector(t, latitude, longitude) for t in calendar_grid])
     # Haurwitz reference evaluated at the same hourly midpoints as GHI.
-    effective = np.minimum(grid, np.nextafter(end, 0))
+    effective = np.minimum(calendar_grid, np.nextafter(end + offset, 0))
     midpoint = np.floor(effective / 3600) * 3600 + 1800
     up = np.array([sun_vector(t, latitude, longitude)[2] for t in midpoint])
     clear = 1098 * np.maximum(up, 0) * np.exp(-0.059 / np.maximum(up, 1e-6))
-    roles = {"storage": storage.name}
+    roles = dict(saved_roles) if saved_roles else {"storage": storage.name}
     for role, kind in (
         ("solar", "solar_thermal"),
         ("boiler", "heat_generator"),
         ("load", "thermal_load"),
     ):
+        if saved_roles:
+            continue
         matches = [c for c, spec in components.items() if spec["kind"] == kind]
         aggregate_boilers = (
             role == "boiler" and routing == "direct_buffer_ptes"
@@ -324,7 +341,7 @@ def build_replay(
     return dict(
         replay_version=REPLAY_VERSION,
         title=Path(directory).name,
-        time_s=_numbers(grid),
+        time_s=_numbers(calendar_grid),
         time_reference=manifest.get("time_reference"),
         calendar="2015 non-leap display calendar, fixed MEZ, no DST",
         location=dict(

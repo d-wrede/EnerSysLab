@@ -177,5 +177,26 @@ final soil profiles and independent water/soil books. Summary balances also
 compare gross circuit totals with physical net port totals and boiler useful heat
 with independently accumulated network pellet heat. Signed and cumulative
 absolute interface errors remain separate. Existing legacy display-unit exports
-are unchanged; full Plotly/replay/restart/profiling compatibility of the common
-archive is a C3e task. No parallel reporting format is added.
+are unchanged. The common saved-run adaptation now supplies the established CSV,
+manifest, balance, calendar, replay and restart contracts, using the existing
+writers and reducers. The SI modular archive remains available beside these
+portable presentation files; `read_result_json` recognizes its explicit SI tag.
+Full water and soil observations are prepared with accepted rows, without
+reconstructing missing historical profiles. Unknown initial interval quantities
+remain missing; actual initial states and cumulative books are recorded at zero.
+
+Regular CLI commands detect the YAML family; explicit modular commands retain
+compatibility. Short duration overrides filter only future forcing events and
+revalidate the complete configuration. Physical restart validates complete
+per-owner water/soil profiles through the existing unit mechanism. It starts a
+new scenario and new books, not a numerical continuation. Source offsets govern
+weather/sun/calendar display and calendar aggregation, while CSV times retain
+scenario-relative seconds. Replay roles are saved explicitly; the existing fixed
+renderer accepts one routed assembly, not arbitrary graph layouts.
+
+Opt-in profiling reuses `Timings`, `SolverStatistics`, reproducibility metadata,
+the existing diagnostics files and optional Pyinstrument. Execution-group scopes
+report shared routing/controller work honestly; TES copy/advance scopes identify
+individual owners. Recording and export are timed separately. CLI runs skip full
+rollback fingerprints; direct library audits remain available and fingerprint
+only current state and the last row, not growing historical row lists.

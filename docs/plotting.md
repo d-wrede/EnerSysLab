@@ -344,3 +344,15 @@ the default browser; it does not yet provide an embedded desktop viewer.
 Static Plotly image output is also possible, but loses the interactive benefits.
 See [Plotly display options](https://plotly.com/python/renderers/) and
 [hover modes](https://plotly.com/python/hover-text-and-formatting/).
+
+
+### Modular results
+
+The regular plot command accepts newly exported modular routed Solar-70 runs and
+short solar/storage/supply references. No runtime or TES dependency is loaded.
+Both renderers share `load_run` and `prepare_curves`, including interval-mean
+powers/flows, endpoint water/ground profiles, cumulative routing and boiler
+energies, boiler modes/starts, and native dt/coupling diagnostics. The existing
+`--max-points`, `--full-resolution`, time-window and renderer options apply.
+Older JSON-only modular runs lack historical ground/layer observations and must
+be rerun to obtain these traces; the plot command never reconstructs them.

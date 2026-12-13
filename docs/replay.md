@@ -241,3 +241,21 @@ Der erweiterte Export wird mit synthetischen Profilen gegen den vollständigen,
 akzeptierten Modellzustand geprüft, einschließlich Reihenfolge und Einheiten.
 Die getrennte Sohlentemperatur ist auch im Modell nicht unabhängig aufgelöst.
 Der Film behauptet keine physikalische Validierung gegen Standortmessungen.
+
+
+## Modular Solar-70 saved runs
+
+New modular routed runs use the same offline React/TypeScript renderer, replay
+JSON contract and `enersyslab replay` command. Explicit saved component roles
+replace assumptions about production component IDs. PTES layers, full ground
+cells, buffer state, solar split and actual cascade/network delivery come from
+the common accepted-step CSVs. The existing symbols still show one aggregate
+cascade and one buffer. Replay supports one routed assembly; the short modular
+solar/storage/supply references have no matching fixed layout.
+
+CSV times remain scenario-relative; replay applies the saved source offset to
+its display grid, source-hour boundaries, weather and sun. Missing or modified
+original weather disables cloud evidence with a data notice. Saved POA and
+thermal channels remain available. Newly exported HTML plays without source data
+or a server. Older JSON-only modular runs must be rerun for missing historical
+profiles. See the [complete usage sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).

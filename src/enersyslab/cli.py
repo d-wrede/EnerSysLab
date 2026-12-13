@@ -19,7 +19,16 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("simulate", help="Run the PathSim water graph")
     run.add_argument("scenario", type=Path)
     run.add_argument("--output", type=Path, default=Path("results"))
-    for command in (validate, run):
+    modular_commands = []
+    for name in ("validate-modular", "simulate-modular"):
+        modular = commands.add_parser(name, help="Bounded modular YAML system")
+        modular.add_argument("scenario", type=Path)
+        if name == "simulate-modular":
+            modular.add_argument(
+                "--output", type=Path, default=Path("results")
+            )
+        modular_commands.append(modular)
+    for command in (validate, run, *modular_commands):
         command.add_argument(
             "--initial-state-from",
             type=Path,
@@ -28,13 +37,6 @@ def main(argv: list[str] | None = None) -> int:
                 "or a run directory"
             ),
         )
-    for name in ("validate-modular", "simulate-modular"):
-        modular = commands.add_parser(name, help="Bounded modular YAML system")
-        modular.add_argument("scenario", type=Path)
-        if name == "simulate-modular":
-            modular.add_argument(
-                "--output", type=Path, default=Path("results")
-            )
     plot = commands.add_parser("plot", help="Plot a completed saved run")
     plot.add_argument("run_directory", type=Path)
     plot.add_argument("--output", type=Path)
@@ -87,32 +89,31 @@ def main(argv: list[str] | None = None) -> int:
         "albedo",
     ):
         solar.add_argument("--" + name, type=float, required=True)
-    duration_options = run.add_mutually_exclusive_group()
-    duration_options.add_argument(
-        "--duration-s", type=float, help="Validated short-run override"
-    )
-    duration_options.add_argument(
-        "--duration", help="Short run, e.g. 12h or 7d"
-    )
-    run.add_argument("--profile", action="store_true")
-    run.add_argument("--profiler", choices=("pyinstrument",))
+    for command in (run, modular_commands[1]):
+        duration_options = command.add_mutually_exclusive_group()
+        duration_options.add_argument(
+            "--duration-s", type=float, help="Validated short-run override"
+        )
+        duration_options.add_argument("--duration", help="Short run, e.g. 12h")
+        command.add_argument("--profile", action="store_true")
+        command.add_argument("--profiler", choices=("pyinstrument",))
     args = parser.parse_args(argv)
     try:
-        if args.command in ("validate-modular", "simulate-modular"):
-            from enersyslab.modular_config import load_modular
+        if args.command in (
+            "validate",
+            "simulate",
+            "validate-modular",
+            "simulate-modular",
+        ):
+            from enersyslab.modular_config import read_yaml
 
-            configuration = load_modular(args.scenario)
-            if args.command == "simulate-modular":
-                from enersyslab.modular_runtime import build_modular
+            raw = read_yaml(args.scenario)
+            if args.command.endswith("-modular") or (
+                isinstance(raw, dict) and "modular_version" in raw
+            ):
+                from enersyslab.modular_tooling import modular_command
 
-                result = build_modular(configuration).export(args.output)
-                print(
-                    "Modular energy balance OK; "
-                    f"{result['accepted_intervals']} accepted intervals"
-                )
-            else:
-                print("Modular configuration valid")
-            return 0
+                return modular_command(args)
         if args.command == "replay":
             from enersyslab.replay import export_replay
 

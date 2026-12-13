@@ -7,7 +7,17 @@ import numpy as np
 MWH_J = 3.6e9
 
 
-def calendar_report(times, channels, data, capacity_j_per_k, *, house=False):
+def calendar_report(
+    times,
+    channels,
+    data,
+    capacity_j_per_k,
+    *,
+    house=False,
+    time_offset_s=0,
+    extra_energy_channels=(),
+    counter_channels=(),
+):
     """Difference cumulative integrals at month edges; preserve inventory.
 
     Linear interpolation only splits an interval crossing a calendar boundary;
@@ -53,8 +63,23 @@ def calendar_report(times, channels, data, capacity_j_per_k, *, house=False):
                 "delivered_energy_j",
                 "unmet_energy_j",
                 "loss_energy_j",
+                *extra_energy_channels,
             )
         }
+        energies.update(
+            {
+                c: float(
+                    values[c][np.searchsorted(times, end, side="right") - 1]
+                    - values[c][
+                        np.searchsorted(times, start, side="right") - 1
+                    ]
+                    if c.endswith("_starts")
+                    else np.interp(end, times, values[c])
+                    - np.interp(start, times, values[c])
+                )
+                for c in counter_channels
+            }
+        )
         initial, final = state(start), state(end)
         energies["stored_energy_change_mwh"] = (
             final["stored_energy_relative_0_deg_c_mwh"]
@@ -81,17 +106,17 @@ def calendar_report(times, channels, data, capacity_j_per_k, *, house=False):
 
     months = []
     start = 0.0
+    calendar_end = 0.0
     for month in range(1, 13):
-        end = min(
-            start + calendar.monthrange(2001, month)[1] * 86400,
-            float(times[-1]),
-        )
+        calendar_end += calendar.monthrange(2001, month)[1] * 86400
+        end = min(calendar_end - time_offset_s, float(times[-1]))
         if end > start:
             months.append(dict(month=month, **period(start, end)))
-        start = end
+            start = end
     return {
         "time_reference": "non-leap TRY calendar, fixed MEZ, no DST",
         "temperature_order": temperatures,
+        "source_time_offset_s": time_offset_s,
         "source_attribution": (
             "Non-boiler network heat = delivered minus isolated boiler heat; "
             "includes initial PTES inventory; no solar-origin tracer."

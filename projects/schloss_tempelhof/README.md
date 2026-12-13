@@ -303,14 +303,38 @@ Prepare the existing local weather/solar/demand inputs as described above, then
 run from the repository root:
 
 ```bash
-uv run --locked --extra tes-1d enersyslab validate-modular \
+# Prepare local weather/solar/demand as described above, then validate.
+uv run --locked enersyslab validate \
   projects/schloss_tempelhof/scenarios/modular_solar_70.yaml
-uv run --locked --extra tes-1d enersyslab simulate-modular \
+
+# Short runs; omit --duration to use the configured 24 hours.
+uv run --locked --extra tes-1d enersyslab simulate \
   projects/schloss_tempelhof/scenarios/modular_solar_70_summer.yaml \
-  --output results/modular-solar70-summer
-uv run --locked --extra tes-1d enersyslab simulate-modular \
+  --duration 30m --output results/modular-solar70-summer
+uv run --locked --extra tes-1d enersyslab simulate \
   projects/schloss_tempelhof/scenarios/modular_solar_70_winter.yaml \
-  --output results/modular-solar70-winter
+  --duration 30m --output results/modular-solar70-winter
+
+# Saved-run tools need no TES dependency or physical model reconstruction.
+uv run --locked enersyslab plot results/modular-solar70-summer --max-points 1000
+uv run --locked enersyslab plot results/modular-solar70-winter --renderer matplotlib
+uv run --locked enersyslab replay results/modular-solar70-summer --step-s 150
+# Open results/modular-solar70-summer/replay.html in a browser.
+
+# Physical restart: profiles only, new scenario time and energy books.
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_winter.yaml \
+  --duration 30m --initial-state-from results/modular-solar70-summer \
+  --output results/modular-solar70-restarted
+
+# Existing lightweight diagnostics; Pyinstrument is optional.
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_summer.yaml \
+  --duration 30m --profile --output results/modular-solar70-profile
+uv run --locked --extra tes-1d --extra profiling enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_summer.yaml \
+  --duration 30m --profile --profiler pyinstrument \
+  --output results/modular-solar70-stacks
 ```
 
 The full-period entry preserves the original 365-day forcing coverage; validation
@@ -321,11 +345,46 @@ applied at each run's own time zero. These are representative integration
 windows, not seasonally warmed inventories or annual-yield predictions.
 
 A short synthetic complete-plant case requiring no local data is available as
-`examples/modular_routing/scenario.yaml` with the same `simulate-modular` CLI.
-The existing common result JSONs retain component identities, SI quantities,
-accepted interval timing, actual versus commanded boiler heat, gross circuit
-versus physical net storage exchanges, layer profiles, independent balances and
-source provenance. Plotly, replay, restart and profiling compatibility of this
-common archive is reserved for C3e. Longer seasonal/annual validation belongs
-to C3d. The old `scenarios/tempelhof_solar_70.yaml` remains executable through
-`enersyslab simulate` as the comparison reference.
+`examples/modular_routing/scenario.yaml`. Regular `validate`/`simulate` detect the
+supported configuration from its YAML discriminator; `validate-modular` and
+`simulate-modular` remain compatible aliases with the same restart/duration and
+profiling options. `--duration-s` is also supported. Overrides shorten the run,
+retain forcing events inside it, and leave the YAML files unchanged. The terminal
+prints accepted intervals, demand/delivered/unmet/pellet heat and balance status.
+
+`modular_configuration.json` remains the revalidatable normalized configuration;
+`modular_result.json` remains the accepted-interval SI audit archive for `plant-1`.
+The existing `manifest.json`, component CSVs, `energy_balance.json`,
+`routing_summary.json`, `calendar_energy_report.json` and `restart_state.yaml`
+now serve the standard saved-run tools. Portable CSVs use °C/kW/kWh; Python's
+saved-run reader returns SI. Initial temperatures and ground profiles are real
+initial states; unknown initial interval powers remain absent (NaN in CSV).
+Profiles, header means, withdrawal means and actual net port exchanges stay
+distinct. Monthly and run totals include routing splits, boiler fuel/loss/useful
+energies and starts. The calendar report's water inventory combines PTES and
+buffer; its displayed layer profile belongs to PTES. Non-boiler delivery includes
+initial inventory and is not a solar-origin tracer.
+
+Replay reuses the existing fixed Tempelhof renderer and saved explicit roles,
+including arbitrary supported component IDs. It supports one routed assembly,
+one PTES, one buffer and the existing cascade symbol; other modular reference
+assemblies support plots but have no matching replay layout. Source offsets apply
+to replay weather, sun and calendar labels as well as monthly reporting. Verified
+original weather is optional for replay export; the exported HTML plays offline.
+The existing renderer retains its aggregate boiler and buffer symbols.
+
+Restart loads PTES water layers, all soil cells and buffer water layers through
+the existing YAML unit mechanism, replacing each complete saved component state.
+It resets clock, forcing position to the selected scenario's source offset,
+controller/boiler state and all energy books. This is not a numerical checkpoint
+or seamless continuation; ground inventory changes are relative to the restarted
+profile. `validate --initial-state-from ...` checks compatibility before a run.
+
+Profiling writes the existing `diagnostics/` files, with component TES copy/advance
+scopes, routing/execution-group work, outer coupling evaluations, native solver
+acceptance/rejection, recording and export. With profiling off no timing wrappers
+are installed. Ordinary CLI runs disable full per-attempt rollback fingerprints;
+programmatic runtimes retain the audit hook for targeted rejection tests. Result
+history and scalar attempt records grow linearly; no historical rows are copied
+into each fingerprint. Broader seasonal/annual validation belongs to C3d. The old
+`scenarios/tempelhof_solar_70.yaml` remains executable through `simulate`.

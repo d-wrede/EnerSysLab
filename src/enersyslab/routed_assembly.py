@@ -22,6 +22,7 @@ from enersyslab.experiments.storage_interfaces import (
 )
 from enersyslab.heat_supply_runtime import _gate
 from enersyslab.junctions import ThermalJunction
+from enersyslab.modular_results import storage_observations
 from enersyslab.modular_runtime import Runtime
 from enersyslab.pellet import BoilerState
 from enersyslab.plant_runtime import AssemblyRuntime
@@ -245,6 +246,12 @@ class RoutedCoordinator(IntervalCoordinator):
         self.initial_energies = tuple(
             m.model.get_stored_energy(m.state) for m in self.external.members
         )
+        self.initial_observations = {
+            name: storage_observations(member)
+            for name, member in zip(
+                a.stores, self.external.members, strict=True
+            )
+        }
         self.active_set_retries = 0
 
     def step(self, t, dt):
@@ -394,6 +401,19 @@ class RoutedCoordinator(IntervalCoordinator):
         row = dict(
             time_s=t,
             dt_s=dt,
+            ambient_temperature_k=self.assembly.ambient,
+            irradiance_w_per_m2=self.assembly.irradiance,
+            diagnostics=dict(
+                coupling_evaluations=self.evaluations,
+                coupling_iterations=self.iterations,
+                maximum_temperature_residual_k=self.maximum_temperature_residual_k,
+                interface_signed_energy_j=self.interface_signed_j
+                + self.pending[1],
+                interface_absolute_energy_j=self.interface_absolute_j
+                + abs(self.pending[1]),
+                tes_copies=sum(m.copies for m in self.external.members),
+                tes_advances=sum(m.advances for m in self.external.members),
+            ),
             network=asdict(o),
             routing=dict(r),
             routing_state=asdict(route.state),
@@ -401,6 +421,7 @@ class RoutedCoordinator(IntervalCoordinator):
             storages={
                 n: dict(
                     **asdict(stream),
+                    observations=storage_observations(member, candidate=c),
                     upper_header_temperature_k=headers[2 * i],
                     lower_header_temperature_k=headers[2 * i + 1],
                     withdrawal_means_k=list(c.withdrawal_means_k),
@@ -413,11 +434,12 @@ class RoutedCoordinator(IntervalCoordinator):
                     port_energy_j=list(c.exchange.enthalpy_j),
                     loss_energy_j=c.exchange.loss_j,
                 )
-                for i, (n, stream, c) in enumerate(
+                for i, (n, stream, c, member) in enumerate(
                     zip(
                         self.assembly.layout.stores,
                         streams,
                         candidate.members,
+                        self.external.members,
                         strict=True,
                     )
                 )
