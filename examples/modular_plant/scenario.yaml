@@ -1,0 +1,70 @@
+modular_version: plant-1
+plant: plant.yaml
+controls: controls.yaml
+scenario:
+  schema_version: '0.2'
+  duration_s: 60
+  max_dt_s: 5
+  initial_state:
+    tes:
+      temperatures_deg_c:
+      - 60
+      - 55
+      - 50
+      - 45
+      - 40
+      - 35
+      ground_temperature_deg_c: 12
+    buffer:
+      temperatures_deg_c:
+      - 30
+      - 29
+      - 28
+      - 27
+      - 26
+    lead:
+      mode: 0
+    follower:
+      mode: 0
+  storage_inputs:
+    tes:
+      ambient_temperature_deg_c: 20
+      far_ground_temperature_deg_c: 10
+    buffer:
+      ambient_temperature_deg_c: 20
+  inputs:
+    solar:
+    - time_s: 0.0
+      irradiance_w_per_m2: 1200
+      ambient_temperature_deg_c: 20.0
+      required_supply_temperature_deg_c: 65
+      charge_enabled: true
+      demand_mass_flow_kg_per_s: 0
+      heat_demand_kw: 0
+      load_supply_temperature_deg_c: 50.0
+      load_return_temperature_deg_c: 25.0
+    - time_s: 30
+      irradiance_w_per_m2: 0
+      ambient_temperature_deg_c: 20.0
+      required_supply_temperature_deg_c: 65
+      charge_enabled: false
+      demand_mass_flow_kg_per_s: 0
+      heat_demand_kw: 0
+      load_supply_temperature_deg_c: 50.0
+      load_return_temperature_deg_c: 25.0
+    - time_s: 45
+      irradiance_w_per_m2: 0
+      ambient_temperature_deg_c: 20.0
+      required_supply_temperature_deg_c: 65
+      charge_enabled: false
+      demand_mass_flow_kg_per_s: 0.2
+      heat_demand_kw: 30
+      load_supply_temperature_deg_c: 50.0
+      load_return_temperature_deg_c: 20
+    supply:
+    - time_s: 0.0
+      heat_demand_kw: 150.0
+      required_supply_temperature_deg_c: 60.0
+    - time_s: 43.0
+      heat_demand_kw: 400.0
+      required_supply_temperature_deg_c: 60.0

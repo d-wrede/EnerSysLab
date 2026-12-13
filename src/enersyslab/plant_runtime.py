@@ -1,0 +1,169 @@
+"""Shared PathSim graph construction and transactional plant acceptance.
+
+Assemblies supply numerical blocks, not clocks. Only PathSim calls the barrier
+at an accepted endpoint. Preparation must be read-only for committed state;
+installation transfers prevalidated assignments without callbacks or solves.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from pathsim.blocks import Block
+from pathsim.solvers import RKBS32
+
+from enersyslab.experiments.native_pathsim import AuditSimulation
+from enersyslab.modular_config import Layout, ModularConfiguration
+
+
+class AcceptanceParticipant(Protocol):
+    """Private candidate lifecycle shared by storage and routed heat groups.
+
+    Returned preparation data may reference private candidate state. It must
+    contain all fallible computations and ledger increments. Installation may
+    only transfer these assignments and append prepared accepted records.
+    Discard drops candidates; it does not revert PathSim's integration engine.
+    """
+
+    requires_candidate: bool
+    pending: object | None
+
+    def prepare_sample(self, t: float, dt: float) -> object: ...
+    def install_sample(self, ready: object) -> None: ...
+    def discard_pending(self) -> None: ...
+
+
+class AcceptanceBarrier(Block):
+    """Prepare all candidates before installation."""
+
+    _samples_outputs = True
+
+    def __init__(self, participants):
+        super().__init__()
+        self.participants = tuple(participants)
+        if len({id(p) for p in self.participants}) != len(self.participants):
+            raise ValueError("Distinct acceptance participants required")
+
+    def sample(self, t, dt):
+        try:
+            if (
+                t > 0
+                and dt > 0
+                and any(
+                    getattr(p, "requires_candidate", False)
+                    and p.pending is None
+                    for p in self.participants
+                )
+            ):
+                raise ValueError("Missing plant interval candidate")
+            prepared = tuple(
+                p.prepare_sample(t, dt) for p in self.participants
+            )
+        except Exception:
+            for participant in self.participants:
+                participant.discard_pending()
+            raise
+        for participant, ready in zip(
+            self.participants, prepared, strict=True
+        ):
+            participant.install_sample(ready)
+
+
+def plant_simulation(blocks, connections, participants, scenario, audit):
+    """Build one native graph and acceptance barrier."""
+    simulation = AuditSimulation(
+        [AcceptanceBarrier(participants), *blocks],
+        connections,
+        Solver=RKBS32,
+        dt=scenario.max_dt_s,
+        dt_max=scenario.max_dt_s,
+        tolerance_lte_abs=1e-8,
+        tolerance_lte_rel=1e-8,
+        log=False,
+    )
+    simulation.audit = audit
+    return simulation
+
+
+@dataclass
+class AssemblyRuntime:
+    """Numerical graph contribution with an existing result view."""
+
+    view: object
+    blocks: list
+    connections: list
+    participants: tuple[AcceptanceParticipant, ...]
+    audit: object
+
+
+@dataclass
+class PlantRuntime:
+    config: ModularConfiguration
+    simulation: AuditSimulation
+    assemblies: dict[str, AssemblyRuntime]
+
+    def run(self):
+        self.simulation.reset()
+        initial = {
+            name: part.view.initial_energies()
+            for name, part in self.assemblies.items()
+            if isinstance(self.config.plant.assemblies[name], Layout)
+        }
+        self.simulation.run(self.config.scenario.duration_s, reset=False)
+        results = {
+            name: (
+                part.view.result(initial[name])
+                if name in initial
+                else part.view.result()
+            )
+            for name, part in self.assemblies.items()
+        }
+        return dict(
+            result_version="2.0",
+            passed=all(r["passed"] for r in results.values()),
+            accepted_intervals=next(iter(results.values()))[
+                "accepted_intervals"
+            ],
+            rejected_attempts=sum(not a[0] for a in self.simulation.attempts),
+            assemblies=results,
+        )
+
+    def export(self, output):
+        # The common snapshot uses canonical SI and schema 0.1 throughout;
+        # identity mappings are preserved without interpreting ID suffixes.
+        result = self.run()
+        path = Path(output)
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "modular_configuration.json").write_text(
+            json.dumps(self.config.model_dump(), indent=2) + "\n"
+        )
+        (path / "modular_result.json").write_text(
+            json.dumps(result, indent=2) + "\n"
+        )
+        return result
+
+
+def build_plant(configuration):
+    from enersyslab.heat_supply_runtime import build_supply_assembly
+    from enersyslab.modular_runtime import build_solar_assembly
+
+    config = ModularConfiguration.model_validate(configuration.model_dump())
+    parts = {}
+    for name, layout in config.plant.assemblies.items():
+        builder = (
+            build_solar_assembly
+            if isinstance(layout, Layout)
+            else build_supply_assembly
+        )
+        parts[name] = builder(config.assembly_configuration(name))
+    simulation = plant_simulation(
+        [block for part in parts.values() for block in part.blocks],
+        [link for part in parts.values() for link in part.connections],
+        tuple(p for part in parts.values() for p in part.participants),
+        config.scenario,
+        lambda: tuple(part.audit() for part in parts.values()),
+    )
+    for part in parts.values():
+        part.view.simulation = simulation
+    return PlantRuntime(config, simulation, parts)

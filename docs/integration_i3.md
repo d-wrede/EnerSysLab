@@ -115,3 +115,12 @@ führt keine Jahresberechnung aus.
 Der vorbereitete Folgebranch `develop/modular-solar70-c3c` mit Worktree
 `/tmp/enersyslab-c3c` startet auf dem getesteten Integrationscommit.
 Die C3c-Erweiterungen sind dort noch nicht implementiert.
+
+## Fortschreibung C3c.1
+
+Die oben beschriebenen offenen Punkte 1 und 4 werden durch den gemeinsamen
+Konfigurations-, Graph- und Akzeptanzaufbau aus C3c.1 bearbeitet. Der historische
+I3-Befund bleibt als Beschreibung des Basisstands erhalten. Ausführbarer Umfang,
+Grenzen und Validierung stehen im [C3c.1-Ergebnisbericht](modular_runtime_c3c1.md);
+die konkreten Übergabeverträge für C3c.2 und C3c.3 im
+[gemeinsamen Schnittstellenvertrag](modular_plant_interfaces.md).

@@ -115,7 +115,7 @@ class IntervalGroup:
             raise
         return GroupCandidate(tuple(candidates), boundary)
 
-    def commit(self, candidate):
+    def prepare_commit(self, candidate):
         if len(candidate.members) != len(self.members):
             raise ValueError("Candidate/member cardinality differs")
         if (
@@ -134,10 +134,16 @@ class IntervalGroup:
             for trial in candidate.members:
                 trial.active = False
             raise
+        return prepared
+
+    def _install_commit(self, candidate, prepared):
         for member, trial, ready in zip(
             self.members, candidate.members, prepared, strict=True
         ):
             member._install_commit(trial, ready)
+
+    def commit(self, candidate):
+        self._install_commit(candidate, self.prepare_commit(candidate))
 
     def discard(self, candidate):
         if candidate is not None:

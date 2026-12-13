@@ -16,6 +16,8 @@ class IntervalCoordinator(Block):
     a scheduler or an automatic strategy selector. No external LTE is claimed.
     """
 
+    requires_candidate = True
+
     def __init__(
         self,
         external: ThermalIntervalModel,
@@ -179,36 +181,68 @@ class IntervalCoordinator(Block):
             raise
         return True, 0.0, None
 
-    def sample(self, t, dt):
+    def prepare_sample(self, t, dt):
+        """Prepare physical installation and accepted ledger increments."""
         if self.pending is None:
-            return
+            return None
         candidate, mismatch, errors, throughput = self.pending
         if abs(candidate.end_time_s - t) > 1e-10:
             raise ValueError("External and PathSim endpoint times differ")
-        self.external.commit(candidate)
-        self.interface_signed_j += mismatch
-        self.interface_absolute_j += abs(mismatch)
-        if not self.circuit_interface_signed_j.size:
-            self.circuit_interface_signed_j = np.zeros_like(errors)
-            self.circuit_interface_absolute_j = np.zeros_like(errors)
-        self.circuit_interface_signed_j += errors
-        self.circuit_interface_absolute_j += abs(errors)
-        self.mass_residual_kg += abs(sum(candidate.exchange.mass_kg))
-        self.throughput_j += throughput
-        self.storage_throughput_j += abs(sum(candidate.exchange.enthalpy_j))
-        self.accepted.append((t, dt, candidate.substeps))
-        self.boundaries.append(
+        physical = self.external.prepare_commit(candidate)
+        signed = self.circuit_interface_signed_j
+        absolute = self.circuit_interface_absolute_j
+        if not signed.size:
+            signed = np.zeros_like(errors)
+            absolute = np.zeros_like(errors)
+        return (
+            candidate,
+            physical,
+            self.interface_signed_j + mismatch,
+            self.interface_absolute_j + abs(mismatch),
+            signed + errors,
+            absolute + abs(errors),
+            self.mass_residual_kg + abs(sum(candidate.exchange.mass_kg)),
+            self.throughput_j + throughput,
+            self.storage_throughput_j
+            + abs(sum(candidate.exchange.enthalpy_j)),
+            (t, dt, candidate.substeps),
             (
                 t,
                 dt,
                 candidate.boundary.net_mass_flow_kg_per_s,
                 candidate.boundary.inlet_temperature_k,
-            )
+            ),
         )
+
+    def install_sample(self, ready):
+        if ready is None:
+            return
+        (
+            candidate,
+            physical,
+            self.interface_signed_j,
+            self.interface_absolute_j,
+            self.circuit_interface_signed_j,
+            self.circuit_interface_absolute_j,
+            self.mass_residual_kg,
+            self.throughput_j,
+            self.storage_throughput_j,
+            accepted,
+            boundary,
+        ) = ready
+        self.external._install_commit(candidate, physical)
+        self.accepted.append(accepted)
+        self.boundaries.append(boundary)
         self.pending = None
+
+    def sample(self, t, dt):
+        self.install_sample(self.prepare_sample(t, dt))
 
     def revert(self):
         super().revert()
+        self.discard_pending()
+
+    def discard_pending(self):
         if self.pending is not None:
             self.external.discard(self.pending[0])
         self.pending = None

@@ -1,0 +1,25 @@
+schema_version: '0.2'
+assemblies:
+  solar:
+    schema_version: '0.2'
+    variant: A
+    pump: pump
+    sample_period_s: 5
+    solar:
+      strategy: feedforward_pi
+      minimum_flow_kg_per_s: 0.01
+      maximum_flow_kg_per_s: 0.2
+      target_reserve_k: 5.0
+    maximum_temperature_deg_c: 95.0
+  supply:
+    schema_version: '0.2'
+    pump: network_pump
+    cascade:
+      model: pellet_cascade
+      actuator: lead
+      follower: follower
+      maximum_temperature_deg_c: 80.0
+      enabled: true
+      restart_hysteresis_kw: 5.0
+      stage_on_hysteresis_kw: 10.0
+      stage_off_hysteresis_kw: 20.0

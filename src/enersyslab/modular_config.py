@@ -14,6 +14,7 @@ from enersyslab.config import (
     GroundParameters,
     Identifier,
     NonNegative,
+    PelletCascadeController,
     Positive,
     StratifiedInputs,
     StratifiedState,
@@ -53,6 +54,36 @@ class Link(Contract):
     target: str
 
 
+class ComponentPlant(VersionedContract):
+    """Shared registered components, media and physical interface namespace."""
+
+    components: dict[Identifier, Component]
+    media: dict[Identifier, Water]
+    connections: list[Link]
+
+    @model_validator(mode="after")
+    def physical_interfaces(self):
+        ids = [link.id for link in self.connections]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Connection interface IDs must be unique")
+        if any(c.medium not in self.media for c in self.components.values()):
+            raise ValueError("Every component requires a declared medium")
+        return self
+
+    def validate_ports(self):
+        ports = {
+            f"{name}.{port}"
+            for name, item in self.components.items()
+            for port in MODEL_REGISTRY[item.model].ports
+        }
+        if any(
+            endpoint not in ports
+            for link in self.connections
+            for endpoint in (link.source, link.target)
+        ):
+            raise ValueError("Unknown physical port in connection")
+
+
 class Layout(Contract):
     hot: Identifier
     cold: Identifier
@@ -70,15 +101,12 @@ class Layout(Contract):
 class Group(Contract):
     id: Identifier
     kind: Literal["algebraic", "interval"]
-    strategy: Literal["root", "iterative", "explicit-single"]
+    strategy: Literal["root", "iterative", "explicit-single", "analytic"]
     members: list[Identifier] = Field(min_length=1)
     temperature_tolerance_k: Positive | None = None
 
 
-class Plant(VersionedContract):
-    components: dict[Identifier, Component]
-    media: dict[Identifier, Water]
-    connections: list[Link]
+class Plant(ComponentPlant):
     layout: Layout
     execution_groups: list[Group]
 
@@ -137,11 +165,7 @@ class Plant(VersionedContract):
             raise ValueError(
                 "All connected components require one declared medium"
             )
-        ports = {
-            f"{name}.{port}"
-            for name, item in c.items()
-            for port in MODEL_REGISTRY[item.model].ports
-        }
+        self.validate_ports()
         links = [(f"{a.cold}.solar", f"{a.charge_path[0]}.inlet")]
         links.extend(
             (f"{left}.outlet", f"{right}.inlet")
@@ -163,11 +187,6 @@ class Plant(VersionedContract):
             for left, right in zip(a.stores, a.stores[1:], strict=False)
         )
         actual = [(link.source, link.target) for link in self.connections]
-        ids = [link.id for link in self.connections]
-        if len(set(ids)) != len(ids):
-            raise ValueError("Connection interface IDs must be unique")
-        if any(endpoint not in ports for pair in actual for endpoint in pair):
-            raise ValueError("Unknown physical port in connection")
         if len(actual) != len(links) or set(actual) != set(links):
             raise ValueError(
                 "Unsupported topology or flow orientation; complete "
@@ -397,24 +416,349 @@ class Configuration(Contract):
         return self
 
 
+class SupplyLayout(Contract):
+    pump: Identifier
+    boilers: list[Identifier] = Field(min_length=2, max_length=2)
+    load: Identifier
+
+
+class SupplyGroup(Contract):
+    id: Identifier
+    kind: Literal["interval"]
+    strategy: Literal["analytic"]
+    members: list[Identifier]
+
+
+class SupplyPlant(ComponentPlant):
+    layout: SupplyLayout
+    execution_groups: list[SupplyGroup] = Field(min_length=1, max_length=1)
+
+    @model_validator(mode="after")
+    def bounded_graph(self):
+        a, c = self.layout, self.components
+        order = [a.pump, *a.boilers, a.load]
+        if len(set(order)) != len(order) or set(order) != set(c):
+            raise ValueError(
+                "Every component requires one distinct layout role"
+            )
+        expected = [
+            "prescribed_mass_flow",
+            "pellet_boiler_dynamic",
+            "pellet_boiler_dynamic",
+            "aggregate_heat_substation",
+        ]
+        for name, model in zip(order, expected, strict=True):
+            if c[name].model != model:
+                raise ValueError(f"Role {name} requires model {model}")
+        media = {item.medium for item in c.values()}
+        if len(media) != 1 or not media <= self.media.keys():
+            raise ValueError(
+                "All connected components require one declared medium"
+            )
+        pump = c[a.pump].parameters
+        if pump["mixing_bypass"] or pump["minimum_mass_flow_kg_per_s"] is None:
+            raise ValueError(
+                "Network pump requires explicit flow bounds and no bypass"
+            )
+        self.validate_ports()
+        links = [
+            (f"{x}.outlet", f"{y}.inlet")
+            for x, y in zip(order, [*order[1:], order[0]], strict=True)
+        ]
+        actual = [(link.source, link.target) for link in self.connections]
+        if len(actual) != len(links) or set(actual) != set(links):
+            raise ValueError(
+                "Complete oriented pump/boiler/substation loop required"
+            )
+        members = self.execution_groups[0].members
+        if len(members) != len(set(members)) or set(members) != set(c):
+            raise ValueError(
+                "Execution group must own each component exactly once"
+            )
+        return self
+
+
+class SupplyControls(VersionedContract):
+    @model_validator(mode="before")
+    @classmethod
+    def input_units(cls, data):
+        if isinstance(data, dict) and data.get("schema_version") == "0.2":
+            data = {
+                **data,
+                "cascade": _normalize_quantities(data.get("cascade", {})),
+            }
+        return data
+
+    pump: Identifier
+    cascade: PelletCascadeController
+
+
+class SupplyForcing(Contract):
+    time_s: NonNegative
+    heat_demand_w: NonNegative
+    required_supply_temperature_k: Positive
+
+
+class SupplyInitial(Contract):
+    mode: Literal[0, 1, 2] = 0
+    start_remaining_s: NonNegative = 0.0
+
+
+class SupplyScenario(VersionedContract):
+    @model_validator(mode="before")
+    @classmethod
+    def input_units(cls, data):
+        if isinstance(data, dict) and data.get("schema_version") == "0.2":
+            data = {
+                **data,
+                "inputs": [
+                    _normalize_quantities(value)
+                    for value in data.get("inputs", [])
+                ],
+            }
+        return data
+
+    duration_s: Positive
+    max_dt_s: Positive
+    initial_state: dict[Identifier, SupplyInitial]
+    inputs: list[SupplyForcing] = Field(min_length=1)
+
+
+class SupplyReference(Contract):
+    modular_version: Literal["heat-supply-1"]
+    plant: str
+    controls: str
+    scenario: SupplyScenario
+
+
+class SupplyConfiguration(Contract):
+    plant: SupplyPlant
+    controls: SupplyControls
+    scenario: SupplyScenario
+
+    @model_validator(mode="after")
+    def references(self):
+        a, controls, s = self.plant.layout, self.controls, self.scenario
+        cascade = controls.cascade
+        if (cascade.actuator, cascade.follower) != tuple(a.boilers):
+            raise ValueError("Cascade must own the ordered layout boilers")
+        if controls.pump != a.pump:
+            raise ValueError("Flow controller must own the layout pump")
+        if set(s.initial_state) != set(a.boilers):
+            raise ValueError(
+                "Initial state must name exactly the boiler state owners"
+            )
+        for name, initial in s.initial_state.items():
+            duration = self.plant.components[name].parameters[
+                "start_duration_s"
+            ]
+            if (
+                initial.mode == 1
+                and not 0 < initial.start_remaining_s <= duration
+            ) or (initial.mode != 1 and initial.start_remaining_s != 0):
+                raise ValueError(
+                    "Startup time must match boiler mode and duration"
+                )
+        epochs = [f.time_s for f in s.inputs]
+        if (
+            epochs[0] != 0
+            or any(y <= x for x, y in zip(epochs, epochs[1:], strict=False))
+            or epochs[-1] >= s.duration_s
+        ):
+            raise ValueError(
+                "Input epochs must increase from zero before scenario end"
+            )
+        return self
+
+
+class PlantConfiguration(ComponentPlant):
+    """One registry-backed plant with explicitly bounded assembly layouts."""
+
+    assemblies: dict[Identifier, Layout | SupplyLayout] = Field(min_length=1)
+    execution_groups: list[Group] = Field(min_length=1)
+
+
+class PlantControls(VersionedContract):
+    assemblies: dict[Identifier, Controls | SupplyControls]
+
+
+class PlantScenario(VersionedContract):
+    duration_s: Positive
+    max_dt_s: Positive
+    initial_state: dict[Identifier, InitialState | SupplyInitial]
+    storage_inputs: dict[Identifier, StratifiedInputs] = Field(
+        default_factory=dict
+    )
+    inputs: dict[Identifier, list[Forcing] | list[SupplyForcing]]
+
+    @model_validator(mode="before")
+    @classmethod
+    def input_units(cls, data):
+        if isinstance(data, dict) and data.get("schema_version") == "0.2":
+            data = dict(data)
+            data["storage_inputs"] = {
+                name: _normalize_quantities(value)
+                for name, value in data.get("storage_inputs", {}).items()
+            }
+            data["inputs"] = {
+                name: [_normalize_quantities(value) for value in values]
+                for name, values in data.get("inputs", {}).items()
+            }
+        return data
+
+
+class PlantReference(Contract):
+    modular_version: Literal["plant-1"]
+    plant: str
+    controls: str
+    scenario: PlantScenario
+
+
+def layout_members(layout):
+    """Physical ownership for the two demonstrated assembly capabilities."""
+    if isinstance(layout, Layout):
+        return [
+            layout.hot,
+            layout.cold,
+            *layout.stores,
+            layout.load,
+            *layout.charge_path,
+        ]
+    return [layout.pump, *layout.boilers, layout.load]
+
+
+class ModularConfiguration(Contract):
+    """Shared component, port, controller and state ownership namespace.
+
+    Existing bounded validators validate each numerical subproblem. Assemblies
+    currently have separate physical circuits; cross-assembly routing requires
+    an explicit assembly capability, never an inferred topology.
+    """
+
+    plant: PlantConfiguration
+    controls: PlantControls
+    scenario: PlantScenario
+
+    def assembly_configuration(self, name):
+        p, s = self.plant, self.scenario
+        layout = p.assemblies[name]
+        members = set(layout_members(layout))
+        stores = set(layout.stores) if isinstance(layout, Layout) else set()
+        states = stores if stores else set(layout.boilers)
+        plant = dict(
+            schema_version="0.1",
+            components={n: p.components[n] for n in members},
+            media=p.media,
+            connections=[
+                link
+                for link in p.connections
+                if link.source.split(".")[0] in members
+            ],
+            layout=layout,
+            execution_groups=[
+                g.model_dump(exclude_none=True)
+                for g in p.execution_groups
+                if set(g.members) <= members
+            ],
+        )
+        scenario = dict(
+            schema_version="0.1",
+            duration_s=s.duration_s,
+            max_dt_s=s.max_dt_s,
+            initial_state={n: s.initial_state[n] for n in states},
+            inputs=s.inputs[name],
+        )
+        if stores:
+            scenario["storage_inputs"] = {
+                n: value
+                for n, value in s.storage_inputs.items()
+                if n in stores
+            }
+            return Configuration(
+                plant=plant,
+                controls=self.controls.assemblies[name],
+                scenario=scenario,
+            )
+        # Supply groups deliberately have no TES temperature tolerance.
+        for group in plant["execution_groups"]:
+            if group.get("temperature_tolerance_k") is not None:
+                raise ValueError(
+                    "Analytic supply has no temperature tolerance"
+                )
+            group.pop("temperature_tolerance_k", None)
+        return SupplyConfiguration(
+            plant=plant,
+            controls=self.controls.assemblies[name],
+            scenario=scenario,
+        )
+
+    @model_validator(mode="after")
+    def ownership(self):
+        p, s = self.plant, self.scenario
+        p.validate_ports()
+        names = set(p.assemblies)
+        if names != set(self.controls.assemblies) or names != set(s.inputs):
+            raise ValueError("Controls and inputs must name every assembly")
+        roles = [
+            n
+            for layout in p.assemblies.values()
+            for n in layout_members(layout)
+        ]
+        if len(roles) != len(set(roles)) or set(roles) != set(p.components):
+            raise ValueError("Each component requires one assembly owner")
+        groups = p.execution_groups
+        if len({g.id for g in groups}) != len(groups):
+            raise ValueError("Execution group IDs must be unique")
+        owned = [n for g in groups for n in g.members]
+        if len(owned) != len(set(owned)) or set(owned) != set(p.components):
+            raise ValueError("Groups must own every component exactly once")
+        stores = {
+            n
+            for a in p.assemblies.values()
+            if isinstance(a, Layout)
+            for n in a.stores
+        }
+        boilers = {
+            n
+            for a in p.assemblies.values()
+            if isinstance(a, SupplyLayout)
+            for n in a.boilers
+        }
+        if set(s.initial_state) != stores | boilers:
+            raise ValueError(
+                "Initial state must name exactly all state owners"
+            )
+        if not set(s.storage_inputs) <= stores:
+            raise ValueError("Storage inputs require a storage owner")
+        # Projection validates models, media, links, ordered group membership,
+        # actuator ownership, state profiles, forcing epochs and SI limits.
+        for name in p.assemblies:
+            self.assembly_configuration(name)
+        return self
+
+
 def load_modular(path):
     """Resolve plant/control paths relative to the YAML entry point."""
     path = Path(path).resolve()
     raw = read_yaml(path)
     if isinstance(raw, dict) and raw.get("modular_version") == "heat-supply-1":
-        from enersyslab.heat_supply_config import (
-            SupplyConfiguration,
-            SupplyControls,
-            SupplyPlant,
-            SupplyReference,
-        )
-
         entry = SupplyReference.model_validate(raw)
         return SupplyConfiguration(
             plant=SupplyPlant.model_validate(
                 read_yaml(path.parent / entry.plant)
             ),
             controls=SupplyControls.model_validate(
+                read_yaml(path.parent / entry.controls)
+            ),
+            scenario=entry.scenario,
+        )
+    if isinstance(raw, dict) and raw.get("modular_version") == "plant-1":
+        entry = PlantReference.model_validate(raw)
+        return ModularConfiguration(
+            plant=PlantConfiguration.model_validate(
+                read_yaml(path.parent / entry.plant)
+            ),
+            controls=PlantControls.model_validate(
                 read_yaml(path.parent / entry.controls)
             ),
             scenario=entry.scenario,

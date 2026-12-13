@@ -10,10 +10,8 @@ import numpy as np
 from pathsim import Connection
 from pathsim.blocks import Block
 from pathsim.events import Schedule
-from pathsim.solvers import RKBS32
 
 from enersyslab.experiments.execution_groups import AlgebraicGroup
-from enersyslab.experiments.native_pathsim import AuditSimulation
 from enersyslab.junction_reference import two_header_storage
 from enersyslab.junctions import ThermalJunction
 from enersyslab.models import delivered_heat, heated_outlet
@@ -307,6 +305,7 @@ class Control(Block):
     """Sample both exogenous inputs and solar actions at accepted events."""
 
     _samples_outputs = True
+    requires_candidate = False
 
     def __init__(self, assembly):
         super().__init__()
@@ -441,14 +440,23 @@ class Control(Block):
     def tick(self, t):
         self.pending = (t, *self.decide(t, self.assembly.command))
 
-    def sample(self, t, dt):
+    def prepare_sample(self, t, dt):
         if self.pending is not None:
             epoch, forcing, command = self.pending
             if abs(t - epoch) > 1e-8:
                 raise ValueError("Stale modular controller candidate")
+            return forcing, command, (t, command)
+        return None
+
+    def install_sample(self, ready):
+        if ready is not None:
+            forcing, command, transition = ready
             self.assembly.forcing, self.assembly.command = forcing, command
-            self.transitions.append((t, command))
+            self.transitions.append(transition)
             self.pending = None
+
+    def sample(self, t, dt):
+        self.install_sample(self.prepare_sample(t, dt))
 
     def buffer(self, dt):
         super().buffer(dt)
@@ -456,20 +464,44 @@ class Control(Block):
 
     def revert(self):
         super().revert()
+        self.discard_pending()
+
+    def discard_pending(self):
         self.pending = None
 
 
 def build_modular(configuration):
-    """Build the explicitly validated groups and coupling method."""
-    from enersyslab.heat_supply_config import SupplyConfiguration
+    """Build registered bounded assemblies under one native PathSim graph."""
+    from enersyslab.modular_config import (
+        ModularConfiguration,
+        SupplyConfiguration,
+    )
+    from enersyslab.plant_runtime import build_plant, plant_simulation
 
+    if isinstance(configuration, ModularConfiguration):
+        return build_plant(configuration)
     if isinstance(configuration, SupplyConfiguration):
-        from enersyslab.heat_supply_runtime import build_heat_supply
+        from enersyslab.heat_supply_runtime import build_supply_assembly
 
-        return build_heat_supply(configuration)
+        part = build_supply_assembly(configuration)
+    else:
+        part = build_solar_assembly(configuration)
+    view = part.view
+    view.simulation = plant_simulation(
+        part.blocks,
+        part.connections,
+        part.participants,
+        view.config.scenario,
+        part.audit,
+    )
+    return view
 
+
+def build_solar_assembly(configuration):
+    """Construct the existing solar/TES subproblem without an outer engine."""
     from enersyslab.experiments.external_interval import Design, ExternalTES
     from enersyslab.experiments.interval_pathsim import IntervalCoordinator
+    from enersyslab.plant_runtime import AssemblyRuntime
 
     config = Configuration.model_validate(configuration.model_dump())
     p, s = config.plant, config.scenario
@@ -520,7 +552,7 @@ def build_modular(configuration):
             super().reset()
             self.energies = np.zeros(len(assembly.claim_ids))
 
-        def sample(self, t, dt):
+        def prepare_sample(self, t, dt):
             powers = None
             if self.pending is not None:
                 candidate = self.pending[0]
@@ -528,9 +560,16 @@ def build_modular(configuration):
                     candidate.endpoint_observations_k,
                     candidate.withdrawal_means_k,
                 ).powers_w
-            super().sample(t, dt)
+            ready = super().prepare_sample(t, dt)
+            energies = self.energies
             if powers is not None:
-                self.energies += dt * np.asarray(powers)
+                energies = energies + dt * np.asarray(powers)
+            return ready, energies
+
+        def install_sample(self, ready):
+            physical, energies = ready
+            super().install_sample(physical)
+            self.energies = energies
 
     strategy = next(
         g.strategy for g in p.execution_groups if g.kind == "interval"
@@ -545,36 +584,37 @@ def build_modular(configuration):
         tolerance_k=interval_group.temperature_tolerance_k or 1e-10,
     )
     scope = AcceptedScope()
-    simulation = AuditSimulation(
-        [coordinator, scope, control],
-        [
-            Connection(coordinator[i], scope[i])
-            for i in range(2 * len(members) + 2)
-        ],
-        Solver=RKBS32,
-        dt=s.max_dt_s,
-        dt_max=s.max_dt_s,
-        tolerance_lte_abs=1e-8,
-        tolerance_lte_rel=1e-8,
-        log=False,
-    )
-    simulation.audit = lambda: (
-        external.fingerprint(),
-        tuple(coordinator.accepted),
-        assembly.command,
-        tuple(assembly.forcing.model_dump().items()),
-        tuple(control.transitions),
-        tuple(coordinator.energies),
-    )
-    return Runtime(
-        config, simulation, external, assembly, control, coordinator, scope
+    blocks = [coordinator, scope, control]
+    connections = [
+        Connection(coordinator[i], scope[i])
+        for i in range(2 * len(members) + 2)
+    ]
+
+    def audit():
+        return (
+            external.fingerprint(),
+            len(coordinator.accepted),
+            coordinator.accepted[-1] if coordinator.accepted else None,
+            assembly.command,
+            tuple(assembly.forcing.model_dump().items()),
+            len(control.transitions),
+            control.transitions[-1] if control.transitions else None,
+            tuple(coordinator.energies),
+        )
+
+    return AssemblyRuntime(
+        Runtime(config, None, external, assembly, control, coordinator, scope),
+        blocks,
+        connections,
+        (coordinator, control),
+        audit,
     )
 
 
 @dataclass
 class Runtime:
     config: Configuration
-    simulation: AuditSimulation
+    simulation: object
     external: object
     assembly: Assembly
     control: Control
@@ -583,10 +623,17 @@ class Runtime:
 
     def run(self):
         self.simulation.reset()
-        members = getattr(self.external, "members", (self.external,))
-        initial_members = [m.model.get_stored_energy(m.state) for m in members]
-        initial = sum(initial_members)
+        initial_members = self.initial_energies()
         self.simulation.run(self.config.scenario.duration_s, reset=False)
+        return self.result(initial_members)
+
+    def initial_energies(self):
+        members = getattr(self.external, "members", (self.external,))
+        return [m.model.get_stored_energy(m.state) for m in members]
+
+    def result(self, initial_members):
+        members = getattr(self.external, "members", (self.external,))
+        initial = sum(initial_members)
         e, b = self.external, self.coordinator
         final = sum(m.model.get_stored_energy(m.state) for m in members)
         delta = final - initial

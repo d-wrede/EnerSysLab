@@ -2115,3 +2115,31 @@ separate. No combined solar/storage/boiler assembly is implied. See
 [the I3 integration report](integration_i3.md) for validation and concrete C3c
 integration points. Existing production behavior and Solar-70 parameters remain
 unchanged by the integration.
+
+### Shared modular plant runtime (C3c.1)
+
+The historical I3 separation above is superseded for modular graph construction
+and acceptance by `modular_config.ModularConfiguration` (`plant-1`) and
+`plant_runtime`. One plant-wide component/port/group namespace composes explicit
+bounded solar/storage and boiler/substation assemblies. Controls, forcing and
+initial state retain separate ownership. Legacy YAML entries and configuration
+imports remain supported through the same shared graph and acceptance path.
+Numerical assembly builders contribute blocks and connections without creating
+an engine; one native PathSim simulation owns all timing and accepted samples.
+
+A first sampled barrier prepares storage groups, boiler/cascade candidates,
+sampled controller transitions, energy ledgers and accepted observations before
+any physical installation. Preparation failure discards candidates and aborts
+without committing another participant. Installation contains only prepared
+assignments and record appends; PathSim retains native rejection/reset ownership.
+This adds no scheduler, numerical solver or physical state history. The existing
+TES-specific `IntervalGroup` gains split preparation/installation while retaining
+its compatibility `commit` method and exact audited member restriction.
+
+The executable shared reference has two physically separate circuits. Coupled
+storage flows and storage-preheated network routing still require their explicit
+C3c.2/C3c.3 assembly capability; no arbitrary topology or complete Solar-70 plant
+is claimed. See [the concrete integration interfaces](modular_plant_interfaces.md),
+[the synthetic YAML](../examples/modular_plant/scenario.yaml) and
+[the German result report](modular_runtime_c3c1.md). Production runtime, model
+parameters, tolerances and dependencies remain unchanged.

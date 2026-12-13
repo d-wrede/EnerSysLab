@@ -141,7 +141,7 @@ def measure(path, duration_s=None):
         hot_min_k=None,
         hot_max_k=None,
     )
-    raw_original, commit_original = a.raw, e.commit
+    raw_original, install_original = a.raw, e._install_commit
     inverse_original = solar_routing.piped_operating_point
     outer_root_original = interval_pathsim.root
     last = None
@@ -186,9 +186,9 @@ def measure(path, duration_s=None):
                 value if extrema[key] is None else op(extrema[key], value)
             )
 
-    def commit(candidate):
-        # Recorder.sample just re-evaluated this accepted candidate, before
-        # Control.sample installs the NEXT interval's command/forcing.
+    def install(candidate, prepared):
+        # Recorder preparation re-evaluated this accepted candidate. All plant
+        # members have prepared; control installation still follows storage.
         _, headers, powers, _ = last
         dt, f = candidate.dt_s, a.forcing
         exchange = sum(candidate.exchange.enthalpy_j)
@@ -215,12 +215,12 @@ def measure(path, duration_s=None):
             )
         elif a.command.mass_flow_kg_per_s > 0:
             metrics["command_without_delivery_s"] += dt
-        commit_original(candidate)
+        install_original(candidate, prepared)
 
     with ExitStack() as stack:
         stack.enter_context(patch.object(a, "raw", raw))
         stack.enter_context(patch.object(interval_pathsim, "root", outer_root))
-        stack.enter_context(patch.object(e, "commit", commit))
+        stack.enter_context(patch.object(e, "_install_commit", install))
         stack.enter_context(
             patch.object(solar_routing, "piped_operating_point", inverse)
         )

@@ -3,13 +3,12 @@
 import json
 from bisect import bisect_right
 from dataclasses import asdict, dataclass
+from math import isfinite
 from pathlib import Path
 
 from pathsim.blocks import Block
 from pathsim.events import Schedule
-from pathsim.solvers import RKBS32
 
-from enersyslab.experiments.native_pathsim import AuditSimulation
 from enersyslab.heat_supply import supply_interval
 from enersyslab.heat_supply_config import SupplyConfiguration
 from enersyslab.pellet import BoilerState
@@ -31,6 +30,8 @@ class SupplyCoordinator(Block):
     LTE rejection discard it. Only native accepted sampling commits counters,
     boiler states, water/fuel ledgers and interval observations together.
     """
+
+    requires_candidate = True
 
     def __init__(self, config):
         super().__init__()
@@ -75,6 +76,9 @@ class SupplyCoordinator(Block):
 
     def revert(self):
         super().revert()
+        self.discard_pending()
+
+    def discard_pending(self):
         self.pending = None
 
     def step(self, t, dt):
@@ -94,6 +98,32 @@ class SupplyCoordinator(Block):
             self.cp,
             dt,
         )
+        water = dt * (
+            observation.boiler_heat_power_w - observation.delivered_power_w
+        )
+        self.pending = (self.time_s + dt, dt, candidate, observation, water)
+        return True, 0.0, None
+
+    def prepare_sample(self, t, dt):
+        if self.pending is None:
+            return
+        end, interval, candidate, observation, water = self.pending
+        if (
+            not all(isfinite(v) for v in (end, interval, t, dt))
+            or dt <= 0
+            or abs(end - self.time_s - dt) > 1e-8
+            or abs(end - t) > 1e-8
+            or abs(interval - dt) > 1e-8
+        ):
+            raise ValueError("Heat supply and PathSim endpoint times differ")
+        values = [
+            *asdict(observation).values(),
+            *candidate.commands_w,
+            *candidate.powers_w,
+            *(v for state in candidate.states for v in asdict(state).values()),
+        ]
+        if not all(isfinite(v) for v in values):
+            raise ValueError("Nonfinite heat supply candidate")
         o = observation
         water = dt * (o.boiler_heat_power_w - o.delivered_power_w)
         _gate(water, dt * o.boiler_heat_power_w, "water")
@@ -129,26 +159,11 @@ class SupplyCoordinator(Block):
                 state.fuel_energy_j,
                 "fuel",
             )
-        self.pending = (self.time_s + dt, dt, candidate, observation, water)
-        return True, 0.0, None
-
-    def sample(self, t, dt):
-        if self.pending is None:
-            return
-        end, interval, candidate, observation, water = self.pending
-        if abs(end - t) > 1e-8 or abs(interval - dt) > 1e-8:
-            raise ValueError("Heat supply and PathSim endpoint times differ")
-        self.states = candidate.states
-        self.time_s = t
-        self.delivered_energy_j += dt * observation.delivered_power_w
-        self.unmet_energy_j += dt * observation.unmet_power_w
-        self.demand_energy_j += dt * observation.demand_power_w
-        self.water_absolute_residual_j += abs(water)
         inlet = observation.return_temperature_k
         boilers = {}
         for name, state, command, power in zip(
             self.config.plant.layout.boilers,
-            self.states,
+            candidate.states,
             candidate.commands_w,
             candidate.powers_w,
             strict=True,
@@ -166,10 +181,34 @@ class SupplyCoordinator(Block):
                 outlet_temperature_k=outlet,
             )
             inlet = outlet
-        self.rows.append(
-            dict(time_s=t, dt_s=dt, **asdict(observation), boilers=boilers)
+        row = dict(time_s=t, dt_s=dt, **asdict(observation), boilers=boilers)
+        return (
+            candidate.states,
+            t,
+            self.delivered_energy_j + dt * observation.delivered_power_w,
+            self.unmet_energy_j + dt * observation.unmet_power_w,
+            self.demand_energy_j + dt * observation.demand_power_w,
+            self.water_absolute_residual_j + abs(water),
+            row,
         )
+
+    def install_sample(self, ready):
+        if ready is None:
+            return
+        (
+            self.states,
+            self.time_s,
+            self.delivered_energy_j,
+            self.unmet_energy_j,
+            self.demand_energy_j,
+            self.water_absolute_residual_j,
+            row,
+        ) = ready
+        self.rows.append(row)
         self.pending = None
+
+    def sample(self, t, dt):
+        self.install_sample(self.prepare_sample(t, dt))
 
     def fingerprint(self):
         return (
@@ -179,18 +218,22 @@ class SupplyCoordinator(Block):
             self.unmet_energy_j,
             self.demand_energy_j,
             self.water_absolute_residual_j,
-            json.dumps(self.rows, sort_keys=True),
+            len(self.rows),
+            repr(self.rows[-1]) if self.rows else None,
         )
 
 
 @dataclass
 class SupplyRuntime:
     config: SupplyConfiguration
-    simulation: AuditSimulation
+    simulation: object
     coordinator: SupplyCoordinator
 
     def run(self):
         self.simulation.run(self.config.scenario.duration_s, reset=True)
+        return self.result()
+
+    def result(self):
         b = self.coordinator
         useful = sum(s.useful_energy_j for s in b.states)
         fuel = sum(s.fuel_energy_j for s in b.states)
@@ -291,18 +334,23 @@ class SupplyRuntime:
         return result
 
 
-def build_heat_supply(configuration):
+def build_supply_assembly(configuration):
+    """Contribute an analytic subproblem; the plant owns its PathSim graph."""
+    from enersyslab.plant_runtime import AssemblyRuntime
+
     config = SupplyConfiguration.model_validate(configuration.model_dump())
     coordinator = SupplyCoordinator(config)
-    simulation = AuditSimulation(
+    return AssemblyRuntime(
+        SupplyRuntime(config, None, coordinator),
         [coordinator],
         [],
-        Solver=RKBS32,
-        dt=config.scenario.max_dt_s,
-        dt_max=config.scenario.max_dt_s,
-        tolerance_lte_abs=1e-8,
-        tolerance_lte_rel=1e-8,
-        log=False,
+        (coordinator,),
+        coordinator.fingerprint,
     )
-    simulation.audit = coordinator.fingerprint
-    return SupplyRuntime(config, simulation, coordinator)
+
+
+def build_heat_supply(configuration):
+    """Compatibility entry point using the shared plant builder."""
+    from enersyslab.modular_runtime import build_modular
+
+    return build_modular(configuration)
