@@ -1608,3 +1608,30 @@ The existing directed pair registry, production YAML schemas and Tempelhof
 routing remain unchanged. The proposed port/YAML extension, analytical example,
 equivalence conditions, tolerances and adapter recommendations are documented in
 [thermal junctions](thermal_junctions.md).
+
+### Isolated native PathSim lifecycle and interval coupling proof
+
+The C1 experiments in `enersyslab.experiments` and `examples/pathsim_native`
+verify native dynamic feedback, a genuine memoryless two-header hydraulic loop,
+and private TES-1D interval responses. They do not register models, alter YAML
+schemas, or replace the production runtime. Existing `MixedWaterTank`, controller
+functions, `ThermalJunction` and the two-header reduction remain the domain models.
+
+The experimental `interval_contract` separates held boundaries, instantaneous
+observations, interval withdrawal means, signed integrated mass/enthalpy, private
+candidates and accepted commits. `external_interval.ExternalTES` implements that
+contract without importing PathSim or plant policy. `interval_pathsim` depends on
+the contract and PathSim; assembly callbacks own topology and circuit behavior.
+External numerical methods and explicit single-step eligibility are declared;
+unsupported explicit intervals fail before advancement. Full candidate copies
+isolate external physical state, numerical caches and mutable collaborators.
+
+Native `update(t)` resolves instantaneous algebraic relations. It carries no
+communication interval and must not commit external state. The thin coordinator
+uses native `buffer/step/revert/sample`; it evaluates whole-interval candidates
+in `step` and commits only in accepted `sample`. PathSim retains integration,
+event scheduling and rejection decisions. There is no second scheduler, generic
+numerical solver, adaptive coupling-strategy selection or production migration.
+The [C1 investigation](pathsim_architecture_investigation.md) documents exact
+pinned lifecycle semantics, conservation/rollback evidence, substantial native
+loop overhead, remaining transactional/temporal limits and the go/no-go decision.

@@ -1,0 +1,167 @@
+"""Thin transactional PathSim integration of the external thermal contract."""
+
+import numpy as np
+from pathsim.blocks import Block
+from scipy.optimize import root
+
+from enersyslab.experiments.interval_contract import ThermalIntervalModel
+
+
+class IntervalCoordinator(Block):
+    """Coordinate one external response with an injected memoryless assembly.
+
+    The assembly returns held boundary, actual interface and independent net
+    circuit power. It contains topology; ExternalTES
+    does not. SciPy's existing root solver closes interval means. This is not
+    a scheduler or an automatic strategy selector. No external LTE is claimed.
+    """
+
+    def __init__(self, external: ThermalIntervalModel, assembly, strategy):
+        if strategy not in ("explicit-single", "iterative"):
+            raise ValueError("Unknown coupling strategy")
+        super().__init__()
+        # Opt into native buffer/step/revert lifecycle.
+        self.initial_value = 0.0
+        self.external, self.assembly, self.strategy = (
+            external,
+            assembly,
+            strategy,
+        )
+        self.reset()
+
+    def __len__(self):
+        return 0  # Held data and private interval candidates.
+
+    def reset(self):
+        super().reset()
+        self.external.reset()
+        self.pending = None
+        self.interface_signed_j = self.interface_absolute_j = 0.0
+        self.circuit_interface_signed_j = np.zeros(0)
+        self.circuit_interface_absolute_j = np.zeros(0)
+        self.mass_residual_kg = 0.0
+        self.throughput_j = 0.0
+        self.evaluations = self.iterations = 0
+        self.accepted = []
+        self.boundaries = []
+
+    def buffer(self, dt):
+        super().buffer(dt)
+        self.pending = None
+
+    def update(self, t):
+        # Evaluation/rollback/initialization never advances the external model.
+        observations = self.external.observe()
+        energy, loss = self.external.energy_j, self.external.loss_j
+        if self.pending is not None and t >= self.pending[0].end_time_s:
+            candidate = self.pending[0]
+            observations = candidate.endpoint_observations_k
+            energy += sum(candidate.exchange.enthalpy_j)
+            loss += candidate.exchange.loss_j
+        self.outputs.update_from_array(
+            [
+                *observations,
+                energy,
+                loss,
+            ]
+        )
+
+    def step(self, t, dt):
+        if self.pending is not None:
+            return True, 0.0, None
+        observation = self.external.observe()
+        initial = np.array(observation)
+        explicit = self.strategy == "explicit-single"
+
+        def evaluate(guess, advance):
+            self.evaluations += 1
+            boundary = self.assembly(guess, observation).boundary
+            candidate = (
+                self.external.trial(dt, boundary, explicit_single=explicit)
+                if advance
+                else None
+            )
+            withdrawal = (
+                candidate.withdrawal_means_k if advance else observation
+            )
+            assembled = self.assembly(guess, withdrawal)
+            return (
+                np.array(assembled.interface_k) - guess,
+                candidate,
+                assembled,
+            )
+
+        try:
+            solution = root(
+                lambda guess: evaluate(guess, not explicit)[0],
+                initial,
+                method="hybr",
+                options={"xtol": 1e-10},
+            )
+            self.iterations += solution.nfev
+            residual, candidate, assembled = evaluate(solution.x, True)
+            if not np.all(np.isfinite(residual)) or max(abs(residual)) > 1e-10:
+                raise ValueError("Interval interface did not converge")
+            exchange = sum(candidate.exchange.enthalpy_j)
+            powers = dt * np.asarray(assembled.powers_w)
+            errors = dt * np.asarray(assembled.interface_residuals_w)
+            if (
+                powers.shape != errors.shape
+                or not powers.size
+                or not (
+                    np.all(np.isfinite(powers)) and np.all(np.isfinite(errors))
+                )
+            ):
+                raise ValueError("Invalid assembly interface exchange")
+            if self.circuit_interface_signed_j.size and (
+                errors.shape != self.circuit_interface_signed_j.shape
+            ):
+                raise ValueError("Assembly interface ordering changed")
+            individual_tolerance = 1e-3 + 1e-8 * np.maximum(
+                np.abs(powers), np.abs(powers + errors)
+            )
+            if np.any(np.abs(errors) > individual_tolerance):
+                raise ValueError("Circuit interface conservation gate failed")
+            power = sum(assembled.powers_w)
+            mismatch = exchange - dt * power
+            tolerance = 1e-3 + 1e-8 * max(abs(exchange), abs(dt * power))
+            if abs(mismatch) > tolerance:
+                raise ValueError("Interval interface conservation gate failed")
+            self.pending = candidate, mismatch, errors, float(sum(abs(powers)))
+        except Exception:
+            self.revert()
+            raise
+        return True, 0.0, None
+
+    def sample(self, t, dt):
+        if self.pending is None:
+            return
+        candidate, mismatch, errors, throughput = self.pending
+        if abs(candidate.end_time_s - t) > 1e-10:
+            raise ValueError("External and PathSim endpoint times differ")
+        self.external.commit(candidate)
+        self.interface_signed_j += mismatch
+        self.interface_absolute_j += abs(mismatch)
+        if not self.circuit_interface_signed_j.size:
+            self.circuit_interface_signed_j = np.zeros_like(errors)
+            self.circuit_interface_absolute_j = np.zeros_like(errors)
+        self.circuit_interface_signed_j += errors
+        self.circuit_interface_absolute_j += abs(errors)
+        self.mass_residual_kg += abs(sum(candidate.exchange.mass_kg))
+        self.throughput_j += throughput
+        self.accepted.append((t, dt, candidate.substeps))
+        self.boundaries.append(
+            (
+                t,
+                dt,
+                candidate.boundary.net_mass_flow_kg_per_s,
+                candidate.boundary.inlet_temperature_k,
+            )
+        )
+        self.pending = None
+
+    def revert(self):
+        super().revert()
+        if self.pending is not None:
+            self.external.discard(self.pending[0])
+        self.pending = None

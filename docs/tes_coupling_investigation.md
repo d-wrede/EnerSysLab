@@ -568,3 +568,19 @@ Die Benchmarks liefen vor diesen Tests, ohne parallel von dieser Untersuchung
 gestartete Tests oder Simulationen. `UV_CACHE_DIR` und `MPLCONFIGDIR` wurden
 auf beschreibbare Verzeichnisse unter `/tmp` gesetzt. Quellen-/Lockhashes der
 finalen Messung stimmen mit den anschließend geprüften Dateien überein.
+
+## C1 follow-up: native lifecycle and the external interval contract
+
+The separate [C1 architecture investigation](pathsim_architecture_investigation.md)
+uses this proposed contract as its starting point. Its isolated executable
+adapter separates immutable design, committed model/state, instantaneous layer
+observations, held net-port boundaries, private candidates, withdrawal means,
+signed mass/enthalpy integrals, capabilities, commit and discard. It preserves
+full model isolation and the unchanged production Newton reference.
+
+C1 verifies that native PathSim algebraic iteration has instantaneous semantics;
+a thin adapter must coordinate external communication-interval trials through
+`buffer/step/revert/sample`. It demonstrates externally mixed explicit single
+steps, iterative substep/implicit TES responses and real native step rejection.
+These experiments do not authorize replacing the production strategy, collapsing
+arbitrary nozzles, relaxing conservation gates or choosing strategies adaptively.
