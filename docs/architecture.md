@@ -1713,3 +1713,63 @@ validated example YAML does not extend production configuration. The physical,
 control, rollback and energy contracts, coefficient compatibility and remaining
 model limitations are documented in [D2 interfaces](dynamic_solar_interfaces.md).
 The reduced investigation is in the [German D2 report](dynamic_solar_control_investigation.md).
+
+### Bounded modular YAML builder (C2b)
+
+`modular_config.load_modular` and `modular_runtime.build_modular` provide a
+reusable, explicitly bounded alternative assembly. Entry points are
+`enersyslab validate-modular <scenario.yaml>` and `simulate-modular ... --output
+<directory>`; TES execution requires the `tes-1d` extra. Existing `validate`,
+`simulate`, production routing and standard configuration retain their contracts.
+The runnable examples are in `examples/modular_thermal/`.
+
+The shared model registry now describes bidirectional ports separately from
+unidirectional paths. `tes_1d_two_port` registers the audited lossless,
+constant-property, upwind TES subset with physical upper/lower point ports;
+`thermal_junction` registers the three-port mixing law. `bounded_heat_demand`
+registers the existing `delivered_heat` and `heated_outlet` composition: requested
+power is derated below required supply and capped by the prescribed flow and
+minimum return. It is distinct from the existing ideal full-extraction load.
+No physical equation or generic solver is added.
+
+Plant YAML owns components, media, complete identified port connections, layout
+roles and numerical groups. Controls own the sole charge-pump actuator and its
+sample period; scenario YAML owns initial layer temperatures, independent load
+flow, demand, permission, temperature requirements and piecewise-constant input
+epochs. All three use the existing schema 0.2 unit normalization into canonical
+0.1 SI. Duplicate YAML keys and interface IDs fail before graph construction.
+The logical graph is verified against the declared bounded layout. Exactly one
+root `AlgebraicGroup` owns the memoryless circuit and one `IntervalCoordinator`
+owns the sole external TES state. Groups must partition the logical components.
+The only topology variation is a second stationary supply pipe; equal supply-pipe
+ambient temperatures permit exact series-UA composition for inverse control A.
+Every pipe's configured ambient is respected independently of collector weather.
+
+The algebraic group closes two header temperatures against interval withdrawal
+means. The interval residual passes the guessed inlet temperature to a private
+TES candidate; its final closure checks each component enthalpy identity and the
+net storage exchange independently. `iterative` and guarded `explicit-single`
+are explicit choices. The latter requires the explicit external method and an
+actual single internal substep on every attempted interval, with no fallback.
+The audited adapter additionally accepts initial SI layer profiles; its previous
+default remains unchanged. Joint multi-storage groups and D2 dynamic models
+remain available through their existing assemblies, outside this YAML subset.
+
+Native PathSim Schedule events stage input and controller changes; accepted
+sampling commits them for the next interval. Controller A reuses the production
+inverse operating-point function at each tick; C reuses the sampled feedforward/PI
+controller. Actual stationary circulation still requires strict receiver admission
+at the held flow. There is no fictitious warmup inventory. The initial command
+is computed from the initial state on reset. PathSim owns time, event alignment,
+trial rejection and acceptance. No external LTE estimator is claimed, and a
+conservative energy balance does not establish communication-step accuracy.
+
+Accepted result times and actual dt, work counts, independently accumulated
+component/interface energies and total inventory residual are exported to
+`modular_result.json` in common engineering units. A revalidatable configuration
+snapshot is saved alongside it. Interface gates retain `1e-3 J + 1e-8 * scale`
+and `1e-10 K` closure; total energy is checked independently. The reference tests
+cover charging, discharging, simultaneous operation, standstill, off-grid input
+events, reset, real LTE rejection and explicit-step capability rejection. This
+is not an arbitrary hydraulic compiler, automatic partitioner, multirate engine,
+or a migration of Tempelhof.

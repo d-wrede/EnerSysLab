@@ -28,6 +28,13 @@ def main(argv: list[str] | None = None) -> int:
                 "or a run directory"
             ),
         )
+    for name in ("validate-modular", "simulate-modular"):
+        modular = commands.add_parser(name, help="Bounded modular YAML system")
+        modular.add_argument("scenario", type=Path)
+        if name == "simulate-modular":
+            modular.add_argument(
+                "--output", type=Path, default=Path("results")
+            )
     plot = commands.add_parser("plot", help="Plot a completed saved run")
     plot.add_argument("run_directory", type=Path)
     plot.add_argument("--output", type=Path)
@@ -91,6 +98,21 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--profiler", choices=("pyinstrument",))
     args = parser.parse_args(argv)
     try:
+        if args.command in ("validate-modular", "simulate-modular"):
+            from enersyslab.modular_config import load_modular
+
+            configuration = load_modular(args.scenario)
+            if args.command == "simulate-modular":
+                from enersyslab.modular_runtime import build_modular
+
+                result = build_modular(configuration).export(args.output)
+                print(
+                    "Modular energy balance OK; "
+                    f"{result['accepted_intervals']} accepted intervals"
+                )
+            else:
+                print("Modular configuration valid")
+            return 0
         if args.command == "replay":
             from enersyslab.replay import export_replay
 

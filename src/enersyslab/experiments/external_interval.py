@@ -36,6 +36,7 @@ class Design:
     density_kg_per_m3: float = 1000.0
     cp_j_per_kg_k: float = 4180.0
     solver: str = "explicit"
+    initial_temperatures_k: tuple[float, ...] | None = None
 
 
 @dataclass
@@ -98,10 +99,14 @@ class ExternalTES:
                 loss_model=ConstantAmbientLoss(0, 20),
             )
         )
-        self.state = self.model.initialize(np.linspace(60, 30, d.layers))
+        self.state = self.model.initialize(
+            np.linspace(60, 30, d.layers)
+            if d.initial_temperatures_k is None
+            else np.asarray(d.initial_temperatures_k) - 273.15
+        )
         self.owner = object()
         self.generation = 0
-        self.copies = self.advances = 0
+        self.copies = self.advances = self.internal_substeps = 0
         self.energy_j = self.loss_j = 0.0
         self._configuration = pickle.dumps(self.model.config)
 
@@ -161,6 +166,7 @@ class ExternalTES:
             )
         result = model.step(state, dt, StorageInputs(ports=ports))
         self.advances += 1
+        self.internal_substeps += substeps
         upper, lower = self.observe()
         mass = (dt * net, -dt * net)
         energy = (0.0, 0.0)

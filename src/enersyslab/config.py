@@ -26,6 +26,8 @@ for _name in (
     "heating_limit_deg_c",
     "secondary_return_temperature_deg_c",
     "return_temperature_deg_c",
+    "load_supply_temperature_deg_c",
+    "load_return_temperature_deg_c",
     "design_outdoor_temperature_deg_c",
     "design_supply_temperature_deg_c",
     "minimum_supply_temperature_deg_c",
@@ -642,6 +644,8 @@ class ModelDefinition:
 
     Port pairs describe independent inlet/outlet paths through a component.
     All ports carry water with mass flow in kg/s and temperature in K.
+    Bidirectional ports describe physical connections whose sign is owned by
+    a supported assembly, independently of the unidirectional path contract.
     """
 
     kind: str
@@ -649,13 +653,17 @@ class ModelDefinition:
     paths: tuple[tuple[str, str], ...]
     state: type[Contract] = Contract
     inputs: type[Contract] = Contract
+    bidirectional_ports: tuple[str, ...] = ()
 
     @property
     def ports(self) -> dict[str, str]:
         return {
-            port: direction
-            for inlet, outlet in self.paths
-            for port, direction in ((inlet, "inlet"), (outlet, "outlet"))
+            **{
+                port: direction
+                for inlet, outlet in self.paths
+                for port, direction in ((inlet, "inlet"), (outlet, "outlet"))
+            },
+            **dict.fromkeys(self.bidirectional_ports, "bidirectional"),
         }
 
 
@@ -666,6 +674,7 @@ def register_model(name: str, definition: ModelDefinition) -> None:
     if name in MODEL_REGISTRY:
         raise ValueError(f"Model {name!r} is already registered")
     ports = [port for pair in definition.paths for port in pair]
+    ports.extend(definition.bidirectional_ports)
     if not ports or len(ports) != len(set(ports)):
         raise ValueError(f"Model {name!r} needs unique inlet/outlet ports")
     MODEL_REGISTRY[name] = definition
@@ -728,6 +737,39 @@ for model, kind, parameters in (
         model,
         ModelDefinition(kind, parameters, (("inlet", "outlet"),)),
     )
+
+
+class TwoPortTESParameters(Contract):
+    """Audited constant-property, lossless top/bottom point-port subset."""
+
+    volume_m3: Positive
+    height_m: Positive
+    layers: Annotated[int, Field(ge=2)]
+    solver: Literal["explicit", "implicit"]
+
+
+register_model(
+    "tes_1d_two_port",
+    ModelDefinition(
+        "thermal_storage",
+        TwoPortTESParameters,
+        (),
+        bidirectional_ports=("upper", "lower"),
+    ),
+)
+register_model(
+    "bounded_heat_demand",
+    ModelDefinition("thermal_load", Contract, (("inlet", "outlet"),)),
+)
+register_model(
+    "thermal_junction",
+    ModelDefinition(
+        "junction",
+        Contract,
+        (),
+        bidirectional_ports=("solar", "load", "storage"),
+    ),
+)
 
 
 class Component(Contract):
