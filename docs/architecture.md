@@ -1609,7 +1609,6 @@ routing remain unchanged. The proposed port/YAML extension, analytical example,
 equivalence conditions, tolerances and adapter recommendations are documented in
 [thermal junctions](thermal_junctions.md).
 
-<<<<<<< HEAD
 ### Isolated native PathSim lifecycle and interval coupling proof
 
 The C1 experiments in `enersyslab.experiments` and `examples/pathsim_native`
@@ -1636,7 +1635,7 @@ numerical solver, adaptive coupling-strategy selection or production migration.
 The [C1 investigation](pathsim_architecture_investigation.md) documents exact
 pinned lifecycle semantics, conservation/rollback evidence, substantial native
 loop overhead, remaining transactional/temporal limits and the go/no-go decision.
-=======
+
 ### Isolated reusable solar operation prototype
 
 `solar_operating_point` provides a receiver-independent experimental domain API:
@@ -1667,4 +1666,3 @@ TES coupling and conservation gates remain unchanged. Proposed registration,
 YAML representation and thin future PathSim integration are documented with
 the validated limits in the
 [solar operating-point investigation](solar_operating_point_investigation.md).
->>>>>>> investigate/solar-operating-point

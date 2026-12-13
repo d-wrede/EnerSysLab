@@ -36,3 +36,11 @@ to those contracts.
   behavior by running the relevant example through its YAML entry point.
 - Use small synthetic fixtures for tests and public examples. Keep private site
   measurements and unreviewed third-party data out of the public repository.
+
+## Language conventions
+
+- Communicate with the client in German.
+- Write investigation reports, benchmark analyses and result reports in German.
+- Write source code, identifiers, comments, docstrings and test descriptions in English.
+- Write architecture documentation and technical interface contracts in English.
+- Do not rewrite existing documents solely to change their language.
