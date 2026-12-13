@@ -20,10 +20,164 @@ import yaml
 SEASONS = dict(winter=0, spring=99, summer=181, autumn=273)
 
 
+def numerical_diagnostics(block):
+    """Measure accepted exchanges without counting rejected work as energy."""
+    rows = block.rows
+    steps = [r["dt_s"] for r in rows]
+    stores = block.assembly.layout.stores
+    cap = block.assembly.controls.routing.maximum_temperature_k
+    throughput = sum(
+        block.energies[k]
+        for k in (
+            "ptes_charge",
+            "ptes_discharge",
+            "buffer_charge",
+            "buffer_discharge",
+        )
+    )
+    return dict(
+        accepted_dt_s=dict(
+            min=min(steps), mean=float(np.mean(steps)), max=max(steps)
+        ),
+        accepted_control_intervals=len(rows),
+        interface_signed_j=block.interface_signed_j,
+        interface_absolute_j=block.interface_absolute_j,
+        circuit_interface_absolute_j=block.circuit_interface_absolute_j.tolist(),
+        heat_throughput_j=throughput,
+        interface_absolute_fraction=(
+            sum(block.circuit_interface_absolute_j) / throughput
+            if throughput
+            else None
+        ),
+        supply_below_setpoint_s=sum(
+            r["dt_s"]
+            for r in rows
+            if r["network"]["mass_flow_kg_per_s"] > 0
+            and r["network"]["supply_deficit_temperature_k"] > 1e-6
+        ),
+        storage={
+            n: dict(
+                substeps=sum(
+                    r["storages"][n]["internal_substeps"] for r in rows
+                ),
+                max_substeps=max(
+                    r["storages"][n]["internal_substeps"] for r in rows
+                ),
+                max_withdrawal_difference_k=max(
+                    abs(a - b)
+                    for r in rows
+                    for a, b in zip(
+                        r["storages"][n]["withdrawal_means_k"],
+                        r["storages"][n]["routing_observations_k"],
+                        strict=True,
+                    )
+                ),
+                minimum_temperature_k=min(
+                    min(r["storages"][n]["temperatures_k"]) for r in rows
+                ),
+                maximum_temperature_k=max(
+                    max(r["storages"][n]["temperatures_k"]) for r in rows
+                ),
+                above_routing_cap_s=sum(
+                    r["dt_s"]
+                    for r in rows
+                    if max(r["storages"][n]["temperatures_k"]) > cap + 1e-6
+                ),
+                port_energies_j=np.sum(
+                    [r["storages"][n]["port_energy_j"] for r in rows], axis=0
+                ).tolist(),
+            )
+            for n in stores
+        },
+    )
+
+
 def digest(path):
     """Hash large existing archives without allocating their complete bytes."""
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def compare_profiles(args):
+    """Compare two profiles on a supplied routed plant, without an archive.
+
+    Physics, sources and initial conditions come exclusively from the YAML.
+    Imports are excluded; the two runs are serial in one process. This is a
+    short suitability check, not an automatic accuracy selector.
+    """
+    from enersyslab.modular_config import (
+        ModularConfiguration,
+        RoutedLayout,
+        load_modular,
+    )
+    from enersyslab.modular_results import export_routed
+    from enersyslab.modular_runtime import build_modular
+
+    base = load_modular(args.modular_scenario, duration_s=args.duration_s)
+    if not isinstance(base, ModularConfiguration) or not all(
+        isinstance(a, RoutedLayout) for a in base.plant.assemblies.values()
+    ):
+        raise ValueError("Profile comparison requires routed plant-1 YAML")
+    if args.reference_profile == args.candidate_profile:
+        raise ValueError("Choose two distinct numerical profiles")
+    runs = {}
+    for profile in (args.reference_profile, args.candidate_profile):
+        data = base.model_dump()
+        data["scenario"].pop("max_dt_s")
+        data["scenario"]["numerical_profile"] = profile
+        runtime = build_modular(ModularConfiguration.model_validate(data))
+        runtime.simulation.capture_audits = False
+        start = perf_counter()
+        result = runtime.run()
+        elapsed = perf_counter() - start
+        folder = args.output / profile
+        folder.mkdir(parents=True, exist_ok=True)
+        export_routed(runtime, result, folder)
+        (folder / "modular_configuration.json").write_text(
+            json.dumps(runtime.config.model_dump(), indent=2) + "\n"
+        )
+        runs[profile] = dict(
+            simulation_s=elapsed,
+            numerical_settings=runtime.numerical_settings(),
+            assemblies={
+                name: dict(
+                    energies_j=summary["energies_j"],
+                    boilers=summary["boilers"],
+                    numerics=numerical_diagnostics(part.view.coordinator),
+                )
+                for name, part in runtime.assemblies.items()
+                for summary in [result["assemblies"][name]]
+            },
+        )
+    reference, candidate = (
+        runs[args.reference_profile],
+        runs[args.candidate_profile],
+    )
+    comparison = dict(
+        runs=runs,
+        differences={
+            name: {
+                key: dict(
+                    absolute_j=candidate["assemblies"][name]["energies_j"][key]
+                    - energy,
+                    relative=(
+                        candidate["assemblies"][name]["energies_j"][key]
+                        / energy
+                        - 1
+                    )
+                    if energy
+                    else None,
+                )
+                for key, energy in summary["energies_j"].items()
+            }
+            for name, summary in reference["assemblies"].items()
+        },
+        timing_policy="Serial in-process runs; imports and export excluded",
+    )
+    (args.output / "profile_comparison.json").write_text(
+        json.dumps(comparison, indent=2) + "\n"
+    )
+    print(json.dumps(comparison, indent=2))
 
 
 def prepare(args):
@@ -122,6 +276,8 @@ def run(args):
         folder = folder.with_name(
             folder.name + f"-tol{args.temperature_tolerance_k:g}"
         )
+    if args.max_dt_s != 75:
+        folder = folder.with_name(folder.name + f"-dt{args.max_dt_s:g}")
     if args.profile:
         folder = folder.with_name(folder.name + "-profile")
     folder.mkdir(parents=True, exist_ok=True)
@@ -135,6 +291,7 @@ def run(args):
             raise ValueError(f"Benchmark forcing changed: {source}")
     if scenario.solver.max_dt_s != 75:
         raise ValueError("Benchmark requires maximum communication step 75 s")
+    scenario.solver.max_dt_s = args.max_dt_s
     scenario.duration_s = args.days * 86400
     scenario.initial_state = snapshot["initial_state"]
     mixed = args.variant in ("C", "D", "E")
@@ -199,6 +356,7 @@ def run(args):
     else:
         config = load_modular(args.modular_scenario)
         data = config.model_dump()
+        data["scenario"]["max_dt_s"] = args.max_dt_s
         data["scenario"]["duration_s"] = args.days * 86400
         data["scenario"]["sources"]["thermal"]["time_offset_s"] = snapshot[
             "offset_s"
@@ -214,6 +372,12 @@ def run(args):
             data["plant"]["execution_groups"][-1][
                 "temperature_tolerance_k"
             ] = args.temperature_tolerance_k
+        if args.numerical_profile:
+            data["scenario"]["numerical_profile"] = args.numerical_profile
+            data["scenario"].pop("max_dt_s")
+            scenario.solver.max_dt_s = dict(
+                detailed=75, engineering=300, screening=900
+            )[args.numerical_profile]
         config = ModularConfiguration.model_validate(data)
         from enersyslab.config import Controls, read_yaml
 
@@ -369,9 +533,18 @@ def run(args):
         season=args.season,
         days=args.days,
         profiled=args.profile,
+        max_dt_s=args.max_dt_s,
         simulation_s=elapsed,
         export_s=export_s,
         accepted=accepted,
+        rejected_attempts=sum(not a[0] for a in runtime.simulation.attempts)
+        if not legacy
+        else None,
+        numerics=numerical_diagnostics(block) if not legacy else None,
+        numerical_settings=runtime.numerical_settings()
+        if not legacy
+        else None,
+        storages=summary["storages"] if not legacy else None,
         work=stats,
         energies_j=energies,
         boilers=boilers,
@@ -397,7 +570,9 @@ def summarize(args):
     from enersyslab.results import read_trace
 
     runs, histories = {}, {}
-    for path in sorted(args.output.glob("*-?-[17]d/measurement.json")):
+    for path in sorted(args.output.glob("*/measurement.json")):
+        if "-profile" in path.parent.name or "-tol" in path.parent.name:
+            continue
         m = json.loads(path.read_text())
         ptes = read_trace(path.parent / "ptes.csv")
         buffer = read_trace(path.parent / "buffer.csv")
@@ -449,6 +624,28 @@ def summarize(args):
         energy["fuel"] = sum(b["fuel_energy_j"] for b in m["boilers"]) / 3.6e9
         m["energies_mwh"] = {key: float(v) for key, v in energy.items()}
         m["starts"] = sum(b["starts"] for b in m["boilers"])
+        consumers = read_trace(path.parent / "consumers.csv")
+        active = consumers["mass_flow_kg_per_s"][1:] > 0
+        deficit = consumers["supply_deficit_temperature_k"][1:]
+        m["control"] = dict(
+            supply_below_setpoint_s=float(
+                np.sum(consumers["dt_s"][1:][active & (deficit > 1e-6)])
+            ),
+            maximum_supply_deficit_k=float(np.nanmax(deficit)),
+            buffer_minimum_deg_c=float(
+                np.min(mean := buffer["mean_temperature_k"])
+            )
+            - 273.15,
+            buffer_maximum_deg_c=float(np.max(mean)) - 273.15,
+            storage_above_90_deg_c=bool(
+                np.max(mean) > 363.15 + 1e-6
+                or any(
+                    np.max(v) > 363.15 + 1e-6
+                    for k, v in ptes.items()
+                    if k.startswith("layer_") and k.endswith("temperature_k")
+                )
+            ),
+        )
         for gate in m["balances"].values():
             if gate.get("within_tolerance") is False:
                 raise ValueError(f"Failed physical balance in {path}")
@@ -464,11 +661,23 @@ def summarize(args):
         )
     comparisons = {}
     for name in runs:
-        season, variant, days = name.split("-")
-        for other in dict(A=("B", "C"), B=("D",), C=("D",), D=("E",)).get(
-            variant, ()
-        ):
-            target = f"{season}-{other}-{days}"
+        season, variant, days, *_ = name.split("-")
+        targets = [
+            (f"{season}-{other}-{days}", other)
+            for other in dict(A=("B", "C"), B=("D",), C=("D",), D=("E",)).get(
+                variant, ()
+            )
+        ]
+        if runs[name].get("max_dt_s", 75) == 75:
+            targets += [
+                (target, variant)
+                for target, m in runs.items()
+                if m["season"] == season
+                and m["variant"] == variant
+                and m["days"] == runs[name]["days"]
+                and m.get("max_dt_s", 75) != 75
+            ]
+        for target, other in targets:
             if target not in runs:
                 continue
             a, b = runs[name], runs[target]
@@ -478,9 +687,10 @@ def summarize(args):
                 float(np.max(np.abs(np.interp(at, bt, y) - x)))
                 for x, y in zip(ap, bp, strict=True)
             )
-            comparisons[name + "/" + other] = dict(
+            comparisons[name + "/" + target] = dict(
                 equal_physics=(variant, other)
-                in (("A", "B"), ("C", "D"), ("D", "E")),
+                in (("A", "B"), ("C", "D"), ("D", "E"))
+                or variant == other,
                 energies={
                     key: dict(
                         a_mwh=value,
@@ -503,13 +713,17 @@ def summarize(args):
             )
     totals = {}
     for variant in "ABCDE":
-        weeks = [
-            m
-            for m in runs.values()
-            if m["variant"] == variant and m["days"] == 7
-        ]
-        if len(weeks) == 4:
-            totals[variant] = dict(
+        for step in (75, 300, 900):
+            weeks = [
+                m
+                for m in runs.values()
+                if m["variant"] == variant
+                and m["days"] == 7
+                and m.get("max_dt_s", 75) == step
+            ]
+            if len(weeks) != 4:
+                continue
+            totals[f"{variant}-{step}"] = dict(
                 simulation_s=sum(m["simulation_s"] for m in weeks),
                 energies_mwh={
                     key: sum(m["energies_mwh"][key] for m in weeks)
@@ -534,7 +748,9 @@ def summarize(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "run", "summarize"))
+    parser.add_argument(
+        "action", choices=("prepare", "run", "summarize", "compare-profiles")
+    )
     parser.add_argument(
         "--scenario",
         type=Path,
@@ -558,8 +774,35 @@ def main():
     parser.add_argument("--days", type=int, choices=(1, 7), default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--temperature-tolerance-k", type=float)
+    numerics = parser.add_mutually_exclusive_group()
+    numerics.add_argument("--max-dt-s", type=float, default=75)
+    numerics.add_argument(
+        "--numerical-profile", choices=("detailed", "engineering", "screening")
+    )
+    parser.add_argument(
+        "--reference-profile",
+        default="detailed",
+        choices=("detailed", "engineering", "screening"),
+    )
+    parser.add_argument(
+        "--candidate-profile",
+        default="engineering",
+        choices=("detailed", "engineering", "screening"),
+    )
+    parser.add_argument("--duration-s", type=float)
     args = parser.parse_args()
-    {"prepare": prepare, "run": run, "summarize": summarize}[args.action](args)
+    if args.numerical_profile:
+        if args.variant in ("A", "C"):
+            parser.error("Numerical profiles require a modular variant")
+        args.max_dt_s = dict(detailed=75, engineering=300, screening=900)[
+            args.numerical_profile
+        ]
+    {
+        "prepare": prepare,
+        "run": run,
+        "summarize": summarize,
+        "compare-profiles": compare_profiles,
+    }[args.action](args)
 
 
 if __name__ == "__main__":

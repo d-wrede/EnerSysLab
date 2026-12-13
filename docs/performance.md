@@ -481,3 +481,107 @@ that baseline's unchanged YAML. Keep the same `windows.json` and dependency lock
 Compare equal physics (A/B, C/D, D/E) separately from the mixed-versus-stratified
 modeling choice. Portable CSVs preserve native interval means and actual times;
 compare temperature trajectories on a common time grid if PathSim rejects trials.
+
+## Numerical profiles and short accuracy comparisons
+
+Modular `plant-1` YAML supports a scenario-level numerical profile:
+
+```yaml
+scenario:
+  numerical_profile: engineering
+  # Other scenario fields, states and sources remain as configured.
+```
+
+Remove an existing `max_dt_s` to use the profile's default. Individual overrides
+remain explicit, for example `numerical_profile: screening` with `max_dt_s: 600`.
+The other supported selections are `numerical_profile: detailed` and
+`numerical_profile: screening`. Names are lowercase and unknown names are errors.
+The manifest and modular result save effective settings, including overrides.
+Profiles change no physical model, plant parameter, controller, coupling strategy
+or input data. They currently differ only in maximum communication step; all
+strict energy, mass, state and fuel gates remain enabled. Existing execution-group
+solver/tolerance settings remain independent explicit overrides. Profiles do not
+implicitly replace a stratified buffer with a mixed one.
+
+| Profile | Maximum step | Intended use | Resolution limits |
+| --- | ---: | --- | --- |
+| detailed | 75 s | Temperature/control details and comparison reference | Still held controls and inputs; no external LTE estimate |
+| engineering | 300 s | Routine long-term energy analysis | Delays control responses by up to one communication interval |
+| screening | 900 s | Variant/dimensioning screening; energy analysis after comparison | Startup intervals and short switching/temperature excursions are poorly resolved |
+
+These steps were checked on the existing four independent Solar-70 seasonal
+weeks with the C3f mixed analytic buffer, explicit PTES, production Newton solver,
+transient ground and unchanged controls/physics. At 900 s, positive seasonal
+storage charge/discharge totals differed by at most 0.60%, usable solar heat by
+at most 0.30%, and pellet/fuel totals by less than 0.03% from the 75 s reference.
+PTES/buffer trajectory differences reached 0.051/0.470 K; starts were unchanged.
+At 300 s the corresponding temperature differences were 0.042/0.122 K and
+storage-flow differences stayed below 0.16%. These are short reference-case
+observations, not general model-accuracy guarantees. Changed designs, layer
+counts, controller thresholds or initial states need a new comparison.
+
+The winter day illustrates why absolute errors matter: at 900 s unmet heat
+changed by about -1.42 kWh, or -6.73% of the small reference shortage, while
+requested heat was unchanged. Do not apply a blanket relative-percent gate to
+near-zero flows. The configured 600 s boiler startup is integrated exactly
+inside a held 900 s interval, but the reported interval-mean supply deficit
+lasts for that entire interval. This limits interpretation of time-below-setpoint
+and instantaneous startup temperatures. Use engineering or detailed when those
+quantities, brief excursions or precise intervention times determine a decision.
+No accepted storage temperature exceeded the 90 °C routing cap in these cases;
+this is distinct from a desired supply-temperature deficit.
+
+In the measured routed cases the accepted steps equalled the configured maximum,
+with one internal PTES step per interval. Thus cost fell approximately with
+interval count (about 4x at 300 s and 11x at 900 s). The 1e-10 K outer residual
+and strict interface gates did not prevent that saving. PathSim's fixed 1e-8 LTE
+tolerances do not control external TES integration or held-control temporal
+error. Relaxing them does not make these intervals longer. The existing inner network
+return solve retains its 1e-6 W balance criterion; the production outer solver
+retains 40 convergence checks, 1e-4 K differences and bounded damping. C3f
+temperature probes at 0.001/0.01 K failed independent member energy gates, so
+these profiles do not adopt them. Internal water CFL
+substeps, ground positivity, event boundaries and separately sampled controllers
+in other layouts can limit a requested maximum. Configuration rejects an unsafe
+ground interval; it does not silently clip it.
+
+The interface gate uses net member heat or each circuit's useful transported
+heat, not large absolute enthalpy or inventory. For net heat corresponding to a
+20 K lift, its relative term permits roughly 2e-7 K of withdrawal mismatch,
+plus `1e-3 / (mass_flow * cp * dt)` K. Port cp*T checks independently validate
+reported enthalpy against actual means. Constructive conservation usually makes
+these residuals roundoff-sized. The explicit strategy still rejects inconsistent
+withdrawal means; use `strategy: iterative` for such a configuration. No
+approximation budgets or global tolerance relaxation were needed or added.
+
+For a new routed installation, compare two profiles on its own YAML and initial
+state, with no legacy archive or physical-model conversion:
+
+```bash
+uv run --locked --extra tes-1d python scripts/benchmark_modular_seasons.py \
+  compare-profiles --modular-scenario YOUR_SCENARIO.yaml --duration-s 86400 \
+  --reference-profile engineering --candidate-profile screening \
+  --output /tmp/profile-comparison
+```
+
+Choose a short representative source window and suitable water/soil initial
+state in YAML. This runs exactly two profiles, serially in one process, with
+unchanged physics and strategy. The selected profiles replace the YAML maximum
+for this pair; other explicit solver/group overrides remain in force. It writes
+existing trace/manifest/balance exports,
+normalized configurations and `profile_comparison.json`: absolute/relative energy
+differences, starts, accepted dt/control intervals, internal substeps, withdrawal
+mismatches and signed/absolute interface errors. Timings exclude imports and
+export; in-process cache warm-up can affect a short pair. Inspect absolute heat
+errors and temperatures in the saved traces alongside relative KPI differences.
+Compare the next finer profile when close to operating thresholds, when small
+unmet heat matters, or when storage substeps/solver branch retries increase.
+The tool reports evidence; it does not select or certify a profile.
+
+The existing seasonal workflow remains available with its matched legacy/modular
+physics and hashed forcing. `run --variant E --max-dt-s 300` or `900` changes only
+the communication maximum; `--numerical-profile engineering` or `screening` also
+exercises YAML profile resolution. Use separate output folders for different
+physical parameterizations. `summarize` compares each step with the same variant's
+75 s run and aggregates four independent weeks per step. Profiled and tolerance
+probe runs are excluded. There is no annual run or automatic sensitivity matrix.

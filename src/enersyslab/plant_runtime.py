@@ -80,7 +80,9 @@ def plant_simulation(blocks, connections, participants, scenario, audit):
         [AcceptanceBarrier(participants), *blocks],
         connections,
         Solver=RKBS32,
-        dt=scenario.max_dt_s,
+        # PathSim 0.32.1 clips subsequent adaptive steps to the run endpoint,
+        # but its initial configured step is used without that clipping.
+        dt=min(scenario.max_dt_s, scenario.duration_s),
         dt_max=scenario.max_dt_s,
         tolerance_lte_abs=1e-8,
         tolerance_lte_rel=1e-8,
@@ -132,6 +134,37 @@ class PlantRuntime:
             ],
             rejected_attempts=sum(not a[0] for a in self.simulation.attempts),
             assemblies=results,
+            numerical_settings=self.numerical_settings(),
+        )
+
+    def numerical_settings(self):
+        """Expose resolved settings, including fixed adapter tolerances."""
+        return dict(
+            profile=self.config.scenario.numerical_profile,
+            max_dt_s=self.config.scenario.max_dt_s,
+            pathsim_absolute_tolerance=1e-8,
+            pathsim_relative_tolerance=1e-8,
+            conservation_absolute_j=1e-3,
+            conservation_relative=1e-8,
+            approximate_interface_budget=False,
+            recording="every accepted interval, actual time and dt",
+            execution_groups=[
+                dict(
+                    **g.model_dump(exclude_none=True),
+                    effective_temperature_tolerance_k=(
+                        g.temperature_tolerance_k or 1e-10
+                    )
+                    if (
+                        (g.kind == "interval" and g.strategy != "analytic")
+                        or any(
+                            isinstance(a, Layout) and a.hot in g.members
+                            for a in self.config.plant.assemblies.values()
+                        )
+                    )
+                    else None,
+                )
+                for g in self.config.plant.execution_groups
+            ],
         )
 
     def export(self, output):

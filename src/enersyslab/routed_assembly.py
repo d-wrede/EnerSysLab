@@ -476,6 +476,10 @@ class RoutedCoordinator(IntervalCoordinator):
                     upper_header_temperature_k=headers[2 * i],
                     lower_header_temperature_k=headers[2 * i + 1],
                     withdrawal_means_k=list(c.withdrawal_means_k),
+                    routing_observations_k=list(
+                        self.assembly.committed[2 * i : 2 * i + 2]
+                    ),
+                    internal_substeps=c.substeps,
                     temperatures_k=(
                         c.result.state.temperatures + 273.15
                     ).tolist(),

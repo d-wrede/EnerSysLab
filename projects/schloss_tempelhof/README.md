@@ -425,3 +425,8 @@ pass; internal TES substeps are retained. The generated modular `scenario.yaml`
 is a standard CLI entry point. The default stratified Solar-70 YAML retains its
 physical parameters and selects the production nonlinear solver; `hybr` remains
 selectable for numerical comparisons.
+
+Numerical `detailed` (75 s), `engineering` (300 s) and `screening` (900 s)
+profiles are available for `plant-1` scenarios. They preserve the selected physical
+models and coupling strategy. See [profile selection and short comparisons](../../docs/performance.md#numerical-profiles-and-short-accuracy-comparisons)
+before using coarser intervals on a changed installation.

@@ -2315,3 +2315,51 @@ fail closure stop the run with an explicit diagnostic. Use `iterative` in such
 cases; there is no silent fallback or general multi-step eligibility claim.
 PathSim remains the sole time, event, rejection and acceptance owner. Neither
 strategy estimates communication-step temporal error.
+
+### Resolved numerical profiles for modular plants
+
+A `plant-1` scenario may select `numerical_profile: detailed`, `engineering`
+or `screening`. Validation fills a missing `max_dt_s` with 75, 300 or 900 s,
+respectively. An explicit `max_dt_s` wins. Existing scenarios without a profile
+still require their explicit maximum. Resolved serialization includes both the
+profile and effective maximum; loading that snapshot preserves overrides. When
+changing the profile in a saved snapshot, remove its resolved `max_dt_s` to use
+the new default. Profiles never alter components, topology, controls, forcing,
+storage solvers or execution-group strategies.
+
+All three profiles retain the existing numerical safeguards: PathSim RKBS32
+LTE tolerances 1e-8/1e-8, group temperature residual defaults 1e-10 K and
+independent conservation checks 1e-3 J + 1e-8 times their local energy scale.
+Existing group `temperature_tolerance_k` and `nonlinear_solver` overrides remain
+available; there is no evidence-based reason to relax them for Solar-70.
+The normalized configuration, result `numerical_settings` and common manifest
+expose resolved maxima, group settings, fixed tolerances and recording policy.
+Physical model/strategy compatibility and ground stability are validated before
+execution. The initial PathSim dt is bounded by the configured duration because
+PathSim 0.32.1 otherwise uses an untrimmed first step; subsequent adaptive
+steps retain native endpoint clipping. A profile is a communication-accuracy choice, not a guarantee of
+physical model accuracy or an estimator of external TES temporal error.
+
+For routed assemblies, control decisions use committed interval-start
+observations and held input data, and commit with the interval. Stationary
+residual evaluations can call controllers repeatedly without committing them.
+There is no independent fixed controller sample period in this assembly;
+communication intervals determine control resolution. Other modular layouts
+retain their configured native sampling events, which may shorten actual steps.
+Hourly source boundaries (including non-hour-aligned offsets) and declared input
+events also shorten steps. Irradiance and demand remain hourly interval means;
+air temperature remains centre-linear and held at the accepted interval start.
+TES water substeps are internal to one advance and do not call the plant solve.
+Transient soil has a separate validated positivity limit, not a PathSim LTE
+estimate. Recording retains every accepted time, dt, withdrawal mean, actual
+port energy, initial routing observation and internal substep count.
+
+The explicit routed strategy remains strict. It is conservative for an explicit
+upwind TES interval with unchanged withdrawal means, as observed in the four
+Solar-70 windows even at 900 s. Different means after multiple water substeps
+still fail the existing gates; select the existing iterative strategy in that
+case. No approximate interface budget, energy correction or automatic fallback
+is introduced. Signed net and cumulative absolute circuit errors remain separate.
+Use gross useful storage charge plus discharge as the diagnostic throughput;
+absolute cp*T port enthalpy or stored inventory is unsuitable as an accuracy
+budget denominator. See [profile usage and short comparisons](performance.md#numerical-profiles-and-short-accuracy-comparisons).

@@ -192,3 +192,135 @@ def test_analytic_candidate_validation_is_independent(corruption):
     with pytest.raises(ValueError):
         buffer.prepare_commit(candidate)
     assert buffer.fingerprint() == before
+
+
+@pytest.mark.parametrize(
+    ("profile", "step"),
+    [("detailed", 75), ("engineering", 300), ("screening", 900)],
+)
+def test_profiles_resolve_steps_preserve_physics_and_roundtrip(profile, step):
+    original = configuration("explicit")
+    data = original.model_dump()
+    data["scenario"].pop("max_dt_s")
+    data["scenario"].update(numerical_profile=profile, duration_s=1800)
+    config = ModularConfiguration.model_validate(data)
+    assert config.scenario.max_dt_s == step
+    assert config.plant == original.plant
+    assert config.controls == original.controls
+    assert ModularConfiguration.model_validate(config.model_dump()) == config
+    runtime = build_modular(config)
+    result = runtime.run()
+    assert result["passed"]
+    assert result["accepted_intervals"] == 1800 / step
+    assert result["numerical_settings"]["max_dt_s"] == step
+    assert (
+        result["numerical_settings"]["approximate_interface_budget"] is False
+    )
+    block = runtime.assemblies["thermal"].view.coordinator
+    assert all(r["dt_s"] == step for r in block.rows)
+    assert block.external.members[0].advances == len(block.rows)
+
+
+def test_profile_override_and_early_stability_validation():
+    data = configuration("explicit").model_dump()
+    data["scenario"].update(numerical_profile="screening", max_dt_s=125)
+    config = ModularConfiguration.model_validate(data)
+    assert config.scenario.max_dt_s == 125
+    data["scenario"]["max_dt_s"] = 1e9
+    with pytest.raises(ValueError, match="stable explicit TES"):
+        ModularConfiguration.model_validate(data)
+    data["scenario"]["max_dt_s"] = 75
+    data["scenario"]["numerical_profile"] = "fastest"
+    with pytest.raises(ValueError, match="numerical_profile"):
+        ModularConfiguration.model_validate(data)
+
+
+def test_profile_manifest_revalidates_and_records_effective_override(tmp_path):
+    import json
+
+    data = configuration("explicit").model_dump()
+    data["scenario"].update(numerical_profile="screening", max_dt_s=100)
+    runtime = build_modular(ModularConfiguration.model_validate(data))
+    runtime.export(tmp_path)
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["numerical_settings"]["max_dt_s"] == 100
+    assert manifest["numerical_settings"]["profile"] == "screening"
+    assert manifest["numerical_settings"]["conservation_relative"] == 1e-8
+    saved = json.loads((tmp_path / "modular_configuration.json").read_text())
+    assert ModularConfiguration.model_validate(saved) == runtime.config
+
+
+def test_profile_keeps_stratified_buffer_and_iterative_strategy():
+    original = configuration(mixed=False)
+    data = original.model_dump()
+    data["scenario"].pop("max_dt_s")
+    data["scenario"]["numerical_profile"] = "screening"
+    config = ModularConfiguration.model_validate(data)
+    assert config.plant == original.plant
+    assert config.plant.components["buffer"].model == "stratified_water_1d"
+    assert config.plant.execution_groups[-1].strategy == "iterative"
+
+
+def test_short_profile_comparison_uses_configured_plant(tmp_path, capsys):
+    import json
+    import runpy
+    from types import SimpleNamespace
+
+    import yaml
+
+    config = configuration("explicit")
+    for name in ("plant", "controls"):
+        (tmp_path / f"{name}.yaml").write_text(
+            yaml.safe_dump(getattr(config, name).model_dump())
+        )
+    entry = tmp_path / "scenario.yaml"
+    entry.write_text(
+        yaml.safe_dump(
+            dict(
+                modular_version="plant-1",
+                plant="plant.yaml",
+                controls="controls.yaml",
+                scenario=config.scenario.model_dump(),
+            )
+        )
+    )
+    script = runpy.run_path(
+        str(Path(__file__).parents[1] / "scripts/benchmark_modular_seasons.py")
+    )
+    script["compare_profiles"](
+        SimpleNamespace(
+            modular_scenario=entry,
+            duration_s=150,
+            output=tmp_path / "comparison",
+            reference_profile="detailed",
+            candidate_profile="screening",
+        )
+    )
+    result = json.loads(
+        (tmp_path / "comparison/profile_comparison.json").read_text()
+    )
+    assert result["differences"]["thermal"]["demand"]["absolute_j"] == 0
+    for profile in ("detailed", "screening"):
+        saved = json.loads(
+            (
+                tmp_path
+                / "comparison"
+                / profile
+                / "modular_configuration.json"
+            ).read_text()
+        )
+        assert ModularConfiguration.model_validate(saved).plant == config.plant
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("duration", [150, 1050])
+def test_coarse_profile_respects_short_run_end_and_remainder(duration):
+    data = configuration("explicit").model_dump()
+    data["scenario"].pop("max_dt_s")
+    data["scenario"].update(numerical_profile="screening", duration_s=duration)
+    runtime = build_modular(ModularConfiguration.model_validate(data))
+    result = runtime.run()["assemblies"]["thermal"]
+    assert result["duration_s"] == duration
+    assert sum(r["dt_s"] for r in result["intervals"]) == duration
+    assert result["energies_j"]["demand"] == pytest.approx(30000 * duration)
+    assert result["intervals"][-1]["dt_s"] == 150

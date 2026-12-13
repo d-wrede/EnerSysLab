@@ -391,6 +391,11 @@ def write_common(
         sha256=provenance or {},
         run_overrides=getattr(runtime, "run_overrides", {}),
         performance_run=getattr(runtime, "performance_run", None),
+        numerical_settings=(
+            runtime.numerical_settings()
+            if hasattr(runtime, "numerical_settings")
+            else None
+        ),
     )
     write_manifest(directory, manifest)
     balances = {

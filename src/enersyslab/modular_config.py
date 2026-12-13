@@ -629,6 +629,9 @@ class PlantControls(VersionedContract):
 
 
 class PlantScenario(VersionedContract):
+    numerical_profile: (
+        Literal["detailed", "engineering", "screening"] | None
+    ) = None
     duration_s: Positive
     max_dt_s: Positive
     initial_state: dict[Identifier, InitialState | SupplyInitial | TankState]
@@ -639,6 +642,20 @@ class PlantScenario(VersionedContract):
         Identifier, list[Forcing] | list[SupplyForcing] | list[RoutedForcing]
     ]
     sources: dict[Identifier, RoutedSources] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def numerical_defaults(cls, data):
+        """Resolve only missing numerical values; never select physics."""
+        steps = {"detailed": 75, "engineering": 300, "screening": 900}
+        if (
+            isinstance(data, dict)
+            and isinstance(data.get("numerical_profile"), str)
+            and data["numerical_profile"] in steps
+        ):
+            data = dict(data)
+            data.setdefault("max_dt_s", steps[data["numerical_profile"]])
+        return data
 
     @model_validator(mode="before")
     @classmethod

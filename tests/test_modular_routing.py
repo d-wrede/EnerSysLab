@@ -285,7 +285,10 @@ def test_invalid_routed_contracts_fail_before_execution(fault):
         ModularConfiguration.model_validate(data)
 
 
-def test_held_weather_at_interval_start_events_and_separate_soil(tmp_path):
+@pytest.mark.parametrize("max_dt_s", [75, 900])
+def test_held_weather_at_interval_start_events_and_separate_soil(
+    tmp_path, max_dt_s
+):
     import csv
     from dataclasses import asdict
 
@@ -295,7 +298,12 @@ def test_held_weather_at_interval_start_events_and_separate_soil(tmp_path):
     weather_path = tmp_path / "weather.csv"
     hours = [
         WeatherHour(
-            i * 3600, (i + 1) * 3600, i * 3600 + 1800, 273.15 + 30 * i, 0, 0
+            i * 3600,
+            (i + 1) * 3600,
+            i * 3600 + 1800,
+            273.15 + 30 * i,
+            0,
+            100 * i,
         )
         for i in range(3)
     ]
@@ -318,9 +326,10 @@ def test_held_weather_at_interval_start_events_and_separate_soil(tmp_path):
     demand_path = tmp_path / "demand.csv"
     demand_path.write_text(
         "interval_start_s,demand_power_w,supply_temperature_k,return_temperature_k\n"
-        + "".join(f"{i * 3600},0,333.15,318.15\n" for i in range(3))
+        + "".join(f"{i * 3600},{1000 * i},333.15,318.15\n" for i in range(3))
     )
     data = configured(duration=150).model_dump()
+    data["scenario"].update(duration_s=4050, max_dt_s=max_dt_s)
     data["scenario"]["sources"] = dict(
         thermal=dict(
             weather_csv=str(weather_path),
@@ -337,6 +346,13 @@ def test_held_weather_at_interval_start_events_and_separate_soil(tmp_path):
     result = runtime.run()["assemblies"]["thermal"]
     block = runtime.assemblies["thermal"].view.coordinator
     assert 50 in {r["time_s"] for r in result["intervals"]}
+    assert 3650 in {r["time_s"] for r in result["intervals"]}
+    solar = block.assembly.data[1]
+    expected_irradiation = 50 * solar[0] + 3600 * solar[1] + 400 * solar[2]
+    assert sum(
+        r["dt_s"] * r["irradiance_w_per_m2"] for r in result["intervals"]
+    ) == pytest.approx(expected_irradiation)
+    assert result["energies_j"]["demand"] == pytest.approx(4400000)
     for row in result["intervals"]:
         assert row["storages"]["ptes"][
             "ambient_temperature_k"
