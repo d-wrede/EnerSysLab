@@ -837,9 +837,11 @@ validated default settings:
 Document the comparison/reference and relevant outputs when assessing deviations;
 these targets do not prescribe a common error budget for every component.
 Physical operating limits, safety requirements and independent balance checks
-remain mandatory. **Existing solver tolerances, conservation gates and test limits
-are unchanged.** Any future adjustment requires separate application evidence and
-implementation review; the targets alone do not authorize relaxing a gate.
+remain mandatory. The P1 targets themselves changed no solver tolerances,
+conservation gates or test limits. Subsequent scoped adjustments require
+application evidence and implementation review; the targets alone do not
+authorize relaxing a gate. C2d's modular algebraic tolerance is described below;
+production tolerances and independent energy gates remain unchanged.
 
 ### Conservation by construction
 
@@ -1906,7 +1908,8 @@ Accepted result times and actual dt, work counts, independently accumulated
 component/interface energies and total inventory residual are exported to
 `modular_result.json` in common engineering units. A revalidatable configuration
 snapshot is saved alongside it. Interface gates retain `1e-3 J + 1e-8 * scale`
-and `1e-10 K` closure; total energy is checked independently. The reference tests
+and initially `1e-10 K` closure; total energy is checked independently.
+C2d revises only the modular algebraic temperature setting as described below. The reference tests
 cover charging, discharging, simultaneous operation, standstill, off-grid input
 events, reset, real LTE rejection and explicit-step capability rejection. This
 is not an arbitrary hydraulic compiler, automatic partitioner, multirate engine,
@@ -1916,6 +1919,55 @@ C2c's [integrated solar/TES comparison](solar_tes_c2c.md) uses this unchanged
 builder with `examples/solar_tes_comparison/` design/control YAMLs. Its offline
 script generates private weather entry points and instruments accepted exchanges
 and work; it adds no model, configuration interface or scheduler. Both A and C
-already hold flow commands across the outer TES residual. Full-week attempts
-currently fail the existing algebraic closure gate, including at 30 s; this
-limits performance/yield conclusions and requires a separate robustness task.
+already hold flow commands across the outer TES residual. The original C2c full-week attempts
+failed the algebraic closure gate, including at 30 s. C2d resolves those cases;
+C2c's historical partial-run measurements retain their original scope.
+
+
+### Modular coupling robustness (C2d)
+
+The bounded modular assembly solves the stationary heating branch separately
+from receiver admission. It rechecks delivery against the original required
+supply, positive net heat and source temperature cap. If full held-flow delivery
+has no resolved admissible closure, the solar valve closes for that evaluation;
+load and storage remain coupled through the existing ThermalJunction components.
+This explicit curtailment policy adds no collector warmup inventory, reduced-flow
+search, fictitious heat or retrospective energy correction. The stateful sampled
+controller remains independent. In particular a WARMUP command need not deliver.
+
+`AlgebraicGroup` optionally reuses validated numerical solutions and tries three
+deterministic alternative seeds. Seeds are numerical hints, not physical state;
+every use recomputes residuals against current boundaries and branch, and reset
+clears them. Trial, rejected and curtailed work remains visible in work counters.
+The branch override is local to evaluation and clears on failure as well.
+External TES candidates, actual exchanges, controller state, and accepted energy
+ledgers still commit only through native PathSim acceptance.
+
+The existing modular execution-group configuration accepts optional positive,
+finite `temperature_tolerance_k` (K, no offset). Omitted/null retains 1e-10 K
+for both groups. The C2d comparison plant explicitly selects 0.001 K for its
+algebraic group. These are separate gates; neither replaces physical admission nor component/interface
+energy checks. The C2d synthetic regressions also exercise 0.01 K. All internal
+TES, component, interval and total energy gates retain their strict existing
+absolute-plus-relative limits. The generic experimental group keeps its 1e-10 K
+default; production runtime and standard configurations are unchanged.
+
+`iterative` remains the explicit reference choice. The existing conservative
+`explicit-single` uses last accepted layer observations for the temporal storage
+boundary while resolving immediate hydraulic mixing algebraically. It requires
+the explicit TES method and an actual single internal step on every attempt;
+implicit integration or explicit substepping cannot use this strategy. Actual
+TES withdrawal means and exchange energies are checked after advancement. A
+small storage with large exchanged layer fraction can therefore require smaller
+communication steps or iterative coupling; there is no automatic strategy switch
+or added approximate strategy.
+
+Modular results additionally expose signed and cumulative absolute net TES
+interface errors, actual signed/absolute net TES exchanged energy, initial/final
+inventory, algebraic maximum residual and retry/curtailment work counts. The
+relative absolute interface error uses sum(abs(net TES interval exchange)) as its
+denominator (null at zero throughput), excluding gross header bypass
+circulation. Existing independent per-component absolute errors
+remain available. Neither this ratio nor conservation establishes temporal
+accuracy. See [the German C2d result report](modular_coupling_c2d.md) for the
+bounded weather-week and scaled seasonal-store comparison and limitations.

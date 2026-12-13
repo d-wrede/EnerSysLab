@@ -16,9 +16,17 @@ class IntervalCoordinator(Block):
     a scheduler or an automatic strategy selector. No external LTE is claimed.
     """
 
-    def __init__(self, external: ThermalIntervalModel, assembly, strategy):
+    def __init__(
+        self,
+        external: ThermalIntervalModel,
+        assembly,
+        strategy,
+        *,
+        tolerance_k=1e-10,
+    ):
         if strategy not in ("explicit-single", "iterative"):
             raise ValueError("Unknown coupling strategy")
+        self.tolerance_k = tolerance_k
         super().__init__()
         # Opt into native buffer/step/revert lifecycle.
         self.initial_value = 0.0
@@ -40,7 +48,7 @@ class IntervalCoordinator(Block):
         self.circuit_interface_signed_j = np.zeros(0)
         self.circuit_interface_absolute_j = np.zeros(0)
         self.mass_residual_kg = 0.0
-        self.throughput_j = 0.0
+        self.throughput_j = self.storage_throughput_j = 0.0
         self.evaluations = self.iterations = 0
         self.maximum_temperature_residual_k = 0.0
         self.accepted = []
@@ -114,7 +122,10 @@ class IntervalCoordinator(Block):
             )
             self.iterations += solution.nfev
             residual, candidate, assembled = evaluate(solution.x, True)
-            if not np.all(np.isfinite(residual)) or max(abs(residual)) > 1e-10:
+            if (
+                not np.all(np.isfinite(residual))
+                or max(abs(residual)) > self.tolerance_k
+            ):
                 raise ValueError("Interval interface did not converge")
             exchange = sum(candidate.exchange.enthalpy_j)
             powers = dt * np.asarray(assembled.powers_w)
@@ -167,6 +178,7 @@ class IntervalCoordinator(Block):
         self.circuit_interface_absolute_j += abs(errors)
         self.mass_residual_kg += abs(sum(candidate.exchange.mass_kg))
         self.throughput_j += throughput
+        self.storage_throughput_j += abs(sum(candidate.exchange.enthalpy_j))
         self.accepted.append((t, dt, candidate.substeps))
         self.boundaries.append(
             (

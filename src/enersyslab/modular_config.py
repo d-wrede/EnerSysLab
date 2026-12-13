@@ -63,6 +63,7 @@ class Group(Contract):
     kind: Literal["algebraic", "interval"]
     strategy: Literal["root", "iterative", "explicit-single"]
     members: list[Identifier] = Field(min_length=1)
+    temperature_tolerance_k: Positive | None = None
 
 
 class Plant(VersionedContract):

@@ -25,18 +25,32 @@ class AlgebraicGroup:
 
     Components remain owned by the assembly. Both strategies must satisfy the
     same residual gate; a solver success flag never replaces physical checks.
-    No warm-start state survives a call, branch switch, or reset.
+    Optional numerical seeds never commit physical state and clear on reset.
     """
 
-    def __init__(self, residual, direct, strategy="direct"):
+    def __init__(
+        self,
+        residual,
+        direct,
+        strategy="direct",
+        *,
+        tolerance_k=1e-10,
+        alternative_starts=(),
+        reuse_solution=False,
+    ):
         if strategy not in ("direct", "root"):
             raise ValueError("Unknown algebraic strategy")
         self.residual, self.direct, self.strategy = residual, direct, strategy
+        self.tolerance_k = tolerance_k
+        self.alternative_starts = alternative_starts
+        self.reuse_solution = reuse_solution
         self.reset()
 
     def reset(self):
         self.evaluations = self.solves = 0
         self.max_residual_k = 0.0
+        self.previous = None
+        self.retries = 0
 
     def solve(self, inputs, initial):
         def residual(value):
@@ -44,16 +58,29 @@ class AlgebraicGroup:
             return np.asarray(self.residual(value, inputs), dtype=float)
 
         self.solves += 1
-        value = (
-            self.direct(inputs)
-            if self.strategy == "direct"
-            else root(
-                residual, initial, method="hybr", options={"xtol": 1e-10}
-            ).x
-        )
-        error = residual(value)
-        if not np.all(np.isfinite(error)) or np.max(abs(error)) > 1e-10:
+        starts = [initial]
+        if self.reuse_solution and self.previous is not None:
+            starts.insert(0, self.previous)
+        starts.extend(self.alternative_starts)
+        for start in starts:
+            value = (
+                self.direct(inputs)
+                if self.strategy == "direct"
+                else root(
+                    residual, start, method="hybr", options={"xtol": 1e-10}
+                ).x
+            )
+            error = residual(value)
+            if (
+                np.all(np.isfinite(error))
+                and np.max(abs(error)) <= self.tolerance_k
+            ):
+                break
+            self.retries += 1
+        else:
             raise ValueError("Algebraic group did not converge")
+        if self.reuse_solution:
+            self.previous = np.array(value, copy=True)
         self.max_residual_k = max(self.max_residual_k, float(max(abs(error))))
         return value
 

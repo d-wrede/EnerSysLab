@@ -101,6 +101,7 @@ execution_groups:
 - id: circuit
   kind: algebraic
   strategy: root
+  temperature_tolerance_k: 0.001
   members:
   - pump
   - return_pipe

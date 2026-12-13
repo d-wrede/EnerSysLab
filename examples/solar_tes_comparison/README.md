@@ -1,5 +1,12 @@
 # Coupled solar A/C comparison (C2c)
 
+C2d follow-up: the current branch resolves the baseline failures below and adds
+an explicit 0.001 K algebraic group tolerance. Failure descriptions in this README
+refer to the original C2c commit. See the [German C2d report](../../docs/modular_coupling_c2d.md)
+for complete weeks, unchanged physical/controller inputs, conservative explicit
+coupling and reproduction commands. `scripts/check_modular_coupling.py` provides
+bounded `short`, `week` and `seasonal` comparisons through the same YAML builder.
+
 This directory reuses the C2b YAML builder, without a Python reference plant.
 `plant.yaml` fixes the same physical installation for both controllers:
 200 m² aperture, provisional Solar-70 quadratic coefficients (0.78, 3.5, 0.015),

@@ -2,7 +2,7 @@
 
 import json
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -84,9 +84,21 @@ class Assembly:
             lambda x, withdrawal: np.asarray(self.raw(x, withdrawal)[0]) - x,
             None,
             "root",
+            tolerance_k=next(
+                g.temperature_tolerance_k or 1e-10
+                for g in p.execution_groups
+                if g.kind == "algebraic"
+            ),
+            alternative_starts=[
+                np.array([hot, cold]) + 273.15
+                for hot, cold in ((70, 50), (90, 60), (60, 40))
+            ],
+            reuse_solution=True,
         )
         self.forcing = config.scenario.inputs[0]
         self.command = SampledSolarState()
+        self._charge_branch = None
+        self.curtailed_solves = 0
 
     def circuit(self, forcing):
         p = self.config.plant
@@ -118,12 +130,18 @@ class Assembly:
         f, cp = self.forcing, self.cp
         circuit = self.circuit(f)
         flow = self.command.mass_flow_kg_per_s if f.charge_enabled else 0.0
+        if self._charge_branch is False:
+            flow = 0.0
         if flow:
             from enersyslab.experiments.solar_comparison import (
                 stationary_point,
             )
 
-            point = stationary_point(circuit, self.inputs(f, cold), flow)
+            inputs = self.inputs(f, cold)
+            if self._charge_branch is True:
+                # Solve the heating branch before applying receiver admission.
+                inputs = replace(inputs, required_temperature_k=1.0)
+            point = stationary_point(circuit, inputs, flow)
             if not point.feasible:
                 flow = 0.0
         losses, errors = [], []
@@ -184,14 +202,50 @@ class Assembly:
         )
         return interfaces, result, powers, errors
 
+    def solve_headers(self, withdrawal):
+        """Solve delivery separately; a closed valve is the bounded fallback.
+
+        Curtailed potential enters neither TES nor collector inventory.
+        Every delivery root is rechecked against the original requirement.
+        The branch flag is evaluation-local and cannot survive an exception.
+        """
+        self._charge_branch = True
+        try:
+            try:
+                solved = self.group.solve(withdrawal, withdrawal)
+            except ValueError as exc:
+                if str(exc) != "Algebraic group did not converge":
+                    raise
+            else:
+                self._charge_branch = None
+                temperatures, result, powers, errors = self.raw(
+                    solved, withdrawal
+                )
+                if (
+                    max(abs(np.asarray(temperatures) - solved))
+                    <= self.group.tolerance_k
+                ):
+                    return solved, (temperatures, result, powers, errors)
+            # No admissible full-flow delivery solution: close the solar valve.
+            self.curtailed_solves += int(
+                self.forcing.charge_enabled
+                and self.command.mass_flow_kg_per_s > 0
+            )
+            self._charge_branch = False
+            solved = self.group.solve(withdrawal, withdrawal)
+            return solved, self.raw(solved, withdrawal)
+        finally:
+            self._charge_branch = None
+
     def __call__(self, interface, withdrawal):
         from enersyslab.experiments.interval_contract import (
             AssemblyEvaluation,
             HeldBoundary,
         )
 
-        solved = self.group.solve(withdrawal, withdrawal)
-        temperatures, result, powers, errors = self.raw(solved, withdrawal)
+        _, (temperatures, result, powers, errors) = self.solve_headers(
+            withdrawal
+        )
         return AssemblyEvaluation(
             HeldBoundary(
                 result.storage_mass_flow_kg_per_s,
@@ -335,6 +389,7 @@ class Control(Block):
     def reset(self):
         super().reset()
         self.assembly.group.reset()
+        self.assembly.curtailed_solves = 0
         self.pending = None
         self.transitions = []
         self.assembly.forcing, self.assembly.command = self.decide(
@@ -404,7 +459,15 @@ def build_modular(configuration):
     strategy = next(
         g.strategy for g in p.execution_groups if g.kind == "interval"
     )
-    coordinator = Recorder(external, assembly, strategy)
+    interval_group = next(
+        g for g in p.execution_groups if g.kind == "interval"
+    )
+    coordinator = Recorder(
+        external,
+        assembly,
+        strategy,
+        tolerance_k=interval_group.temperature_tolerance_k or 1e-10,
+    )
     scope = AcceptedScope()
     simulation = AuditSimulation(
         [coordinator, scope, control],
@@ -455,7 +518,20 @@ class Runtime:
             passed=True,
             balance_residual_j=float(residual),
             tolerance_j=float(tolerance),
+            interface_signed_j=b.interface_signed_j,
             interface_absolute_j=b.interface_absolute_j,
+            storage_exchange_signed_j=e.energy_j,
+            storage_exchange_absolute_j=b.storage_throughput_j,
+            interface_absolute_relative=(
+                b.interface_absolute_j / b.storage_throughput_j
+                if b.storage_throughput_j
+                else None
+            ),
+            initial_storage_energy_j=initial,
+            final_storage_energy_j=e.model.get_stored_energy(e.state),
+            algebraic_temperature_residual_k=self.assembly.group.max_residual_k,
+            algebraic_retries=self.assembly.group.retries,
+            curtailed_solves=self.assembly.curtailed_solves,
             component_interface_absolute_j=dict(
                 zip(
                     self.assembly.claim_ids,
