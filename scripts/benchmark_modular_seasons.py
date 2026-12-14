@@ -110,8 +110,6 @@ def compare_profiles(args):
         RoutedLayout,
         load_modular,
     )
-    from enersyslab.modular_results import export_routed
-    from enersyslab.modular_runtime import build_modular
 
     base = load_modular(args.modular_scenario, duration_s=args.duration_s)
     if not isinstance(base, ModularConfiguration) or not all(
@@ -120,42 +118,39 @@ def compare_profiles(args):
         raise ValueError("Profile comparison requires routed plant-1 YAML")
     if args.reference_profile == args.candidate_profile:
         raise ValueError("Choose two distinct numerical profiles")
-    runs = {}
-    for profile in (args.reference_profile, args.candidate_profile):
-        data = base.model_dump()
-        data["scenario"].pop("max_dt_s")
-        data["scenario"]["numerical_profile"] = profile
-        runtime = build_modular(ModularConfiguration.model_validate(data))
-        runtime.simulation.capture_audits = False
-        start = perf_counter()
-        result = runtime.run()
-        elapsed = perf_counter() - start
-        folder = args.output / profile
-        folder.mkdir(parents=True, exist_ok=True)
-        export_routed(runtime, result, folder)
-        (folder / "modular_configuration.json").write_text(
-            json.dumps(runtime.config.model_dump(), indent=2) + "\n"
-        )
-        runs[profile] = dict(
-            simulation_s=elapsed,
-            numerical_settings=runtime.numerical_settings(),
-            assemblies={
-                name: dict(
-                    energies_j=summary["energies_j"],
-                    boilers=summary["boilers"],
-                    numerics=numerical_diagnostics(part.view.coordinator),
-                )
-                for name, part in runtime.assemblies.items()
-                for summary in [result["assemblies"][name]]
-            },
-        )
-    reference, candidate = (
-        runs[args.reference_profile],
-        runs[args.candidate_profile],
+    from enersyslab.numerical_comparison import run_comparison
+
+    steps = dict(detailed=75, engineering=300, screening=900)
+    data = base.model_dump()
+    data["scenario"].update(
+        numerical_profile=args.reference_profile,
+        max_dt_s=steps[args.reference_profile],
     )
-    comparison = dict(
-        runs=runs,
-        differences={
+    reference = ModularConfiguration.model_validate(data)
+    comparison = run_comparison(
+        reference,
+        {
+            args.candidate_profile: {
+                ("scenario", "numerical_profile"): args.candidate_profile,
+                ("scenario", "max_dt_s"): steps[args.candidate_profile],
+            }
+        },
+        export_directory=args.output,
+        export_reference_name=args.reference_profile,
+    )
+    # Retain the established energy-only view for existing callers.
+    comparison["runs"][args.reference_profile] = comparison["runs"].pop(
+        "reference"
+    )
+    for run in comparison["runs"].values():
+        if run["passed"]:
+            run["simulation_repetitions_s"] = run["simulation_s"]
+            run["simulation_s"] = run["median_simulation_s"]
+    candidate = comparison["runs"][args.candidate_profile]
+    ref = comparison["runs"][args.reference_profile]
+    comparison["profile_differences"] = comparison.pop("differences")
+    comparison["differences"] = (
+        {
             name: {
                 key: dict(
                     absolute_j=candidate["assemblies"][name]["energies_j"][key]
@@ -170,9 +165,10 @@ def compare_profiles(args):
                 )
                 for key, energy in summary["energies_j"].items()
             }
-            for name, summary in reference["assemblies"].items()
-        },
-        timing_policy="Serial in-process runs; imports and export excluded",
+            for name, summary in ref["assemblies"].items()
+        }
+        if candidate["passed"] and ref["passed"]
+        else {}
     )
     (args.output / "profile_comparison.json").write_text(
         json.dumps(comparison, indent=2) + "\n"

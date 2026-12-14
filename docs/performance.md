@@ -552,7 +552,8 @@ plus `1e-3 / (mass_flow * cp * dt)` K. Port cp*T checks independently validate
 reported enthalpy against actual means. Constructive conservation usually makes
 these residuals roundoff-sized. The explicit strategy still rejects inconsistent
 withdrawal means; use `strategy: iterative` for such a configuration. No
-approximation budgets or global tolerance relaxation were needed or added.
+approximation budgets or global tolerance relaxation were needed or added by
+the C3g step study; the subsequent C3g.1 opt-in contract is described below.
 
 For a new routed installation, compare two profiles on its own YAML and initial
 state, with no legacy archive or physical-model conversion:
@@ -585,3 +586,135 @@ exercises YAML profile resolution. Use separate output folders for different
 physical parameterizations. `summarize` compares each step with the same variant's
 75 s run and aggregates four independent weeks per step. Profiled and tolerance
 probe runs are excluded. There is no annual run or automatic sensitivity matrix.
+
+### Tolerance sensitivity and reusable comparisons (C3g.1)
+
+The compact [tolerance measurements](numerical_tolerance_measurements.json)
+retain the reference commit, numerical source hashes, dependency versions and
+lock hash, normalized configuration and prepared-input identities, initialization,
+effective settings, three unprofiled timings per successful case, work, checks and
+accuracy differences. They compare independent winter and summer days for D
+(analytical mixed buffer, iterative PTES) and E (same physics, explicit PTES),
+always at 75 s. Raw trajectories and generated YAML remain outside the repository.
+The strict numerical reference is a comparator, not physical truth. No profile
+default changes follow from this study.
+
+The effective criteria have different meanings:
+
+| Criterion | Work controlled | Independent constraint / interpretation |
+| --- | --- | --- |
+| Outer 1e-10 K | Production reduced Newton convergence; direct initialization/substitution can already satisfy it | Member and individual circuit exchanges must also pass; temperature convergence alone does not bound transported energy |
+| Network 1e-6 W | Return-temperature bisection, including the minimum-lift valve branch | Approximate station constitutive law needs matching numerical acceptance; actual primary enthalpy, source/demand split and water/fuel conservation remain strict |
+| Solar Brent 1e-13 kg/s | Flow root evaluations only when maximum flow fails delivery temperature and minimum flow is feasible | Physical temperature admission remains strict; a rounded infeasible root triggers the original bounded feasibility search |
+| External interface 1e-3 J + 1e-8 times useful exchange scale | Acceptance, not Newton iterations | Optional explicit power budget applies only to approximated external exchanges and their accumulated system discrepancy |
+| PathSim LTE 1e-8 / 1e-8 | Native adaptive states and rejection, where present | D/E external intervals provide no LTE estimate; these windows have no rejected intervals and zero native algebraic-loop iterations |
+| Native algebraic loops 1e-10 | PathSim fixed-point convergence | No such loop is active in these D/E graphs; the outer Newton counts are separate |
+
+In winter the strict outer solve needs no Newton correction. Relaxing its
+criterion therefore saves no work. The network bisection count falls from 218
+to 84 at 0.1 W and to 36 at 10 W, while calls remain 2284 and residual evaluations
+fall from 2510 to 2376 and 2328. This deterministic reduction does not establish a
+useful whole-run speedup: timings overlap repetition noise. In summer the network
+closes at its first evaluation, so changing that tolerance saves nothing.
+Keeping 1e-6 W is reasonable; 0.1 W is a valid optional requirement for a new
+measured case where bisection actually dominates. There is no general reason
+to adopt 10 W.
+
+Both summer strategies reject 1e-4/1e-2 K without an interface budget. These are
+acceptance failures after numerical convergence, not Newton convergence failures.
+With explicitly selected budgets of 10/1000 W per circuit and member, both levels
+complete. For D the strict/moderate/coarse Newton-update counts are 527/144/0,
+and residual evaluations are 3213/2063/1485; all have 1152 solver calls. E still
+solves stationary headers but advances external models once per interval, so its
+TES saving is smaller. Measured summer medians (three repetitions) are:
+
+| Strategy | Strict | 1e-4 K + 10 W budget | 1e-2 K + 1000 W budget |
+| --- | ---: | ---: | ---: |
+| D | 2.920 s | 2.172 s | 1.738 s |
+| E | 2.385 s | 1.986 s | 1.798 s |
+
+For moderate/coarse settings, the largest component heat-energy deviations are
+0.000991/0.076530 kWh, and maximum storage-layer differences are
+5.74e-6/9.67e-4 K. PTES final inventory changes by -0.003465/+0.418903 kWh.
+The cumulative absolute interface errors are 0.004387/0.861092 kWh, or
+0.00005219%/0.010245% of gross useful storage throughput; corresponding signed
+fractions are -0.00005214%/+0.005798%. These stay below the P1 orientation
+of 0.5%; the storage temperatures stay well below its 0.1 K lower target bound.
+The largest difference across all temperature channels, including headers, is
+9.70e-5/9.96e-3 K. See the JSON for inventory changes, achieved residuals,
+supply deficits and routing-cap exceedance separately.
+No observed switching-frequency difference or routing-cap violation justifies
+loosening a physical operating limit.
+
+An optional 1e-4 K criterion with an explicitly assessed power budget is the
+conservative performance candidate for these summer configurations. The tested
+1e-2 K level can be considered for screening only after a fresh application
+comparison. Neither 10 nor 1000 W is a universal interface allowance: transported
+error depends on flow, cp, simultaneous charge/discharge and the actual residual.
+The chosen allowance must independently pass at each member and circuit; a
+signed total cannot hide cancellation. The sole combined candidate adds the
+0.1 W network requirement to the moderate temperature/budget pair; it supplies
+no additional summer work saving.
+
+Relaxing solar Brent to 1e-5 or 1e-3 kg/s reduces root iterations but increases
+feasibility fallbacks and total operating-point evaluations. For example D's
+summer 90244 evaluations become 224661/183847, with 3551/2733 fallback searches;
+Newton work also increases. Thus retain 1e-13 kg/s for this algorithm. Relaxing
+admission temperatures or physical collector/storage bounds to avoid these
+fallbacks would change the physical/control requirement and is not a numerical
+optimization. LTE and native-loop tolerances were not varied because neither
+controls the measured D/E work.
+
+`enersyslab.numerical_comparison` provides `override_settings`, `run_comparison`,
+`configuration_identity`, `work_counters`, `compare_channels` and
+`compare_histories`. The existing `compare-profiles` helper now uses this runner
+and retains its established energy-difference view. The runner accepts a validated
+`plant-1` configuration, arbitrary named candidate overrides and a repeat count;
+there are no installation identities, dates or default seasonal windows in it.
+It also handles heterogeneous solar/storage/heat-supply plants. Missing work or
+observations are explicit null/unavailable values. Available timestamped solar
+channels and routed/supply interval rows are compared using their actual times.
+
+```python
+from pathlib import Path
+from enersyslab.modular_config import load_modular
+from enersyslab.numerical_comparison import run_comparison
+
+config = load_modular(Path("YOUR_SCENARIO.yaml"), duration_s=86400)
+report = run_comparison(
+    config,
+    {
+        "network_candidate": {
+            ("scenario", "routed_numerics", "network_power_tolerance_w"): 0.1,
+        }
+    },
+    repetitions=3,
+    output=Path("/tmp/tolerance_comparison.json"),
+)
+```
+
+Overrides address existing dictionary keys/list indices, apply to a new snapshot
+and undergo full validation. The caller supplies source offsets and initial
+states in YAML and chooses the numerical study scope. The first unmeasured
+reference warms immutable caches; each timed repetition constructs a fresh runtime.
+Transactional audit snapshots are disabled (`capture_audits=False`); production
+work counters remain enabled. Timing includes simulation and result checks, excluding construction, source
+loading, hashing, exports and channel comparison. Solver work includes discarded
+trials and recovered failures; accepted energy books do not. Counters distinguish
+solver calls, convergence checks, actual Newton updates, Jacobians, residuals,
+model copies/advances, inner bisections, Brent iterations, root-function evaluations
+and all solar operating-point evaluations. Inner counter entries absent from the
+sparse diagnostic dictionary mean that operation did not execute; unavailable
+solver families are null. A failed reference/candidate retains its error and
+partial work without fabricating endpoint quantities.
+
+Channel comparison returns signed, absolute and relative differences, using null
+relative error at reference magnitudes <=1e-9 SI by default (configurable in
+`compare_channels`). Prefer absolute errors for small energy channels regardless
+of that floor. History comparison uses exact common endpoints **and equal dt**;
+it never interpolates interval means or discrete modes. A different accepted grid
+is explicitly incomplete, while common final energy channels remain comparable.
+C3g.2 still needs an explicit sampling policy for endpoint states versus interval
+means across different grids, purpose-specific assessment thresholds and integration
+of communication-step and tolerance studies. This work adds no automatic tuning,
+new solver architecture or general experiment CLI.

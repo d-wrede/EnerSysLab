@@ -2331,7 +2331,8 @@ All three profiles retain the existing numerical safeguards: PathSim RKBS32
 LTE tolerances 1e-8/1e-8, group temperature residual defaults 1e-10 K and
 independent conservation checks 1e-3 J + 1e-8 times their local energy scale.
 Existing group `temperature_tolerance_k` and `nonlinear_solver` overrides remain
-available; there is no evidence-based reason to relax them for Solar-70.
+available. C3g.1 adds explicitly assessed numerical requirements and interface
+budgets below; the standard profiles retain their strict defaults.
 The normalized configuration, result `numerical_settings` and common manifest
 expose resolved maxima, group settings, fixed tolerances and recording policy.
 Physical model/strategy compatibility and ground stability are validated before
@@ -2354,12 +2355,72 @@ Transient soil has a separate validated positivity limit, not a PathSim LTE
 estimate. Recording retains every accepted time, dt, withdrawal mean, actual
 port energy, initial routing observation and internal substep count.
 
-The explicit routed strategy remains strict. It is conservative for an explicit
+The explicit routed strategy is strict by default. It is conservative for an explicit
 upwind TES interval with unchanged withdrawal means, as observed in the four
 Solar-70 windows even at 900 s. Different means after multiple water substeps
 still fail the existing gates; select the existing iterative strategy in that
-case. No approximate interface budget, energy correction or automatic fallback
-is introduced. Signed net and cumulative absolute circuit errors remain separate.
+case. C3g did not introduce an approximation budget; C3g.1 adds the explicit
+opt-in contract below. No energy correction or automatic strategy fallback is
+introduced. Signed net and cumulative absolute circuit errors remain separate.
 Use gross useful storage charge plus discharge as the diagnostic throughput;
 absolute cp*T port enthalpy or stored inventory is unsuitable as an accuracy
 budget denominator. See [profile usage and short comparisons](performance.md#numerical-profiles-and-short-accuracy-comparisons).
+
+
+### Explicit numerical requirements and comparison contract
+
+`plant-1` scenario `routed_numerics` separates numerical requirements from physical
+plant parameters and controller operating limits. The validated SI fields are
+`network_power_tolerance_w` (default 1e-6),
+`solar_mass_flow_tolerance_kg_per_s` (default 1e-13) and
+`interface_power_budget_w` (default zero). Positive finite solver tolerances and
+a finite nonnegative budget are mandatory. Schema 0.2 YAML uses
+`network_power_tolerance_kw` and `interface_power_budget_kw`, normalized once to
+W; mass-flow tolerance remains kg/s. Normalized snapshots use schema 0.1 SI.
+For example, the optional 0.1 W network criterion and 10 W interface budget are:
+
+```yaml
+scenario:
+  schema_version: '0.2'
+  routed_numerics:
+    network_power_tolerance_kw: 0.0001
+    solar_mass_flow_tolerance_kg_per_s: 1.0e-13
+    interface_power_budget_kw: 0.01
+```
+
+The outer `execution_groups[].temperature_tolerance_k` remains independently
+configured in the plant's numerical grouping, alongside `nonlinear_solver` and
+`strategy`; it is not a physical store property. Effective numerical settings
+and routed assembly applicability appear in results and manifests. Profiles
+still supply only missing communication maxima and do not select these overrides.
+
+The network criterion controls an approximate stationary constitutive equation.
+Its station-law acceptance includes `dt * network_power_tolerance_w`; primary
+water enthalpy, demand splitting, network source summation, collector/pipe balance
+and boiler water/fuel checks keep their independent strict requirements.
+A converged scalar root does not authorize changing an operating limit.
+
+For an explicitly chosen external-interface budget B in W, the existing
+`1e-3 J + 1e-8 * local useful energy scale` gate gains `dt * B` at each circuit
+and each member interface. The group sum gains `number_of_circuits * dt * B`.
+Routed accumulated circuit checks gain `2 * elapsed_time * B` per store and
+whole-system checks `4 * elapsed_time * B` for their four interfaces. These are
+bounds on approximated component-to-storage exchange, not relaxations of the
+storage model's own mass, port cp*T enthalpy, water inventory/loss, ground or
+boiler fuel invariants. Domain model acceptance remains independent and strict.
+The default B=0 retains all original external-interface and system gates.
+Errors remain observable as signed and cumulative absolute circuit energies;
+there is no retrospective energy correction or state change to hide them.
+Gross useful storage charge plus discharge is the throughput denominator.
+
+The interval adapter's diagnostic solver calls, convergence tests, actual Newton
+updates, residual and Jacobian evaluations and failures remain outside the physical
+transaction. They include rejected work, survive `revert` and reset on a fresh
+run. Routing diagnostics distinguish network calls/bisections/evaluations and
+solar calls/Brent iterations/root evaluations/fallbacks from all operating-point
+evaluations. They do not determine controls or accepted physics. The bounded
+comparison API runs fresh validated configurations and records available shared
+channels, runtime/work and failed checks without assuming component IDs or
+calendar dates. It compares endpoint/interval channels only at matching actual
+times and equal interval lengths; incomparable/missing histories remain explicit.
+See [tolerance methodology and findings](performance.md#tolerance-sensitivity-and-reusable-comparisons-c3g1).

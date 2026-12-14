@@ -150,6 +150,9 @@ def piped_operating_point(
     forced_flow=None,
 ):
     """Full-field branch point; admission observes delivered temperature."""
+    numerics = getattr(plant, "numerics", None)
+    work = getattr(plant, "numerical_work", {})
+    work["solar_calls"] = work.get("solar_calls", 0) + 1
     supply = thermal_pipe(**plant.components[PIPE_NAMES[0]].parameters)
     back = thermal_pipe(**plant.components[PIPE_NAMES[1]].parameters)
     name = (
@@ -158,6 +161,7 @@ def piped_operating_point(
     parameters = plant.components[name].parameters
 
     def evaluate(mass):
+        work["solar_evaluations"] = work.get("solar_evaluations", 0) + 1
         inlet, back_loss = back.evaluate(returned, mass, cp)
         outlet, _ = collector_outlet(parameters, poa, inlet, ambient, mass, cp)
         outlet = min(control.maximum_temperature_k, outlet)
@@ -204,13 +208,32 @@ def piped_operating_point(
                     lambda mass: evaluate(mass)[1] - target,
                     lower,
                     upper,
-                    xtol=1e-13,
+                    xtol=(
+                        numerics.solar_mass_flow_tolerance_kg_per_s
+                        if numerics
+                        else 1e-13
+                    ),
+                    full_output=True,
+                )
+                root, info = root
+                work["solar_root_calls"] = work.get("solar_root_calls", 0) + 1
+                work["solar_root_iterations"] = (
+                    work.get("solar_root_iterations", 0) + info.iterations
+                )
+                work["solar_root_function_evaluations"] = (
+                    work.get("solar_root_function_evaluations", 0)
+                    + info.function_calls
                 )
                 candidate = evaluate(root)
+                work["solar_max_root_temperature_residual_k"] = max(
+                    work.get("solar_max_root_temperature_residual_k", 0),
+                    abs(candidate[1] - target),
+                )
                 if candidate[1] >= required and candidate[2] > 0:
                     return candidate
             elif feasible[2] > 0:
                 return feasible
+        work["solar_fallbacks"] = work.get("solar_fallbacks", 0) + 1
         for _ in range(40):
             middle = (lower + upper) / 2
             candidate = evaluate(middle)
@@ -906,6 +929,10 @@ def route_substation_network(
     """
     from enersyslab.substation import substation
 
+    numerics = getattr(plant, "numerics", None)
+    tolerance = numerics.network_power_tolerance_w if numerics else 1e-6
+    work = getattr(plant, "numerical_work", {})
+    work["network_calls"] = work.get("network_calls", 0) + 1
     station = substation(plant.components["consumers"])
     cp = next(iter(plant.media.values())).specific_heat_j_per_kg_k
     flow = (
@@ -933,6 +960,7 @@ def route_substation_network(
 
     def evaluate(returned, valve_limit=float("inf")):
         nonlocal request, available_pellet
+        work["network_evaluations"] = work.get("network_evaluations", 0) + 1
         rates, streams, left = route_heat(
             plant,
             controls.routing,
@@ -1002,27 +1030,34 @@ def route_substation_network(
         )
         return result[1] - delivered, rates, streams
 
+    def finish(residual, rates, streams):
+        work["network_max_residual_w"] = max(
+            work.get("network_max_residual_w", 0), abs(residual)
+        )
+        return rates, streams
+
     if target == 0:
         _, rates, streams = evaluate(supply)
         return rates, streams
     low, high = secondary, target_return
     residual, rates, streams = evaluate(high)
-    if abs(residual) <= 1e-6:
-        return rates, streams
+    if abs(residual) <= tolerance:
+        return finish(residual, rates, streams)
     if residual < 0:
         raise ValueError("Invalid upper substation return bracket")
     residual, rates, streams = evaluate(low)
-    if abs(residual) <= 1e-6:
-        return rates, streams
+    if abs(residual) <= tolerance:
+        return finish(residual, rates, streams)
     if residual > 0:
         raise ValueError("Invalid lower substation return bracket")
     for _ in range(70):
+        work["network_iterations"] = work.get("network_iterations", 0) + 1
         returned = (low + high) / 2
         if returned in (low, high):
             break
         residual, rates, streams = evaluate(returned)
-        if abs(residual) <= 1e-6:
-            return rates, streams
+        if abs(residual) <= tolerance:
+            return finish(residual, rates, streams)
         if residual > 0:
             high = returned
         else:
@@ -1046,10 +1081,13 @@ def route_substation_network(
         residual, _, _ = evaluate(low, lower_power)
         if residual >= 0:
             for _ in range(70):
+                work["network_iterations"] = (
+                    work.get("network_iterations", 0) + 1
+                )
                 power = (lower_power + upper_power) / 2
                 residual, rates, streams = evaluate(low, power)
-                if abs(residual) <= 1e-6:
-                    return rates, streams
+                if abs(residual) <= tolerance:
+                    return finish(residual, rates, streams)
                 if residual > 0:
                     lower_power = power
                 else:

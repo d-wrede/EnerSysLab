@@ -56,6 +56,10 @@ class IntervalCoordinator(Block):
         self.mass_residual_kg = 0.0
         self.throughput_j = self.storage_throughput_j = 0.0
         self.evaluations = self.iterations = 0
+        self.solver_calls = self.jacobian_evaluations = 0
+        self.newton_updates = self.convergence_failures = 0
+        self.failed_attempts = 0
+        self.interface_power_budget_w = 0.0
         self.maximum_temperature_residual_k = 0.0
         self.accepted = []
         self.boundaries = []
@@ -86,6 +90,7 @@ class IntervalCoordinator(Block):
     def step(self, t, dt):
         if self.pending is not None:
             return True, 0.0, None
+        self.solver_calls += 1
         observation = self.external.observe()
         initial = np.array(observation)
         if self.nonlinear_solver == "production":
@@ -165,6 +170,7 @@ class IntervalCoordinator(Block):
                         break
                     if not np.isfinite(error):
                         raise ValueError("Interval interface did not converge")
+                    self.jacobian_evaluations += 1
                     jacobian = np.empty((len(guess), len(guess)))
                     for i in range(len(guess)):
                         shifted = guess.copy()
@@ -184,6 +190,7 @@ class IntervalCoordinator(Block):
                         )
                         if np.linalg.norm(difference, ord=np.inf) < error:
                             self.external.discard(candidate)
+                            self.newton_updates += 1
                             guess, residual = proposed, difference
                             candidate, assembled = trial, evaluation
                             break
@@ -226,7 +233,9 @@ class IntervalCoordinator(Block):
                     actual = sum(member.exchange.enthalpy_j)
                     expected = dt * power
                     if abs(actual - expected) > (
-                        1e-3 + 1e-8 * max(abs(actual), abs(expected))
+                        1e-3
+                        + 1e-8 * max(abs(actual), abs(expected))
+                        + dt * self.interface_power_budget_w
                     ):
                         raise ValueError(
                             "Member interface conservation gate failed"
@@ -249,18 +258,23 @@ class IntervalCoordinator(Block):
             individual_tolerance = 1e-3 + 1e-8 * np.maximum(
                 np.abs(powers), np.abs(powers + errors)
             )
+            individual_tolerance += dt * self.interface_power_budget_w
             if np.any(np.abs(errors) > individual_tolerance):
                 raise ValueError("Circuit interface conservation gate failed")
             power = sum(assembled.powers_w)
             mismatch = exchange - dt * power
             tolerance = 1e-3 + 1e-8 * max(abs(exchange), abs(dt * power))
+            tolerance += len(powers) * dt * self.interface_power_budget_w
             if abs(mismatch) > tolerance:
                 raise ValueError("Interval interface conservation gate failed")
             self.maximum_temperature_residual_k = max(
                 self.maximum_temperature_residual_k, float(max(abs(residual)))
             )
             self.pending = candidate, mismatch, errors, float(sum(abs(powers)))
-        except Exception:
+        except Exception as exc:
+            self.failed_attempts += 1
+            if str(exc) == "Interval interface did not converge":
+                self.convergence_failures += 1
             self.external.discard(candidate)
             self.revert()
             raise

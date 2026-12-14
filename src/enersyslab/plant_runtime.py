@@ -146,7 +146,17 @@ class PlantRuntime:
             pathsim_relative_tolerance=1e-8,
             conservation_absolute_j=1e-3,
             conservation_relative=1e-8,
-            approximate_interface_budget=False,
+            approximate_interface_budget=(
+                self.config.scenario.routed_numerics.interface_power_budget_w
+                > 0
+            ),
+            routed_numerics=self.config.scenario.routed_numerics.model_dump(),
+            routed_numerics_applies_to=[
+                name
+                for name, layout in self.config.plant.assemblies.items()
+                if isinstance(layout, RoutedLayout)
+            ],
+            pathsim_algebraic_tolerance=self.simulation.tolerance_fpi,
             recording="every accepted interval, actual time and dt",
             execution_groups=[
                 dict(

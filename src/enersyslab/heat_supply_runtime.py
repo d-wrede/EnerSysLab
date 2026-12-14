@@ -16,8 +16,8 @@ from enersyslab.substation import substation
 from enersyslab.units import convert_document
 
 
-def _gate(residual, scale, name):
-    tolerance = 1e-3 + 1e-8 * abs(scale)
+def _gate(residual, scale, name, *, numerical_budget_j=0.0):
+    tolerance = 1e-3 + 1e-8 * abs(scale) + numerical_budget_j
     if not abs(residual) <= tolerance:
         raise ValueError(f"Heat supply {name} balance failed")
     return {"residual_j": residual, "tolerance_j": tolerance}

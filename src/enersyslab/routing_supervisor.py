@@ -297,8 +297,16 @@ class RoutingSupervisor:
         components: RoutingComponents,
         routing: SolarRoutingControl,
         cascade: PelletCascadeController,
+        numerics=None,
     ):
+        from enersyslab.numerical_options import RoutedNumerics
+
         self._plant = components._production_view()
+        self._plant.numerics = (numerics or RoutedNumerics()).model_copy(
+            deep=True
+        )
+        self.work = {}
+        self._plant.numerical_work = self.work
         self._routing = routing.model_copy(deep=True)
         for name, pump in (
             ("new", components.solar_pump),

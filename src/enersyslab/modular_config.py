@@ -26,6 +26,7 @@ from enersyslab.config import (
 from enersyslab.config import (
     Controls as RoutingControls,
 )
+from enersyslab.numerical_options import RoutedNumerics
 from enersyslab.solar_control import SampledSolarConfig
 
 
@@ -629,6 +630,7 @@ class PlantControls(VersionedContract):
 
 
 class PlantScenario(VersionedContract):
+    routed_numerics: RoutedNumerics = Field(default_factory=RoutedNumerics)
     numerical_profile: (
         Literal["detailed", "engineering", "screening"] | None
     ) = None
@@ -662,6 +664,10 @@ class PlantScenario(VersionedContract):
     def input_units(cls, data):
         if isinstance(data, dict) and data.get("schema_version") == "0.2":
             data = dict(data)
+            if "routed_numerics" in data:
+                data["routed_numerics"] = _normalize_quantities(
+                    data["routed_numerics"]
+                )
             data["storage_inputs"] = {
                 name: _normalize_quantities(value)
                 for name, value in data.get("storage_inputs", {}).items()

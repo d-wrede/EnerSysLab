@@ -63,7 +63,10 @@ class RoutedAssembly:
         roles = routing_components(config, name)
         self.cp = roles.specific_heat_j_per_kg_k
         self.supervisor = RoutingSupervisor(
-            roles, self.controls.routing, cascade_control(config, name)
+            roles,
+            self.controls.routing,
+            cascade_control(config, name),
+            config.scenario.routed_numerics,
         )
         component = config.plant.components[self.layout.storage]
         self.water = config.plant.media[component.medium]
@@ -285,6 +288,9 @@ class RoutedCoordinator(IntervalCoordinator):
     def reset(self):
         super().reset()
         a, s = self.config.plant.assemblies[self.name], self.config.scenario
+        self.interface_power_budget_w = (
+            s.routed_numerics.interface_power_budget_w
+        )
         self.states = tuple(
             BoilerState(**s.initial_state[n].model_dump()) for n in a.boilers
         )
@@ -304,6 +310,7 @@ class RoutedCoordinator(IntervalCoordinator):
         }
         self.active_set_retries = 0
         self.assembly.routing_evaluations = 0
+        self.assembly.supervisor.work.clear()
 
     def step(self, t, dt):
         if self.pending is not None:
@@ -369,6 +376,12 @@ class RoutedCoordinator(IntervalCoordinator):
             dt * (duty[1] - o.delivered_power_w),
             dt * o.delivered_power_w,
             "station law",
+            numerical_budget_j=(
+                dt
+                * (
+                    self.config.scenario.routed_numerics.network_power_tolerance_w
+                )
+            ),
         )
         direct = r["existing_direct"] + r["new_direct"]
         _gate(
@@ -574,6 +587,7 @@ class RoutedRuntime:
                     abs(losses),
                 ),
                 "routed water total",
+                numerical_budget_j=4 * b.time_s * b.interface_power_budget_w,
             ),
             "fuel_system": _gate(
                 e["collector"]
@@ -590,6 +604,7 @@ class RoutedRuntime:
                     abs(losses),
                 ),
                 "routed fuel total",
+                numerical_budget_j=4 * b.time_s * b.interface_power_budget_w,
             ),
         }
         balances["pellet"] = _gate(
@@ -619,6 +634,7 @@ class RoutedRuntime:
                 stores[name]["port_energy_j"] - net,
                 max(e[f"{role}_charge"], e[f"{role}_discharge"]),
                 name,
+                numerical_budget_j=2 * b.time_s * b.interface_power_budget_w,
             )
         for name, store in stores.items():
             balances[name] = _gate(
