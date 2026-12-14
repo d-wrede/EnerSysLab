@@ -1063,18 +1063,18 @@ limits or replace a reference merely to make a regression pass.
 Use the optional POSIX worker for persistent progress during a bounded run:
 
 ```bash
-timeout -k 5s 480s uv run --locked --extra tes-1d python \
+timeout -k 5s 660s uv run --locked --extra tes-1d python \
   scripts/accept_modular_release.py \
   projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml \
-  --output /tmp/solar70-release --integration-limit-s 360
+  --output /tmp/solar70-release --integration-limit-s 540
 ```
 
-This is an engineering candidate, not an annual release recommendation. C3h.3
-is blocked; do not resume annual acceptance without resolving the event-scaling
-finding in [compact evidence](evidence/solar70_c3h3_acceptance.json). The measured
-screening attempt, fixed budgets, counter snapshots and skipped stages are
-recorded there. Large traces remain local. No timing reference or generic
-numerical default was changed.
+The initial C3h.3 attempt was blocked by event scaling; C3h.3a fixes its cause.
+The resumed three-year acceptance and the historical abort are recorded in
+[compact evidence](evidence/solar70_c3h3_acceptance.json). The engineering entry
+is recommended for the validated annual-energy purpose, with the local
+temperature/control limitations stated in the project guide. Large traces remain
+local. No timing reference or generic numerical default was changed.
 
 The daily performance suite passes because it builds daily graphs. To reproduce
 the annual graph's event cost without another full year, add
@@ -1152,7 +1152,8 @@ the lifecycle that these winter probes do not exercise.
 A winter-only linear extrapolation is about **180 s integration per year**
 (365 × 0.494 s). This removes the old horizon multiplier; it is not an annual
 runtime guarantee. Seasonal nonlinear/solar work, long-run states, native recording
-and export growth remain unmeasured. Annual physical release acceptance is open.
+and export growth were unmeasured at the C3h.3a checkpoint. The resumed
+C3h.3 annual measurements below now cover these three configurations.
 The available site inputs cover one year and providers reject missing coverage;
 no multi-year site probe or automatic annual repetition was introduced.
 
@@ -1203,3 +1204,42 @@ of unchanged `6ea409c` sources gave +16.4/+19.0/+15.4%; corrected execution was
 4.2%/3.2% faster and effectively equal respectively. These measurements do not
 support a code slowdown; the historical-reference warnings remain visible.
 Exact times and validation metadata are in the compact evidence above.
+
+
+The release worker also accepts `--export-limit-s` (default 90 s). Fix this
+phase budget and the outer process timeout before starting a run; a larger
+accepted-step archive may justify a different export budget. C3h.3's resumed
+75 s stage used an explicitly declared 240 s export limit based on the measured
+300 s export, without changing its integration limit during execution.
+
+
+### Resumed C3h.3 annual evidence
+
+All three sequential integrations and exports finish within budgets fixed before
+the respective run. Integration/initialization/export/total seconds are
+259.03/0.95/35.30/296.08 (screening), 284.75/0.79/41.77/328.31 (engineering),
+and 1199.72/0.92/193.39/1397.25 (detailed). Integration expected/max budgets were
+270/540 s for both 300 s stages and 1140/2280 s for 75 s. Whole-process limits
+were 660/660/2580 s. The detailed 240 s export budget was selected beforehand
+from the measured 300 s export; memory reached about 14 GiB and 210 MiB swap.
+Full accepted histories are memory-intensive; no streaming redesign is included.
+
+Stored daily timing classifications varied between invocations, including timing
+regressions, while physical results/work checks passed. A direct contemporary
+base/fix comparison gave +26% winter and -6% summer; the profiled winter was
+15% faster with fewer calls after the fix. Repeated future-horizon ratios pass,
+and actual annual work/timing stays bounded. These observations support the
+technical annual decision while retaining machine-dependent timing warnings;
+they do not convert the dated references into new thresholds.
+
+Screening/engineering/detailed residual counts were 223428/268993/1075809,
+Newton updates 1274/15855/63387, TES advances 210240/210240/840960, and internal
+substeps 105120/105120/420480. Recovered active-set failures were 15/15/52, with
+no rejected native intervals. See native machine evidence for complete counters.
+
+The actual engineering year confirms nine plots (7.61 s, 120 s limit), replay
+(42.03 s, 120 s limit), portable exports and physical restart compatibility.
+Raw results are local under `/tmp/c3h3-final/`; no large traces are tracked.
+The historical 17.5/131.4 minute stratified-buffer years are not a matched-model
+comparison with these mixed-buffer years; retained C3f evidence remains the
+architecture comparison. No additional historical annual run was performed.

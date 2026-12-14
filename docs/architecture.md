@@ -1,13 +1,14 @@
 # EnerSysLab architecture
 
-**Status:** Development contracts through the C3h.3a event correction, 2026-12-14.
+**Status:** C3h.3 technical acceptance with application limits, 2026-12-14.
 Integration base: C3g.2 (`cff7c80`), including C3g.1 (`70b7288`), with
-C3h.1 (`5a77b10`) and C3h.2 (`85e9743`) merged. C3h.3 release acceptance
-remains open. C3h.3a corrects the horizon-dependent event-management cost
-on bounded probes; see the unchanged historical
-[acceptance evidence](evidence/solar70_c3h3_acceptance.json) and
-[correction measurements](evidence/event_scheduling_c3h3a.json).
-This development status is not a release approval.
+C3h.1 (`5a77b10`) and C3h.2 (`85e9743`) merged. C3h.3a (`c0aae63`)
+corrects input-event scaling. The resumed screening, engineering and detailed
+years complete within predeclared budgets and pass physical runtime gates.
+300 s meets the selected annual/monthly energy requirements, but fails the
+local 0.1 K mixed-buffer criterion against 75 s. Keep that application restriction;
+see [acceptance evidence](evidence/solar70_c3h3_acceptance.json) and
+[event correction](evidence/event_scheduling_c3h3a.json).
 
 ## Documentation map
 
@@ -148,11 +149,11 @@ Explicit grouping does not imply a second clock or generalized graph compiler.
   tooling is available for modular and legacy runs. The legacy Solar-70
   implementation remains an executable reference.
 - The C3d annual comparison concerns the earlier iterative, stratified-buffer
-  runtime. C3f/C3g improve it on short representative windows; the latest
-  simplified, coarse-step variant has not been validated in a full annual run.
-  C3h.3 stopped the first mixed-buffer/300 s annual attempt after 54.05 s
-  integration because calendar-event work exceeds the short-window estimate.
-  No completed annual validation or merge to `main` is implied.
+  runtime. The resumed C3h.3 years validate the mixed-buffer, explicit-PTES
+  configuration at 300 s coarse/strict and 75 s strict settings. Internal
+  conservation and model gates pass. Application accuracy is purpose-dependent:
+  300 s is suitable for the selected energy study, not local 0.1 K buffer or
+  switching-trajectory requirements. Legacy executable references are retained.
 
 ## 3. Configuration and units
 
@@ -324,14 +325,20 @@ machine-dependent timing thresholds into ordinary correctness tests.
 
 ## 8. Release acceptance boundary (C3h.3)
 
-Tolerance sensitivity (C3g.1), generalized numerical comparisons (C3g.2),
-performance regressions (C3h.1) and result-tool validation (C3h.2) are implemented.
-C3h.3 attempted integrated release acceptance. Seasonal short checks and the
-stored daily performance gates passed, but the first annual screening run was
-stopped for a reproducible calendar-event cost overrun. Engineering and detailed
-years remain unexecuted. The integrated development state is retained without
-merging to `main`. No C4 calibration, new physics/control strategy or automatic
-numerical tuning is implied. Historical executable references remain available.
+The integrated migration passes bounded technical acceptance: three sequential
+annual runs, strict internal conservation/model gates, physical outputs and
+saved-result tools. The initial event-overhead abort is preserved in evidence;
+C3h.3a fixes its cause. No historical year was rerun and no generic profile or
+performance reference was changed.
+
+Application acceptance is qualified. 300 s passes the 1% annual/monthly energy
+criteria against 75 s, but its maximum mixed-buffer difference is 0.374 K and
+fails the predeclared 0.1 K criterion. A matched short window reproduces this
+step/switching sensitivity; 75/37.5 s gives 0.056 K locally. Use 75 s for finer
+transient studies; it remains a numerical reference, not physical truth or a
+global accuracy certificate against an even finer year. Supply deficits and
+sample-dependent switching trajectories remain explicit plant/model limitations.
+No calibration, new physics or controller architecture is included.
 
 For exact historical schemas, old commands, implementation-specific details and
 original heading anchors, consult the preserved [architecture reference](architecture_implementation_reference.md).
@@ -354,8 +361,9 @@ export produces `acceptance.json`. Failures additionally write `incomplete.json`
 when signal handling is possible. SIGKILL can leave only the earlier flushed
 progress records. Use a fresh output directory and an outer process-group timeout
 with a kill grace period. POSIX phase alarms independently bound initialization
-(30 s), integration (explicit argument), assessment (30 s), export (90 s)
-and final summary writing (30 s).
+(30 s), integration (explicit argument), assessment (30 s), export (90 s
+by default, or an explicit predeclared `--export-limit-s`) and final summary
+writing (30 s).
 `--probe-duration-s` integrates a short prefix of a graph built for the original
 scenario horizon; identity records both durations and the block-event count.
 It is a diagnostic probe, not an annual result.

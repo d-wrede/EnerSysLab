@@ -499,7 +499,7 @@ See [replay tests and commands](replay.md#regression-checks-for-modular-result-t
 and [plotting](plotting.md). These tool checks certify result handling within
 their scope, not physical accuracy against site measurements or C3h.3 release.
 
-### C3h.3 application criteria and blocked annual acceptance
+### C3h.3 application criteria and qualified annual acceptance
 
 The Solar-70 benchmark now declares 2% limits for major energy differences,
 0.5 K for storage mean-temperature trajectories, and an absolute 1 MWh bound
@@ -520,10 +520,29 @@ Four independent seasonal days support the project-specific 300 s screening
 candidate at 1e-2 K / 1000 W against strict 300 s integration: maximum mixed-buffer
 mean difference 0.000923 K and PTES mean difference 0.0000323 K. These are local
 checks, not a year-long accuracy claim. The first annual screening attempt was
-stopped for calendar-event overhead; engineering and detailed annual stages
-were not started. Strict 300 s / 1e-10 K / 0 W remains the provisional engineering
-candidate. Annual, monthly and long-term drift acceptance remains open. Generic
-screening remains 900 s and all solver defaults are unchanged.
+stopped for calendar-event overhead;
+its evidence remains historical. After C3h.3a, all three years complete and their
+runtime gates pass. Screening versus strict 300 s passes the selected 2% energy,
+absolute unmet and 0.5 K requirements (maximum buffer difference 0.113 K).
+
+Strict 300 s versus 75 s passes all selected annual/monthly 1% energy and absolute
+unmet criteria: useful solar differs by -0.0352%, delivered heat by -0.00539%,
+and unmet heat by +0.0672 MWh. PTES layer differences stay below 0.0414 K.
+The mixed buffer reaches 0.374 K difference and **fails** the predeclared 0.1 K
+requirement. This criterion is retained unchanged. A four-hour window with shared
+water/soil and boiler mode/start remainder reproduces 0.334 K at 300/75 s, while
+75/37.5 s differs by 0.056 K. Routing hysteresis starts fresh in each local case;
+this isolates step sensitivity rather than replaying full controller history.
+The window has the same number of boiler starts, with running-time differences
+of -225 s (300 versus 75 s) and +75 s (37.5 versus 75 s).
+
+300 s remains the regular entry for the validated annual-energy purpose;
+`modular_solar_70_detailed.yaml` provides the 75 s reference for more detailed
+transient work. Local supply-power and switching trajectories require finer
+assessment: maximum instantaneous delivered-power difference is about 101 kW
+and supply-deficit difference 14.6 K, despite time-weighted differences of
+31.9 W and 0.00477 K. Annual agreement is not a transient-control certificate.
+Generic screening remains 900 s and all solver defaults are unchanged.
 
 
 ### Input-event invariance (C3h.3a)

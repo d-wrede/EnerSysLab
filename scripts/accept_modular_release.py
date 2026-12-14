@@ -30,13 +30,21 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--integration-limit-s", type=float, required=True)
     parser.add_argument("--progress-period-s", type=float, default=5)
+    parser.add_argument("--export-limit-s", type=float, default=90)
     parser.add_argument(
         "--probe-duration-s",
         type=float,
         help="Integrate a short prefix of the unchanged full-horizon graph",
     )
     args = parser.parse_args()
-    if args.integration_limit_s <= 0 or args.progress_period_s <= 0:
+    if (
+        min(
+            args.integration_limit_s,
+            args.export_limit_s,
+            args.progress_period_s,
+        )
+        <= 0
+    ):
         parser.error("Budgets and progress period must be positive")
     args.output.mkdir(parents=True, exist_ok=True)
     if any(args.output.iterdir()):
@@ -102,7 +110,7 @@ def main():
             initialization=30,
             integration=args.integration_limit_s,
             assessment=30,
-            export=90,
+            export=args.export_limit_s,
             finalization=30,
         )
         signal.setitimer(signal.ITIMER_REAL, limits.get(phase, 0))

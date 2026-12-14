@@ -1,4 +1,4 @@
-# Engineering candidate; annual release acceptance is blocked (C3h.3).
+# Annual-energy engineering entry; local 0.1 K buffer accuracy is not met.
 controls: ../controls_modular_solar_70.yaml
 modular_version: plant-1
 plant: ../benchmarks/solar70_variant_e.yaml

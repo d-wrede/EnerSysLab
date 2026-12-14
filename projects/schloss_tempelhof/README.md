@@ -441,11 +441,27 @@ uv run --locked enersyslab validate \
 ```
 
 It preserves the C3g benchmark plant, controls, water/soil initial state and
-forcing, with strict 300 s numerics. C3h.3 annual release acceptance is **blocked**:
-the first screening year was stopped for horizon-dependent event-management
-cost. No annual engineering recommendation or merge to `main` was issued.
+forcing, with strict 300 s numerics. The resumed C3h.3 annual validation passes
+runtime gates and the selected annual/monthly energy requirements. This is the
+recommended regular entry for that energy-study purpose. The 300 s configuration
+fails the predeclared local 0.1 K buffer criterion (0.374 K versus 75 s); use the
+finer reference entry for transient investigations:
+
+```bash
+uv run --locked enersyslab validate \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_detailed.yaml
+```
+
+The 75 s run is a numerical reference, not physical truth. Short 75/37.5 s
+comparisons support local refinement, without certifying a finer full year.
+All three years retain about 43.5 MWh unmet demand and roughly 1234 hours below
+the supply setpoint; these plant/model limitations are not repaired by numerical
+agreement. Controller switching trajectories are sampling-sensitive.
+
 See [compact acceptance evidence](../../docs/evidence/solar70_c3h3_acceptance.json)
 and [bounded diagnostics](../../docs/performance.md#bounded-release-acceptance-and-horizon-probes-c3h3)
-before starting another year. The legacy reference remains available. Saved-result
-tools passed their existing checks, but confirmation on a completed C3h.3
-engineering year is pending because that stage was not started.
+for fixed budgets, initial abort, work, accuracy restrictions and retained artifacts.
+The actual engineering year produced nine plots, a full replay, all portable
+accepted-step CSVs, physical restart and successful restart compatibility
+validation. The bounded worker stores a compact `acceptance.json` alongside
+these files. The legacy executable reference remains available.
