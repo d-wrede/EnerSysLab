@@ -955,6 +955,30 @@ The earlier week measurements have only one repetition per case and no phase
 breakdown, so this check establishes three new unprofiled measurements per day.
 There is no extra warmup; immutable process caches remain populated between runs.
 
+The initial versioned reference in `docs/performance_reference.json` was recorded
+from clean implementation commit `79ac7d2` (based on `cff7c80`), with unchanged
+simulation/model code. Hardware: Intel Core i7-11800H, x86-64, Linux under WSL2;
+Python 3.13.18, PathSim 0.32.1, NumPy 2.5.5, SciPy 1.18.1 and TES-1D 2.1.0.
+All times below are wall seconds; the JSON retains full precision and all phases'
+individual measurements.
+
+| Case | Integration samples | Initialization median | Integration median | Export median | Total median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| winter-detailed | 1.710 / 1.815 / 1.779 | 0.320 | 1.779 | 0.286 | 2.398 |
+| summer-detailed | 2.669 / 2.573 / 2.582 | 0.315 | 2.582 | 0.259 | 3.133 |
+| summer-engineering | 0.654 / 0.655 / 0.691 | 0.305 | 0.655 | 0.068 | 1.057 |
+
+Accepted intervals/solver calls/PTES advances/copies/native substeps are
+1152 / 1152 / 288 across these cases; combined PTES/buffer advances are twice
+those counts. Residual evaluations are 2304 / 4365 / 1092, Newton updates and
+Jacobians 0 / 527 / 132. Inner network evaluations are 2510 / 4365 / 1092,
+solar operating-point evaluations 20080 / 90244 / 22615. Each case's work is
+identical across its three repetitions. All balances pass; rejected attempts,
+convergence failures and active-set retries are zero. The first independent
+check returned `ok` for all three cases (+9.7%, -3.9%, -2.6% integration), with
+unchanged physical results and work. A separate missing-input check returned
+`unavailable` for all cases and exit 2.
+
 The existing numerical runner builds a fresh runtime per repetition, disables
 transactional audit snapshots and retains normal production work counters.
 Initialization includes graph construction and prepared-input loading; integration
