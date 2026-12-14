@@ -718,3 +718,122 @@ C3g.2 still needs an explicit sampling policy for endpoint states versus interva
 means across different grids, purpose-specific assessment thresholds and integration
 of communication-step and tolerance studies. This work adds no automatic tuning,
 new solver architecture or general experiment CLI.
+
+### General numerical benchmark YAML (C3g.2)
+
+`enersyslab compare-numerics BENCHMARK.yaml --output comparison.json` runs a
+bounded list of explicit numerical candidates against one reference per window.
+Existing Python `run_comparison` and seasonal script commands remain available.
+The benchmark document is separate from the plant and scenario. For a small,
+public, executable example with different component identities, run:
+
+```sh
+uv run --locked enersyslab compare-numerics \
+  examples/modular_plant/benchmark.yaml --output /tmp/comparison.json
+```
+
+A complete minimal benchmark is:
+
+```yaml
+benchmark_version: '1'
+scenario: scenario.yaml
+windows:
+  load_transition:
+    start_s: 0
+    duration_s: 60
+reference:
+  profile: detailed
+  max_dt_s: 5
+candidates:
+  shorter_steps:
+    max_dt_s: 2.5
+criteria:
+- section: history:solar
+  channel: upper_temperature_k
+  absolute: 0.1
+```
+
+The YAML entry point supports `plant-1` scenarios, including heterogeneous
+solar, supply and routed assemblies. Paths resolve relative to the benchmark. `start_s` shifts each prepared source's
+existing calendar offset, including solar geometry already prepared offline;
+synthetic schedules are cropped and shifted from that same scenario time.
+Each window starts a fresh runtime. Windows may supply `initial_state` (complete
+SI payload per overridden owner) or `initial_state_from` (existing temperature
+restart format). Omitted owners retain the scenario state. Restart temperatures
+do not restore controllers, boiler history or every dynamic state. The persisted
+resolved initial states, initialization note and limitations disclose this
+simplification; do not describe these windows as a continuous trajectory.
+
+`reference` and each named candidate accept `profile`, `max_dt_s` and explicit
+`overrides: [{path: [...], value: ...}]`. Profile changes resolve their maximum
+before an explicit maximum wins. Candidates inherit reference settings before
+their overrides. Allowed override paths are `scenario.routed_numerics.<field>`
+and `plant.execution_groups.<index>.temperature_tolerance_k` or
+`.nonlinear_solver`. These paths use canonical SI after scenario validation,
+regardless of the source scenario's unit schema. For example:
+
+```yaml
+profile: engineering
+overrides:
+- path: [plant, execution_groups, -1, temperature_tolerance_k]
+  value: 1.0e-4
+- path: [scenario, routed_numerics, interface_power_budget_w]
+  value: 10
+```
+
+Physical parameters, controls, solver strategy, source data and duration cannot
+be changed by a candidate. There is no Cartesian product or automatic ranking.
+`repetitions` defaults to one. Each reference runs exactly once per repetition;
+there is no additional warmup in the YAML runner. Simulation timing excludes
+construction, input loading, comparison and persistence. Runs are serial with
+process caches retained, so small timing differences require repeat measurements.
+Failures retain messages and available work; later cases continue. The CLI exits
+nonzero for runtime failures. Application rejection is a separate reported status.
+
+Continuous published endpoint temperatures are linearly interpolated on the
+union of native times within their common range, without extrapolation. This
+cannot detect extrema or event timing hidden inside a communication interval;
+native routed initial states are included, and other channels report their
+actual compared range. Interval means use their
+actual `(time-dt, time]` validity and exact overlap durations. Routing flags are
+held on their accepted interval, boiler endpoint modes forwards. Neither is
+linearly interpolated. State transition counts come from native observations.
+Unknown channels and cumulative channels lacking native initial values are
+explicitly unavailable in histories. Energy comparisons always use native run
+summaries, storage inventories and boiler books; plot curves are never integrated.
+The Python `compare_time_grids` API also accepts explicit channel semantics.
+The older exact-interval history policy remains the default for existing callers.
+
+Criteria select a flattened `channel` and a `section`: `summary`, `observations`
+or `history:<assembly-id>`. Available summary/observation channels are printed in
+the JSON differences; history criteria use the maximum absolute difference.
+All configured absolute and relative bounds must pass. Relative values are null
+when the reference magnitude is at most 1e-9 in the channel's SI unit; use an
+absolute criterion near zero. Missing channels cannot pass. Without criteria a
+candidate is `not_assessed`. A reference is a numerical comparator, never physical
+truth; runtime invariants and mandatory gates still apply independently.
+P1's engineering accuracy goals are orientation for selecting application
+criteria, not universal acceptance limits.
+
+Choose operating windows spanning charging, depletion, control thresholds,
+startup, high demand and standstill as relevant to the installation. Include
+representative initial inventories and soil conditions. Transfer conclusions only
+to the tested physics, controls, data, initialization and numerical settings.
+The compact JSON persists the benchmark, effective settings, hashes of prepared
+inputs/configuration/implementation, code commit, native metrics and per-window
+status. Only extensive energy totals and measured durations are summed; inspect
+individual windows before using those sums. They are no annual yield forecast.
+Do not commit raw traces or generated simulation directories.
+
+The Solar-70 example is
+`projects/schloss_tempelhof/benchmarks/solar70.yaml`. It uses the four existing
+C3f/C3g independent weeks, with inventory-equivalent analytical mixed buffer and
+explicit PTES coupling (variant E), and requires the locally prepared project
+inputs. It keeps network and solar Brent tolerances unchanged. Generic profile
+defaults remain strict. Compact combined evidence is stored beside the existing
+numerical measurements in `docs/numerical_comparison_measurements.json`.
+
+A possible future extension is a physical or grey-box predictor for iterative
+TES coupling. It could provide initial guesses while the original model retains
+physical candidate checks and all conservation gates. No predictor, learned model
+or new solver is implemented here.

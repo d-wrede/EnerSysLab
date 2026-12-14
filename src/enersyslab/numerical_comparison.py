@@ -79,12 +79,14 @@ def compare_channels(reference, candidate, *, relative_floor=1e-9):
     )
 
 
-def compare_histories(reference, candidate):
+def compare_histories(reference, candidate, *, semantics=None):
     """Compare only matching accepted endpoints and equal interval lengths.
 
     Interval means cannot be interpolated as endpoint states. Changed grids
     are explicitly incomplete, for a later sampling-policy extension.
     """
+    if semantics is not None:
+        return compare_time_grids(reference, candidate, semantics)
     left = {r["time_s"]: r for r in reference}
     right = {r["time_s"]: r for r in candidate}
     times = sorted(left.keys() & right.keys())
@@ -187,10 +189,25 @@ def work_counters(runtime):
                 else None
             ),
             residual_evaluations=getattr(block, "evaluations", None),
+            internal_substeps=getattr(external, "internal_substeps", None),
+            maximum_temperature_residual_k=getattr(
+                block, "maximum_temperature_residual_k", None
+            ),
             convergence_failures=getattr(block, "convergence_failures", None),
             active_set_retries=getattr(block, "active_set_retries", None),
             storage_copies=getattr(external, "copies", None),
             storage_advances=getattr(external, "advances", None),
+            members=[
+                dict(
+                    model=type(member).__name__,
+                    advances=getattr(member, "advances", None),
+                    copies=getattr(member, "copies", None),
+                    internal_substeps=getattr(
+                        member, "internal_substeps", None
+                    ),
+                )
+                for member in getattr(external, "members", ())
+            ],
             routing_evaluations=getattr(
                 getattr(block, "assembly", None), "routing_evaluations", None
             ),
@@ -316,6 +333,8 @@ def run_comparison(
     output=None,
     export_directory=None,
     export_reference_name="reference",
+    warmup=True,
+    generalized_histories=False,
 ):
     """Run a reference and named path overrides, serially, without profiling.
 
@@ -333,11 +352,11 @@ def run_comparison(
         name: override_settings(config, settings)
         for name, settings in candidates.items()
     }
-    warm = build_modular(config)
-    warm.simulation.capture_audits = False
-    # The measured reference below records any failure explicitly.
-    with suppress(ValueError):
-        warm.run()
+    if warmup:
+        warm = build_modular(config)
+        warm.simulation.capture_audits = False
+        with suppress(ValueError):
+            warm.run()
     runs, histories = {}, {}
     for name, variant in variants.items():
         timings = []
@@ -347,7 +366,7 @@ def run_comparison(
             start = perf_counter()
             try:
                 result = runtime.run()
-            except ValueError as exc:
+            except (ValueError, RuntimeError) as exc:
                 runs[name] = dict(
                     identity=configuration_identity(variant),
                     passed=False,
@@ -387,6 +406,41 @@ def run_comparison(
             }
             summary = {n: a[0] for n, a in parts.items()}
             histories[name] = {n: a[1] for n, a in parts.items()}
+            if generalized_histories:
+                for assembly, rows in histories[name].items():
+                    block = runtime.assemblies[assembly].view.coordinator
+                    if rows and hasattr(block, "initial_observations"):
+                        from dataclasses import asdict
+
+                        from enersyslab.pellet import BoilerState
+
+                        states = variant.scenario.initial_state
+                        initial = dict(
+                            time_s=0,
+                            dt_s=0,
+                            storages={
+                                owner: dict(
+                                    observations=observations,
+                                    temperatures_k=(
+                                        states[owner].temperatures_k
+                                        if hasattr(
+                                            states[owner], "temperatures_k"
+                                        )
+                                        else [states[owner].temperature_k]
+                                    ),
+                                )
+                                for owner, observations in (
+                                    block.initial_observations.items()
+                                )
+                            },
+                            boilers={
+                                owner: asdict(
+                                    BoilerState(**states[owner].model_dump())
+                                )
+                                for owner in block.assembly.layout.boilers
+                            },
+                        )
+                        histories[name][assembly] = [initial, *rows]
             runs[name] = dict(
                 identity=configuration_identity(variant),
                 passed=result["passed"],
@@ -411,6 +465,16 @@ def run_comparison(
                 accepted_intervals=result["accepted_intervals"],
                 rejected_attempts=result["rejected_attempts"],
                 native_loop_iterations=runtime.simulation.loop_iterations,
+                actual_steps_s={
+                    n: dict(
+                        min=min(steps),
+                        max=max(steps),
+                        mean=float(np.mean(steps)),
+                    )
+                    for n, (_, rows) in parts.items()
+                    if rows
+                    and (steps := [r["dt_s"] for r in rows if r["dt_s"] > 0])
+                },
             )
     differences = {}
     for name in candidates:
@@ -429,7 +493,15 @@ def run_comparison(
             ),
             histories={
                 assembly: compare_histories(
-                    histories["reference"][assembly], rows
+                    histories["reference"][assembly],
+                    rows,
+                    semantics=(
+                        history_semantics(
+                            histories["reference"][assembly], rows
+                        )
+                        if generalized_histories
+                        else None
+                    ),
                 )
                 if rows is not None
                 and histories["reference"].get(assembly) is not None
@@ -440,7 +512,7 @@ def run_comparison(
     report = dict(
         identity=configuration_identity(config),
         timing_policy=(
-            "Serial unprofiled runs; warm reference excluded; build, inputs "
+            f"Serial unprofiled runs; warmup={warmup}; build, inputs "
             "and exports excluded; immutable process caches retained"
         ),
         runs=runs,
@@ -449,3 +521,135 @@ def run_comparison(
     if output is not None:
         output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     return report
+
+
+def history_semantics(reference, candidate):
+    """Classify published channels; unknown semantics stay explicit."""
+    keys = set().union(*(numeric_channels(r) for r in reference + candidate))
+    result = {}
+    for key in keys - {"time_s", "dt_s"}:
+        if "routing_state." in key:
+            kind = "discrete"
+        elif key.endswith(".mode"):
+            kind = "discrete_endpoint"
+        elif key.endswith("_energy_j") and (
+            key.startswith("boilers.")
+            or (
+                ".observations." in key and not key.endswith("stored_energy_j")
+            )
+        ):
+            kind = "cumulative"
+        elif (
+            ".observations." in key
+            or "temperatures_k[" in key
+            or key.endswith(("upper_temperature_k", "lower_temperature_k"))
+        ):
+            kind = "continuous"
+        elif key.startswith(("network.", "routing.")) or "withdrawal" in key:
+            kind = "interval_mean"
+        else:
+            kind = "unavailable"
+        result[key] = kind
+    return result
+
+
+def compare_time_grids(reference, candidate, semantics):
+    """Compare native endpoints and held intervals.
+
+    Linear state interpolation is bounded by the common sampled time range.
+    Interval means and discrete commands are held on (time-dt, time].
+    Differences use exact overlaps.
+    Cumulative channels use native final-minus-initial values only.
+    """
+    left = [(r["time_s"], r["dt_s"], numeric_channels(r)) for r in reference]
+    right = [(r["time_s"], r["dt_s"], numeric_channels(r)) for r in candidate]
+    for rows in (left, right):
+        if any(b[0] <= a[0] for a, b in zip(rows, rows[1:], strict=False)):
+            raise ValueError("History times must be strictly increasing")
+        if any(dt < 0 for _, dt, _ in rows):
+            raise ValueError("Negative history interval")
+        if any(
+            b[0] - b[1] < a[0] - 1e-9
+            for a, b in zip(rows, rows[1:], strict=False)
+        ):
+            raise ValueError("Overlapping history intervals")
+    channels, unavailable = {}, {}
+    full_left, full_right = left, right
+    for key, kind in sorted(semantics.items()):
+        # Initial snapshots have no held interval observations.
+        left = [r for r in full_left if r[1] > 0 or key in r[2]]
+        right = [r for r in full_right if r[1] > 0 or key in r[2]]
+        if not left or not right or any(key not in r[2] for r in left + right):
+            unavailable[key] = "Missing native channel"
+            continue
+        at, bt = [r[0] for r in left], [r[0] for r in right]
+        av, bv = [r[2][key] for r in left], [r[2][key] for r in right]
+        if kind == "continuous":
+            lo, hi = max(at[0], bt[0]), min(at[-1], bt[-1])
+            grid = sorted(t for t in set(at + bt) if lo <= t <= hi)
+            if not grid:
+                unavailable[key] = "No common sampled time range"
+                continue
+            error = np.abs(np.interp(grid, bt, bv) - np.interp(grid, at, av))
+            channels[key] = dict(
+                max_absolute=float(max(error)),
+                compared_range_s=[lo, hi],
+                interpolated=at != bt,
+            )
+        elif kind in ("interval_mean", "discrete", "discrete_endpoint"):
+            # Endpoint modes are held forward, never applied backwards.
+            la, rb = left, right
+            va, vb = av, bv
+            if kind == "discrete_endpoint":
+                la = [
+                    (b[0], b[0] - a[0], a[2])
+                    for a, b in zip(left, left[1:], strict=False)
+                ]
+                rb = [
+                    (b[0], b[0] - a[0], a[2])
+                    for a, b in zip(right, right[1:], strict=False)
+                ]
+                va, vb = av[:-1], bv[:-1]
+            i = j = 0
+            maximum = integral = duration = 0.0
+            while i < len(la) and j < len(rb):
+                ta, da, _ = la[i]
+                tb, db, _ = rb[j]
+                overlap = min(ta, tb) - max(ta - da, tb - db)
+                if overlap > 0:
+                    error = abs(va[i] - vb[j])
+                    maximum = max(maximum, error)
+                    integral += overlap * error
+                    duration += overlap
+                if ta <= tb:
+                    i += 1
+                if tb <= ta:
+                    j += 1
+            channels[key] = dict(
+                max_absolute=maximum if duration else None,
+                time_weighted_absolute=integral / duration
+                if duration
+                else None,
+                compared_duration_s=duration,
+            )
+        elif kind == "cumulative":
+            if at[0] != 0 or bt[0] != 0 or at[-1] != bt[-1]:
+                unavailable[key] = (
+                    "Native initial value or equal final time missing"
+                )
+            else:
+                channels[key] = dict(
+                    change_difference=(bv[-1] - bv[0]) - (av[-1] - av[0])
+                )
+        else:
+            unavailable[key] = "No declared meaningful comparison semantics"
+    return dict(
+        channels=channels,
+        unavailable=unavailable,
+        complete=not unavailable,
+        policy=(
+            "Linear states on union in common range; exact held overlaps; "
+            "native cumulative changes; no extrapolation. Interpolation "
+            "cannot resolve hidden extrema or event times."
+        ),
+    )

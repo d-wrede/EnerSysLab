@@ -2424,3 +2424,21 @@ channels, runtime/work and failed checks without assuming component IDs or
 calendar dates. It compares endpoint/interval channels only at matching actual
 times and equal interval lengths; incomparable/missing histories remain explicit.
 See [tolerance methodology and findings](performance.md#tolerance-sensitivity-and-reusable-comparisons-c3g1).
+
+### Independent numerical benchmark documents
+
+`numerical_benchmark` adds a separate version-1 YAML entry point over the existing
+validated modular configuration and `numerical_comparison` runner. Windows define
+calendar-relative source offsets, durations and optional initial-state/restart
+inputs; each creates an independent initial-value problem. Candidate changes are
+restricted to numerical profile/maximum, group residual/solver and routed numerical
+requirements. Physical design, controls and inputs cannot vary between cases.
+The reference runs once per configured repetition, without an extra warmup.
+Accepted endpoints, held interval means, discrete interval flags/endpoint modes
+and native energy totals have distinct comparison policies; unknown semantics
+remain explicit. This supersedes exact-grid-only comparison for the new YAML
+entry point while retaining that policy for legacy Python callers. Criteria add
+application assessment without overriding runtime gates. JSON retains resolved
+states, settings, per-window failures, work availability and provenance; summed
+independent energies do not represent a seasonal trajectory. See the C3g.2 section
+in [performance](performance.md) and the public modular-plant benchmark example.

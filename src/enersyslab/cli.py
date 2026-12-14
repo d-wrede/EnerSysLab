@@ -97,8 +97,24 @@ def main(argv: list[str] | None = None) -> int:
         duration_options.add_argument("--duration", help="Short run, e.g. 12h")
         command.add_argument("--profile", action="store_true")
         command.add_argument("--profiler", choices=("pyinstrument",))
+    benchmark = commands.add_parser(
+        "compare-numerics", help="Run benchmark YAML"
+    )
+    benchmark.add_argument("benchmark", type=Path)
+    benchmark.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "compare-numerics":
+            from enersyslab.numerical_benchmark import run_benchmark
+
+            report = run_benchmark(args.benchmark, args.output)
+            return int(
+                any(
+                    not r["passed"]
+                    for w in report["windows"].values()
+                    for r in w["runs"].values()
+                )
+            )
         if args.command in (
             "validate",
             "simulate",

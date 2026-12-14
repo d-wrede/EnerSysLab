@@ -1,0 +1,16 @@
+benchmark_version: '1'
+scenario: scenario.yaml
+windows:
+  load_transition:
+    start_s: 0
+    duration_s: 60
+reference:
+  profile: detailed
+  max_dt_s: 5
+candidates:
+  shorter_steps:
+    max_dt_s: 2.5
+criteria:
+- section: history:solar
+  channel: upper_temperature_k
+  absolute: 0.1

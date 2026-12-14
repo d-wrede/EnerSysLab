@@ -1,0 +1,54 @@
+controls: ../controls_modular_solar_70.yaml
+modular_version: plant-1
+plant: solar70_variant_e.yaml
+scenario:
+  duration_s: 604800
+  initial_state:
+    boiler:
+      mode: 0
+      start_remaining_s: 0.0
+    boiler_2:
+      mode: 0
+      start_remaining_s: 0.0
+    buffer:
+      temperature_k: 323.15
+    ptes:
+      ground_temperatures_k:
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      - [303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15, 303.15]
+      temperatures_k: [321.54999999999995, 321.54999999999995, 321.54999999999995, 321.54999999999995,
+        321.54999999999995, 321.54999999999995, 321.45, 321.54999999999995, 320.95, 320.95]
+  inputs:
+    thermal:
+    - ambient_temperature_k: 293.15
+      charge_enabled: true
+      heat_demand_w: 0.0
+      irradiance_w_per_m2: 0.0
+      return_temperature_k: 318.15
+      supply_temperature_k: 333.15
+      time_s: 0.0
+  max_dt_s: 75.0
+  schema_version: '0.1'
+  sources:
+    thermal:
+      demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
+      solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
+      time_offset_s: 0.0
+      weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  storage_inputs:
+    buffer:
+      ambient_temperature_k: 293.15
+      ambient_temperature_source: constant
+      far_ground_temperature_k: null
+    ptes:
+      ambient_temperature_k: null
+      ambient_temperature_source: weather
+      far_ground_temperature_k: 283.15
