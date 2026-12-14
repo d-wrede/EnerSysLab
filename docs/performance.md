@@ -728,7 +728,7 @@ The benchmark document is separate from the plant and scenario. For a small,
 public, executable example with different component identities, run:
 
 ```sh
-uv run --locked enersyslab compare-numerics \
+uv run --locked --extra tes-1d enersyslab compare-numerics \
   examples/modular_plant/benchmark.yaml --output /tmp/comparison.json
 ```
 
@@ -837,3 +837,86 @@ A possible future extension is a physical or grey-box predictor for iterative
 TES coupling. It could provide initial guesses while the original model retains
 physical candidate checks and all conservation gates. No predictor, learned model
 or new solver is implemented here.
+
+The committed combined measurement ran serially on implementation commit
+`f7844b6`, one unprofiled repetition per case, with identical initial inventories
+and unchanged 1e-6 W network / 1e-13 kg/s solar tolerances. The four independent
+weeks produced the following totals (not a seasonal trajectory):
+
+| Case: maximum / temperature criterion / interface budget | Simulation s | Speedup | Accepted intervals = solver calls | Residual evaluations | Newton updates | TES advances / substeps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference: 75 s / 1e-10 K / 0 W | 53.750 | 1.00 | 32256 | 76017 | 2988 | 32256 |
+| Engineering strict: 300 s / 1e-10 K / 0 W | 13.507 | 3.98 | 8064 | 19005 | 748 | 8064 |
+| Engineering moderate: 300 s / 1e-4 K / 10 W | 12.856 | 4.18 | 8064 | 17499 | 246 | 8064 |
+| Screening strict: 900 s / 1e-10 K / 0 W | 4.424 | 12.15 | 2688 | 6331 | 249 | 2688 |
+| Screening coarse: 900 s / 1e-2 K / 1000 W | 4.172 | 12.88 | 2688 | 5529 | 0 | 2688 |
+
+Every TES advance used one native internal substep; the analytical buffer had one
+advance per interval and no internal substeps. Newton Jacobian evaluations equal
+the listed updates. All cases had zero rejected intervals, active-set retries
+and convergence failures. Actual steps were the listed maxima throughout these
+hour-aligned windows. Unavailable algorithms remain null in the full result.
+Maximum reached temperature residuals were 9.96e-11 K for the reference,
+9.89e-11 / 9.84e-5 K for engineering strict/moderate and
+9.23e-11 / 9.70e-3 K for screening strict/coarse.
+
+The largest interpolated water-temperature differences (PTES / buffer) were
+0.0413 / 0.1218 K for both engineering cases and 0.0505 / 0.4698 K for both
+screening cases. Native routed initial observations are included; this catches
+early transients omitted by comparison starting at the first accepted endpoint.
+All initial inventories were identical. Maximum absolute final PTES inventory
+changes against the reference were 12.53 / 12.54 kWh for engineering and
+45.76 / 44.67 kWh for screening. The corresponding buffer maxima were
+0.216 and 0.746 kWh.
+
+Measured cumulative absolute circuit interface errors summed to 0.0250 J in the
+reference, 0.0239 J / 80.149 kJ in engineering and 0.0244 J / 11.0596 MJ in
+screening. Signed sums were -80.149 kJ for engineering moderate and +1.7602 MJ
+for screening coarse: cancellation must not substitute for the absolute measure.
+The approximate errors were measured at the larger intervals, not extrapolated.
+Internal storage/ground/boiler invariants and all mandatory runtime gates passed.
+
+Useful-energy deviations are dominated by communication resolution. In the
+spring window buffer discharge differed by +0.1566% at 300 s and +0.5984% at
+900 s; PTES charge differed by -0.1220% and -0.4480%. These individual results
+must not be hidden behind the four-week energy sums. Aggregated fuel differed
+by -0.00548% / -0.01817% at 300 / 900 s. Unmet heat was 4517.381 kWh in the
+reference, 4516.768 kWh at 300 s and 4515.866 kWh at 900 s; these signed changes
+are numerical deviations, not demonstrated physical improvements. All cases had
+six boiler starts, while endpoint mode transition counts were lower at 900 s
+because intermediate starting modes can be missed. Recorded time below setpoint
+was 69.0 h for reference/engineering and 69.5 h for screening.
+
+For Solar-70 variant E, prefer the existing **engineering profile with strict
+criteria** for routine energy studies. The project-specific 1e-4 K / 10 W pair
+is a defensible opt-in: it reduces residual evaluations another 7.9% and Newton
+updates 67.1%, with about 4.8% additional measured runtime reduction over engineering
+strict and negligible added trajectory deviation in these windows. With one
+repetition per case, small timing gains are indicative. Keep the network and
+solar criteria unchanged. Use detailed and further refinement for tighter
+buffer-temperature or control-event studies. Screening is suitable for coarse
+screening only: the spring buffer-energy difference exceeds the 0.5% P1
+orientation and recorded event resolution deteriorates. The coarse 1e-2 K /
+1000 W pair removes Newton updates but adds 11 MJ of artificial interface error
+for only about 5.7% further measured runtime reduction; it is not the routine
+recommendation. Generic profile defaults remain unchanged.
+
+No application criteria were imposed on this matrix, so its candidate assessment
+status is `not_assessed` despite passed mandatory gates. The synthetic example
+with `tes`, `lead` and `follower` identities demonstrates configured assessment
+and passed its selected 0.1 K criterion. The permanent JSON keeps full native
+run summaries, per-window energy/inventory deviations, settings, work and
+provenance. For compactness it groups water-temperature maxima by storage owner,
+deduplicates unavailable-channel schemas/settings, and reduces final soil-cell
+comparisons to ranges and maximum deviation. The CLI output JSON retains every
+comparison channel. Neither output contains raw accepted-step traces. Routed
+mass-residual maxima and exact subinterval event timestamps are unavailable;
+native per-trial mass and invariant checks remain mandatory.
+
+These examples require the optional TES-1D dependency. From a fresh environment:
+
+```sh
+uv run --locked --extra tes-1d enersyslab compare-numerics \
+  projects/schloss_tempelhof/benchmarks/solar70.yaml \
+  --output /tmp/solar70-comparison.json
+```
