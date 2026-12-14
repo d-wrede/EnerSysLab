@@ -1316,10 +1316,19 @@ the load for the shared outlet. The flame uses summed nominal water power;
 displayed biomass heat retains the conservative routing useful-heat integral,
 excluding fuel losses. Missing boiler outlet observations fall back to the
 load's actual `supply_temperature_k`; older single-boiler JSON remains supported.
-Buffer inventory uses its saved SI heat capacity and temperature; historical
-runs without a buffer show an explicitly unmodelled 15-m³ placeholder.
+Buffer inventory prefers its exported physical inventory, with saved SI heat
+capacity and temperature as the legacy fallback. Stratified buffers use their
+saved top-to-bottom profile inside the existing circular symbol; mixed buffers
+remain uniform. Historical runs without a buffer show an explicitly unmodelled
+15-m³ placeholder. All playback controls clamp to saved source coverage,
+including a nonzero seasonal start.
 No runtime or controller contracts are changed.
-Continuous states interpolate on the playback grid. Interval observations are
+Continuous states interpolate on the playback grid. Native discrete transition
+edges augment the requested grid and source-hour edges; discrete endpoint modes
+and interval-end commands retain their respective switching times and are held
+between edges. The requested regular grid is limited to 200,000 intervals;
+retaining native switches/hour edges may increase the final grid and file size.
+Interval observations are
 conservatively integrated; heat displays use differences of the full native
 cumulative integrals evaluated at playback edges. Summing replay mean powers
 recovers endpoint energy changes; final cumulative values are checked against

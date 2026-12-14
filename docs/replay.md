@@ -259,3 +259,55 @@ original weather disables cloud evidence with a data notice. Saved POA and
 thermal channels remain available. Newly exported HTML plays without source data
 or a server. Older JSON-only modular runs must be rerun for missing historical
 profiles. See the [complete usage sequence](../projects/schloss_tempelhof/README.md#modular-solar-70-entry-points).
+
+### Regression checks for modular result tools
+
+The player clamps all controls to the saved start/end, including nonzero seasonal
+source offsets. The buffer symbol uses the saved top-to-bottom layer profile for
+a stratified model and a uniform temperature for the analytical mixed model.
+Its inventory prefers the exported physical inventory. A mixed adapter's single
+`layer_0_temperature_k` alias remains available in the data but does not imply
+stratification. Missing optional measurements remain unknown.
+
+Replay retains native discrete transition edges in addition to the requested
+playback grid and source-hour edges. Interval-end commands change at the start
+of their original interval; endpoint modes change at their accepted timestamp.
+Discrete values are held, never interpolated. The requested regular grid is
+limited to 200,000 intervals; retained switching/hour edges can increase that
+count and the exported file size. Cumulative energy interpolation and subsequent differencing
+still supply conservative playback-bin means; these means can smooth physical
+peaks. Continuous endpoint states are only visually interpolated. Reducing the
+playback step does not improve the underlying simulation accuracy.
+
+Generate the small synthetic Solar-70 matrix through regular YAML/CLI entry
+points and retain its local outputs for Chromium assertions:
+
+```bash
+export RESULT_TOOLS_OUTPUT="$PWD/results/result-tools"
+uv run --locked --extra tes-1d pytest tests/test_result_tools_regression.py
+cd viewer
+npm test
+npm run build
+npm run test:browser -- result-tools
+```
+
+Build the bundle **before** generating replay HTML when changing the viewer.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if using an existing local Chromium.
+Without `RESULT_TOOLS_OUTPUT`, the generated-run browser tests explicitly skip;
+Python tests use temporary directories. Browser screenshots are saved as
+`<case>/browser-{0,1,2}.png`, alongside native exports, replay JSON/HTML, plots,
+physical restart files and independent native-value references. The optional
+seasonal-start browser check also accepts a local `spring/replay.html` and JSON.
+
+Cases A/B/C/D cover stratified/iterative at 75 s and mixed/explicit at
+75/300/900 s. A fifth case introduces forcing changes between communication
+boundaries. Tests check actual accepted times, SI versus portable units,
+conservative playback powers, profiles, model-dependent channels, both plot
+renderers, reduction/windowing/full resolution, input-file immutability and
+physical restart round trips with short follow-up runs. Incompatible water/soil
+profiles are rejected. The physical restart restores water and soil state;
+controller memory, solver state, clocks and energy books are not a checkpoint.
+The browser checks numeric displays and profile colours against native data,
+flow activity/width, seeking, physical playback speed, pause, coverage limits,
+missing-channel behaviour and offline initialization errors. Screenshots support
+local visual review; assertions do not depend on pixel equality.
