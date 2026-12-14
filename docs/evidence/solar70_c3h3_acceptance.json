@@ -1,0 +1,1214 @@
+{
+  "status": "blocked_no_merge",
+  "criteria": {
+    "defined_before_annual_runs": true,
+    "basis": "P1 engineering goals; engineering vs detailed 1%, screening vs engineering 2%; temperatures 0.1/0.5 K; absolute bounds protect low-energy channels.",
+    "energy_keys": [
+      "demand",
+      "delivered",
+      "solar",
+      "direct",
+      "ptes_charge",
+      "ptes_discharge",
+      "buffer_charge",
+      "buffer_discharge",
+      "pellet",
+      "collector",
+      "pipe_loss"
+    ],
+    "engineering": {
+      "relative_energy": 0.01,
+      "absolute_energy_floor_j": 3600000000.0,
+      "monthly_absolute_energy_floor_j": 360000000.0,
+      "max_storage_temperature_difference_k": 0.1,
+      "max_unmet_difference_j": 3600000000.0
+    },
+    "screening": {
+      "relative_energy": 0.02,
+      "absolute_energy_floor_j": 3600000000.0,
+      "monthly_absolute_energy_floor_j": 360000000.0,
+      "max_storage_temperature_difference_k": 0.5,
+      "max_unmet_difference_j": 3600000000.0
+    },
+    "energy_rule": "abs(delta) <= max(absolute floor, relative limit * abs(reference)); annual floor 1 MWh, monthly floor 0.1 MWh",
+    "interface_absolute_fraction_limit": 0.005,
+    "validity": "All existing runtime balance, mass, stability and model gates remain binding; evaluate routing cap exceedance and supply deficit separately. Routing temperature cap is a control limit, not a proof of model validity.",
+    "initial_budgets": {
+      "screening": {
+        "expected_integration_s": 180,
+        "integration_limit_s": 360,
+        "wall_limit_s": 480
+      },
+      "engineering": {
+        "expected_integration_s": 180,
+        "integration_limit_s": 360,
+        "wall_limit_s": 480
+      },
+      "detailed": {
+        "expected_integration_s": 720,
+        "integration_limit_s": 1440,
+        "wall_limit_s": 1560
+      }
+    },
+    "phase_limits_s": {
+      "initialization": 30,
+      "assessment": 30,
+      "export": 90,
+      "plots": 120,
+      "replay": 120,
+      "finalization": 30
+    }
+  },
+  "annual_runs": {
+    "screening": {
+      "status": "aborted",
+      "complete": false,
+      "settings": {
+        "max_dt_s": 300,
+        "temperature_tolerance_k": 0.01,
+        "interface_power_budget_w": 1000
+      },
+      "expected_integration_s": 180,
+      "integration_limit_s": 360,
+      "wall_limit_s": 480,
+      "initialization_s": 0.6793693799991161,
+      "integration_s": 54.054247537002084,
+      "total_s": 54.733379859004344,
+      "export_s": null,
+      "reason": "Manual SIGTERM after reproducible early winter cost overrun; native work/dt normal. The fixed budgets were not extended.",
+      "last_simulation_time_s": 1988100.0,
+      "last_simulation_day": 23.010416666666668,
+      "accepted_intervals": 6627,
+      "rejected_attempts": 0,
+      "actual_minimum_dt_s": 300.0,
+      "actual_maximum_dt_s": 300.0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0341029123283536,
+          "failed_attempts": 0,
+          "solver_calls": 6627,
+          "convergence_checks": 6673,
+          "hybr_function_evaluations": null,
+          "newton_updates": 46,
+          "jacobian_evaluations": 46,
+          "residual_evaluations": 13480,
+          "internal_substeps": 6627,
+          "maximum_temperature_residual_k": 0.009609722933760168,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 6627,
+          "storage_advances": 13254,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 6627,
+              "copies": 6627,
+              "internal_substeps": 6627
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 6627,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 13475,
+          "nested_solvers": {
+            "network_calls": 13475,
+            "network_evaluations": 27027,
+            "solar_calls": 128286,
+            "solar_evaluations": 307149,
+            "network_iterations": 12766,
+            "network_max_residual_w": 9.926880011335015e-07,
+            "solar_root_calls": 7371,
+            "solar_root_iterations": 64320,
+            "solar_root_function_evaluations": 71691,
+            "solar_max_root_temperature_residual_k": 1.1368683772161603e-13
+          }
+        }
+      },
+      "last_operating_state": {
+        "network": {
+          "mass_flow_kg_per_s": 2.68365855141273,
+          "supply_setpoint_temperature_k": 333.15,
+          "supply_temperature_k": 333.15,
+          "return_temperature_k": 308.1794732409046,
+          "demand_power_w": 280111.69686196593,
+          "delivered_power_w": 280111.69686196564,
+          "unmet_power_w": 2.9103830456733704e-10,
+          "capacity_power_w": 280111.69686196593,
+          "boiler_request_power_w": 159789.6017553166,
+          "boiler_heat_power_w": 159789.6017553166,
+          "supply_deficit_temperature_k": 0.0
+        },
+        "routing_state": {
+          "buffer_direct": false,
+          "buffer_charge": false,
+          "solar_direct": false,
+          "solar_charge": false
+        },
+        "boiler_modes": {
+          "boiler": 2,
+          "boiler_2": 0
+        },
+        "storage_temperatures_k": {
+          "ptes": [
+            318.90408482875426,
+            318.1336700263024,
+            317.1452851981681,
+            315.7371464333421,
+            314.0159742473624,
+            312.21091307606446,
+            310.6011394419808,
+            309.3935015841032,
+            308.6607623299283,
+            308.3821264018385
+          ],
+          "buffer": [
+            310.0779595873177
+          ]
+        },
+        "diagnostics": {
+          "coupling_evaluations": 13480,
+          "coupling_iterations": 6673,
+          "maximum_temperature_residual_k": 0.009609722933760168,
+          "interface_signed_energy_j": -133096.02736518777,
+          "interface_absolute_energy_j": 357700.85485360154,
+          "tes_copies": 6627,
+          "tes_advances": 13254
+        }
+      },
+      "artifacts": [
+        {
+          "path": "/tmp/c3h3-annual-screening/progress.jsonl",
+          "sha256": "0c42f4642bb69ea2a907d1897dbc7d1377683f6d36af9863d9f51517d6d33c96"
+        },
+        {
+          "path": "/tmp/c3h3-annual-screening/incomplete.json",
+          "sha256": "97ee274b947227453b5f519257e62a23884f7b88841933f043d922cf387c3090"
+        }
+      ]
+    },
+    "engineering": {
+      "status": "not_started",
+      "reason": "Preceding stage blocked by major horizon-dependent event overhead",
+      "expected_integration_s": 180,
+      "integration_limit_s": 360,
+      "wall_limit_s": 480,
+      "settings": {
+        "max_dt_s": 300,
+        "temperature_tolerance_k": 1e-10,
+        "interface_power_budget_w": 0
+      }
+    },
+    "detailed": {
+      "status": "not_started",
+      "reason": "Engineering stage not released",
+      "expected_integration_s": 720,
+      "integration_limit_s": 1440,
+      "wall_limit_s": 1560,
+      "settings": {
+        "max_dt_s": 75,
+        "temperature_tolerance_k": 1e-10,
+        "interface_power_budget_w": 0
+      }
+    }
+  },
+  "preflight": {
+    "integrated_commits": [
+      "cff7c80",
+      "5a77b10",
+      "85e9743",
+      "01a4519"
+    ],
+    "local_main": "284e6f9",
+    "remote_main": "42b7115a7b61f0c8ba8b0f2e6e6a338db4988e70",
+    "main_is_ancestor": true,
+    "performance_result": "/tmp/c3h3-performance-check.json",
+    "performance_passed": true,
+    "short_result": "/tmp/c3h3-short.json",
+    "coarse_300_s_precheck": "All four independent seasonal days passed; max buffer deviation 0.000923 K; max PTES mean deviation 0.0000323 K; interface fraction 0.0001013. Retain requested 0.01 K / 1000 W.",
+    "diagnostic_interruption": {
+      "path": "/tmp/c3h3-interruption-check-2",
+      "complete": false,
+      "accepted_intervals": 19,
+      "rows": 13,
+      "cause": "Deliberate integration alarm at 0.15 s; flushed last committed state, work and incomplete marker available."
+    },
+    "annual_budget_basis": "Independent seasonal 300 s days: 0.37\u20130.59 s, seasonal mean approx 0.45 s/day -> 164 s/year; allow 180 s expected. Detailed performance winter/summer 1.583/2.355 s/day -> seasonal midpoint 719 s/year; 720 s expected. Hard limits 2x; total adds 120 s for nonintegration phases. No concurrent annual runs.",
+    "performance_cases": {
+      "winter-detailed": {
+        "status": "ok",
+        "integration_change": -0.11033349893967825,
+        "timing_comparable": true,
+        "results_ok": true,
+        "work_ok": true,
+        "configuration_match": true,
+        "phase_medians_s": {
+          "median_initialization_s": 0.29441400799987605,
+          "median_simulation_s": 1.5828191059990786,
+          "median_export_s": 0.26073466499656206,
+          "median_total_s": 2.156660139997257
+        }
+      },
+      "summer-detailed": {
+        "status": "ok",
+        "integration_change": -0.08781968521486205,
+        "timing_comparable": true,
+        "results_ok": true,
+        "work_ok": true,
+        "configuration_match": true,
+        "phase_medians_s": {
+          "median_initialization_s": 0.2830475330047193,
+          "median_simulation_s": 2.3549965749989497,
+          "median_export_s": 0.24786102000507526,
+          "median_total_s": 2.8989910920063267
+        }
+      },
+      "summer-engineering": {
+        "status": "ok",
+        "integration_change": -0.09718562701695488,
+        "timing_comparable": true,
+        "results_ok": true,
+        "work_ok": true,
+        "configuration_match": true,
+        "phase_medians_s": {
+          "median_initialization_s": 0.2981173679945641,
+          "median_simulation_s": 0.5913104669962195,
+          "median_export_s": 0.063522352000291,
+          "median_total_s": 0.9608604430031846
+        }
+      }
+    },
+    "setup_issue_corrected": "A temporary canonical snapshot initially embedded plant/controls objects instead of reference paths. Corrected before annual execution; no physical simulation occurred in that failed diagnostic precheck.",
+    "zero_channel_assessment": "Relative-only criteria originally rejected identical zero-energy channels because their relative value is undefined. assess now treats exactly zero difference as zero relative error; nonzero error against zero still fails. No criterion or conservation threshold was loosened."
+  },
+  "schema": "enersyslab-release-acceptance-1",
+  "base_commit": "01a4519",
+  "release_branch": "release/modular-runtime-c3h3",
+  "worktree": "/tmp/enersyslab-c3h3",
+  "main_merge": false,
+  "short_seasonal_checks": {
+    "winter": {
+      "screening-300-coarse": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.39408986100170296,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 3.039748152409089e-17
+      },
+      "engineering-moderate": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.3790218790018116,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 3.039748152409089e-17
+      }
+    },
+    "spring": {
+      "screening-300-coarse": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.436640312000236,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 6.119930588397545e-17
+      },
+      "engineering-moderate": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.4619526290043723,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 6.119930588397545e-17
+      }
+    },
+    "summer": {
+      "screening-300-coarse": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 191359.09827804565,
+              "relative": -7.101202993913603e-06
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 3.226118150223556e-05,
+              "relative": null
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0009226779521327444,
+              "relative": null
+            }
+          ]
+        },
+        "integration_s": 0.42859521900390973,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 3.226118150223556e-05,
+          "buffer": 0.0009226779521327444
+        },
+        "interface_absolute_fraction": 0.0001012212213258246
+      },
+      "engineering-moderate": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 2988.7762298583984,
+              "relative": 1.1091140636945225e-07
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 2.8702464760499424e-07,
+              "relative": null
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 5.928693155965448e-06,
+              "relative": null
+            }
+          ]
+        },
+        "integration_s": 0.4719304550017114,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 2.8702464760499424e-07,
+          "buffer": 5.928693155965448e-06
+        },
+        "interface_absolute_fraction": 5.236523876458222e-07
+      }
+    },
+    "autumn": {
+      "screening-300-coarse": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.3757378470036201,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 2.47369967894086e-16
+      },
+      "engineering-moderate": {
+        "duration_s": 86400,
+        "assessment": {
+          "status": "accepted",
+          "criteria": [
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.demand",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.delivered",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.solar",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.pellet",
+                "absolute": null,
+                "relative": 0.02
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "summary",
+                "channel": "thermal.energies_j.unmet",
+                "absolute": 3600000000.0,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.ptes.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            },
+            {
+              "rule": {
+                "section": "history:thermal",
+                "channel": "storages.buffer.observations.mean_temperature_k",
+                "absolute": 0.5,
+                "relative": null
+              },
+              "passed": true,
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          ]
+        },
+        "integration_s": 0.3710735150016262,
+        "runtime_passed": true,
+        "accepted_intervals": 288,
+        "rejected_attempts": 0,
+        "storage_mean_temperature_maximum_differences_k": {
+          "ptes": 0.0,
+          "buffer": 0.0
+        },
+        "interface_absolute_fraction": 2.47369967894086e-16
+      }
+    }
+  },
+  "diagnosis": {
+    "cause": "RoutedCoordinator creates a separate PathSim Schedule for each source hour. Each native timestep scans all active block events; daily graphs conceal horizon-dependent cost. No solver or TES-work regression is needed to trigger the slowdown.",
+    "location": "src/enersyslab/routed_assembly.py:RoutedCoordinator.__init__",
+    "profiled_identical_day_probes": [
+      {
+        "graph_duration_s": 86400,
+        "profiled_short_integration_s": 0.8572947630018461,
+        "energies_j": {
+          "solar": 0.0,
+          "collector": 0.0,
+          "pipe_loss": 0.0,
+          "direct": 0.0,
+          "buffer_charge": 0.0,
+          "ptes_charge": 0.0,
+          "buffer_discharge": 807542568.7786883,
+          "ptes_discharge": 11471653170.243078,
+          "delivered": 23069391534.217392,
+          "unmet": 73672102.06762952,
+          "demand": 23143063636.285023,
+          "pellet": 10790195795.195671
+        },
+        "block_events": 23
+      },
+      {
+        "graph_duration_s": 31536000,
+        "profiled_short_integration_s": 10.582999803002167,
+        "energies_j": {
+          "solar": 0.0,
+          "collector": 0.0,
+          "pipe_loss": 0.0,
+          "direct": 0.0,
+          "buffer_charge": 0.0,
+          "ptes_charge": 0.0,
+          "buffer_discharge": 807542568.7786883,
+          "ptes_discharge": 11471653170.243078,
+          "delivered": 23069391534.217392,
+          "unmet": 73672102.06762952,
+          "demand": 23143063636.285023,
+          "pellet": 10790195795.195671
+        },
+        "block_events": 8759
+      }
+    ],
+    "unprofiled_daily_graph_s": 0.4435691830003634,
+    "unprofiled_annual_graph_first_day_s": 2.2998075319992495,
+    "unprofiled_annual_graph_initialization_s": 0.7036295049983892,
+    "unprofiled_annual_graph_export_s": 0.06436880600085715,
+    "unprofiled_annual_graph_total_s": 3.0696529839988216,
+    "unprofiled_ratio": 5.184777527697106,
+    "annual_graph_probe_identity": {
+      "python": "3.13.18",
+      "configuration_sha256": "bb689215792523262f9a9e58b1bb2e8eb2a7efbd83628000192f21a4b62d7061",
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "duration_s": 86400.0,
+      "source_offsets_s": {
+        "thermal": 0.0
+      },
+      "initialization": "Scenario initial_state; fresh runtime each run",
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "constructed_horizon_s": 31536000.0,
+      "block_event_count": 8759
+    },
+    "profile_scope": "cProfile overhead is material. Same physics and first-day energies, unchanged native work. 5.656 s event detection + 2.551 s event estimation + 1.358 s event buffering of 10.583 s total in annual graph probe; cumulative scopes are separate direct operations.",
+    "probe_reproduction": "timeout -k 2s 20s uv run --locked --extra tes-1d python scripts/accept_modular_release.py projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml --probe-duration-s 86400 --integration-limit-s 10 --output /tmp/fresh-annual-graph-day",
+    "no_additional_full_years": true,
+    "fix_status": "Runtime event handling unchanged; further performance optimization left outside this release acceptance.",
+    "artifacts": [
+      {
+        "path": "/tmp/c3h3-events-diagnosis.json",
+        "sha256": "3a295bcd0d6e0e7e53e2e048042ab198774b5aed63983d25d263146507a745f4"
+      },
+      {
+        "path": "/tmp/c3h3-events-31536000.prof",
+        "sha256": "1d620b9308faed9c1fdc1ad74758d9dc90e9c13adf97e2e3a6aa44244ea19c2b"
+      },
+      {
+        "path": "/tmp/c3h3-annual-graph-day/acceptance.json",
+        "sha256": "c83b5ca45569215af6001a79404baeb52b17b6d013e89277ddca6b4fcb6d55dd"
+      }
+    ]
+  },
+  "historical_comparison": {
+    "old_stratified_buffer_integration_min": 17.5,
+    "original_modular_stratified_buffer_integration_min": 131.4,
+    "interpretation": "Different buffer model and earlier runtime: not comparable directly with this mixed-buffer configuration. C3f matched-model short comparisons remain the architecture evidence. No historical annual run was repeated.",
+    "reference": "docs/evidence/solar70_c3d_c3g_summary.json:c3f"
+  },
+  "recommended_configuration": {
+    "status": "provisional_only_no_annual_release",
+    "entry": "projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml",
+    "max_dt_s": 300,
+    "temperature_tolerance_k": 1e-10,
+    "interface_power_budget_w": 0,
+    "generic_defaults_changed": false
+  },
+  "result_tools": {
+    "python_regression_status": "passed in full TES-1D suite",
+    "frontend_build": "passed",
+    "frontend_unit_tests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "browser_status": "9 passed in 12.3 s on retained C3h.2 result matrix; Chromium 1217 explicit executable outside sandbox",
+    "actual_engineering_year_plots": "not_run_no_completed_year",
+    "actual_engineering_year_replay": "not_run_no_completed_year",
+    "actual_engineering_year_full_export": "not_run_no_completed_year",
+    "actual_engineering_year_restart": "not_run_no_completed_year",
+    "short_probe_export_restart": "passed; /tmp/c3h3-annual-graph-day and synthetic worker regression",
+    "browser_setup": "Default expected Chromium 1255 was absent; cached 1217 worked. Sandbox prohibited socket setup, so offline checks ran outside sandbox. No dependency or browser files changed."
+  },
+  "remaining_limitations": [
+    "Annual totals, monthly/local interstage comparisons, inventory drift, supply quality, operating/model limits and cumulative interface acceptance cannot be assessed from an incomplete year.",
+    "Screening tolerances pass four independent seasonal days; this does not establish annual suitability.",
+    "Daily stored performance gate passes but misses annual event-management cost.",
+    "Resolve event scaling and repeat staged acceptance under newly justified fixed budgets before any main merge.",
+    "Large inputs, partial states, profiles and generated results remain local under /tmp; only compact evidence is tracked."
+  ],
+  "artifacts": [
+    {
+      "path": "/tmp/c3h3-short.json",
+      "sha256": "16e92797f736fa04f0cf97a634a2ceb6da38904fcaae9e1cb53ca34382985e72"
+    },
+    {
+      "path": "/tmp/c3h3-performance-check.json",
+      "sha256": "2dd00cc741cd45dccea4d1991fb49296ff0532908ffa4efc02e8026ff3c68847"
+    }
+  ],
+  "validation": {
+    "status": "passed",
+    "ruff_check": "passed",
+    "ruff_format_check": "passed; 220 files",
+    "pytest": {
+      "command": "uv run --locked --extra tes-1d pytest",
+      "passed": 1383,
+      "skipped": 1,
+      "warnings": 14,
+      "wall_s": 121.91,
+      "log": "/tmp/c3h3-pytest.log",
+      "skipped_reason": "Optional pyinstrument profiling dependency absent"
+    },
+    "synthetic_yaml_validation": "passed",
+    "engineering_candidate_yaml_validation": "passed",
+    "documentation_links": "All local Markdown link targets in four modified guides exist",
+    "final_worker_and_criterion_checks": {
+      "passed": 11,
+      "wall_s": 4.29
+    }
+  }
+}

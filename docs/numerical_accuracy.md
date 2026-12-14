@@ -498,3 +498,29 @@ state, with fresh controller/boiler/clock/energy state; it is no full checkpoint
 See [replay tests and commands](replay.md#regression-checks-for-modular-result-tools)
 and [plotting](plotting.md). These tool checks certify result handling within
 their scope, not physical accuracy against site measurements or C3h.3 release.
+
+### C3h.3 application criteria and blocked annual acceptance
+
+The Solar-70 benchmark now declares 2% limits for major energy differences,
+0.5 K for storage mean-temperature trajectories, and an absolute 1 MWh bound
+for unmet heat in each independent weekly window. Equal zero energy channels
+meet relative criteria; nonzero error against a zero reference still fails a
+relative-only criterion. Runtime conservation criteria remain unchanged.
+
+The annual application protocol was fixed before execution in
+[compact acceptance evidence](evidence/solar70_c3h3_acceptance.json):
+engineering against detailed uses 1% energy / 0.1 K, screening against engineering
+2% / 0.5 K. Energy comparisons use a 1 MWh annual and 0.1 MWh monthly absolute
+floor; unmet heat also has an independent 1 MWh absolute bound. Cumulative
+absolute artificial interface energy must stay below 0.5% of storage circuit
+throughput. Actual model validity, control limits and supply quality require
+independent assessment, not inference from agreement alone.
+
+Four independent seasonal days support the project-specific 300 s screening
+candidate at 1e-2 K / 1000 W against strict 300 s integration: maximum mixed-buffer
+mean difference 0.000923 K and PTES mean difference 0.0000323 K. These are local
+checks, not a year-long accuracy claim. The first annual screening attempt was
+stopped for calendar-event overhead; engineering and detailed annual stages
+were not started. Strict 300 s / 1e-10 K / 0 W remains the provisional engineering
+candidate. Annual, monthly and long-term drift acceptance remains open. Generic
+screening remains 900 s and all solver defaults are unchanged.

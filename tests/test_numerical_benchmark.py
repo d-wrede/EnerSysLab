@@ -173,3 +173,14 @@ def test_failed_candidate_does_not_stop_later_cases(monkeypatch):
     assert not report["runs"]["failed"]["passed"]
     assert "Injected candidate failure" in report["runs"]["failed"]["failure"]
     assert report["runs"]["later"]["passed"]
+
+
+def test_relative_criterion_accepts_equal_zero_channels():
+    delta = dict(
+        comparable=True,
+        summary=dict(channels=dict(zero=dict(absolute=0, relative=None))),
+    )
+    rule = Criterion(channel="zero", relative=0.02)
+    assert assess(delta, [rule])["status"] == "accepted"
+    delta["summary"]["channels"]["zero"]["absolute"] = 1
+    assert assess(delta, [rule])["status"] == "rejected"

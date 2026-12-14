@@ -1057,3 +1057,39 @@ content-addressed effective configuration, initial states, dependency/platform
 identity, individual times, work and physical summaries), document the reason in
 the commit, then deliberately switch the documented reference path. Do not raise
 limits or replace a reference merely to make a regression pass.
+
+## Bounded release acceptance and horizon probes (C3h.3)
+
+Use the optional POSIX worker for persistent progress during a bounded run:
+
+```bash
+timeout -k 5s 480s uv run --locked --extra tes-1d python \
+  scripts/accept_modular_release.py \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml \
+  --output /tmp/solar70-release --integration-limit-s 360
+```
+
+This is an engineering candidate, not an annual release recommendation. C3h.3
+is blocked; do not resume annual acceptance without resolving the event-scaling
+finding in [compact evidence](evidence/solar70_c3h3_acceptance.json). The measured
+screening attempt, fixed budgets, counter snapshots and skipped stages are
+recorded there. Large traces remain local. No timing reference or generic
+numerical default was changed.
+
+The daily performance suite passes because it builds daily graphs. To reproduce
+the annual graph's event cost without another full year, add
+`--probe-duration-s 86400`, choose a fresh output directory, and bound integration
+to 10 s and the outer process to 20 s. The graph still has the annual horizon;
+only its first day is integrated. Compare with a separately prepared one-day
+scenario, using the same initial state and numerics. The profiled C3h.3 probes
+were 0.857/10.583 s for daily/annual graph construction horizons, with identical
+energies. Profiling inflates these times; see evidence for unprofiled timing.
+PathSim remains the owner of all simulation events.
+
+`progress.jsonl` is readable before completion and contains phase clocks, native
+simulation/accepted times, actual accepted dt bounds, accepted/rejected counts,
+existing residual/Newton/TES/substep/fallback counters, and the last committed
+operating state. Counter samples may include a trial in progress. Missing
+`acceptance.json` means incomplete, even when some portable files exist. A killed
+run is not a physical restart checkpoint. A deliberate 0.15 s integration alarm
+verified persisted diagnostics before the first annual attempt.

@@ -106,6 +106,14 @@ def assess(difference, criteria):
                 .get(rule.channel, {})
             )
             absolute, relative = value.get("absolute"), value.get("relative")
+        # Zero against zero meets every nonnegative relative error bound.
+        # A nonzero difference against zero remains unavailable and fails.
+        if (
+            not rule.section.startswith("history:")
+            and relative is None
+            and absolute == 0
+        ):
+            relative = 0.0
         bounds = [(rule.absolute, absolute), (rule.relative, relative)]
         configured = [(limit, v) for limit, v in bounds if limit is not None]
         passed = bool(configured) and all(

@@ -1,9 +1,11 @@
 # EnerSysLab architecture
 
-**Status:** Consolidated development contracts through C3h.2, 2026-12-14.
+**Status:** Development contracts through the C3h.3 acceptance attempt, 2026-12-14.
 Integration base: C3g.2 (`cff7c80`), including C3g.1 (`70b7288`), with
 C3h.1 (`5a77b10`) and C3h.2 (`85e9743`) merged. C3h.3 release acceptance
-remains open. This consolidation is not a release approval or a new code audit.
+is blocked by horizon-dependent event-management cost; see the
+[acceptance evidence](evidence/solar70_c3h3_acceptance.json).
+This development status is not a release approval.
 
 ## Documentation map
 
@@ -140,12 +142,15 @@ Explicit grouping does not imply a second clock or generalized graph compiler.
   `hybr` remains available. Mixed and stratified buffers are selectable; explicit
   external PTES coupling is supported for the audited mixed-buffer routed layout.
   See [numerical methods](numerical_methods.md) for eligibility and limitations.
-- Common result/CLI tooling is available for modular and legacy runs. The
-  legacy Solar-70 implementation remains an executable reference.
+- The modular runtime is the regular development path. Common result/CLI
+  tooling is available for modular and legacy runs. The legacy Solar-70
+  implementation remains an executable reference.
 - The C3d annual comparison concerns the earlier iterative, stratified-buffer
   runtime. C3f/C3g improve it on short representative windows; the latest
   simplified, coarse-step variant has not been validated in a full annual run.
-  No unrestricted production replacement or merge to `main` is implied.
+  C3h.3 stopped the first mixed-buffer/300 s annual attempt after 54.05 s
+  integration because calendar-event work exceeds the short-window estimate.
+  No completed annual validation or merge to `main` is implied.
 
 ## 3. Configuration and units
 
@@ -319,16 +324,43 @@ machine-dependent timing thresholds into ordinary correctness tests.
 
 Tolerance sensitivity (C3g.1), generalized numerical comparisons (C3g.2),
 performance regressions (C3h.1) and result-tool validation (C3h.2) are implemented.
-The remaining C3h.3 decision is release acceptance of their integrated state.
-Keep the legacy executable reference, assess representative physical results and
-work together, and distinguish passed runtime gates from application assessment.
-The latest mixed-buffer/coarse-step configuration has no new annual validation.
-A long run requires a concrete acceptance question; this consolidation executes
-neither a year nor another tolerance study. No merge to main, C4 calibration,
-new physics/control strategy or automatic numerical tuning is implied.
+C3h.3 attempted integrated release acceptance. Seasonal short checks and the
+stored daily performance gates passed, but the first annual screening run was
+stopped for a reproducible calendar-event cost overrun. Engineering and detailed
+years remain unexecuted. The integrated development state is retained without
+merging to `main`. No C4 calibration, new physics/control strategy or automatic
+numerical tuning is implied. Historical executable references remain available.
 
 For exact historical schemas, old commands, implementation-specific details and
 original heading anchors, consult the preserved [architecture reference](architecture_implementation_reference.md).
 The integration review should relocate any still-current unique contracts into
 maintained guides before retiring that snapshot. Current branch code and tests
 must be checked where the older reference and newer decisions differ.
+
+### C3h.3 bounded release diagnostics
+
+The optional POSIX worker `scripts/accept_modular_release.py` takes a regular
+modular scenario YAML. It observes existing counters and the last committed
+interval from a coarse background sampler and flushes `progress.jsonl` during
+initialization, integration, assessment and export. It does not schedule physical
+steps or mutate solver state. Work counters may include an unfinished trial;
+committed rows and their accepted times/dt remain authoritative. Records are
+observational snapshots, not atomic full solver checkpoints.
+
+Each record defaults to `complete: false`; only a successful assessment and
+export produces `acceptance.json`. Failures additionally write `incomplete.json`
+when signal handling is possible. SIGKILL can leave only the earlier flushed
+progress records. Use a fresh output directory and an outer process-group timeout
+with a kill grace period. POSIX phase alarms independently bound initialization
+(30 s), integration (explicit argument), assessment (30 s), export (90 s)
+and final summary writing (30 s).
+`--probe-duration-s` integrates a short prefix of a graph built for the original
+scenario horizon; identity records both durations and the block-event count.
+It is a diagnostic probe, not an annual result.
+
+The integrated daily performance gates pass, but do not cover the annual graph's
+8,759 separate hourly events. A first annual screening attempt was stopped
+before its fixed budget because the same winter intervals were much slower.
+The cause was reproduced on a single day with unchanged physics and identical
+energies. No further annual stage or merge is approved. Historical implementation
+references remain available; runtime optimization is outside this acceptance.

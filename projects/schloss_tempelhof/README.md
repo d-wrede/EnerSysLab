@@ -430,3 +430,22 @@ Numerical `detailed` (75 s), `engineering` (300 s) and `screening` (900 s)
 profiles are available for `plant-1` scenarios. They preserve the selected physical
 models and coupling strategy. See [profile selection and short comparisons](../../docs/performance.md#numerical-profiles-and-short-accuracy-comparisons)
 before using coarser intervals on a changed installation.
+
+
+The modular runtime is the regular development path. The mixed-buffer,
+explicit-PTES engineering candidate has a regular YAML entry point:
+
+```bash
+uv run --locked enersyslab validate \
+  projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml
+```
+
+It preserves the C3g benchmark plant, controls, water/soil initial state and
+forcing, with strict 300 s numerics. C3h.3 annual release acceptance is **blocked**:
+the first screening year was stopped for horizon-dependent event-management
+cost. No annual engineering recommendation or merge to `main` was issued.
+See [compact acceptance evidence](../../docs/evidence/solar70_c3h3_acceptance.json)
+and [bounded diagnostics](../../docs/performance.md#bounded-release-acceptance-and-horizon-probes-c3h3)
+before starting another year. The legacy reference remains available. Saved-result
+tools passed their existing checks, but confirmation on a completed C3h.3
+engineering year is pending because that stage was not started.

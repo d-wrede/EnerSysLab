@@ -179,3 +179,23 @@ candidates:
       value: 0.01
     - path: [scenario, routed_numerics, interface_power_budget_w]
       value: 1000
+
+# P1 application checks; independent of strict runtime conservation gates.
+# Absolute unmet-heat bound: 1 MWh per independent weekly window.
+criteria:
+- channel: thermal.energies_j.demand
+  relative: 0.02
+- channel: thermal.energies_j.delivered
+  relative: 0.02
+- channel: thermal.energies_j.solar
+  relative: 0.02
+- channel: thermal.energies_j.pellet
+  relative: 0.02
+- channel: thermal.energies_j.unmet
+  absolute: 3600000000.0
+- section: history:thermal
+  channel: storages.ptes.observations.mean_temperature_k
+  absolute: 0.5
+- section: history:thermal
+  channel: storages.buffer.observations.mean_temperature_k
+  absolute: 0.5
