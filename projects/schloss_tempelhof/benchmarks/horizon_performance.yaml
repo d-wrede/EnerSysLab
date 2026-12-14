@@ -1,0 +1,43 @@
+performance_version: '1'
+benchmark: solar70.yaml
+cases:
+  strict-day:
+    window: winter
+    graph_duration_s: 86400
+    settings: {profile: engineering}
+  strict-week:
+    window: winter
+    graph_duration_s: 604800
+    horizon_reference: strict-day
+    settings: {profile: engineering}
+  strict-month:
+    window: winter
+    graph_duration_s: 2592000
+    horizon_reference: strict-day
+    settings: {profile: engineering}
+  strict-year:
+    window: winter
+    graph_duration_s: 31536000
+    horizon_reference: strict-day
+    settings: {profile: engineering}
+  coarse-day:
+    window: winter
+    graph_duration_s: 86400
+    settings:
+      profile: engineering
+      overrides:
+      - path: [plant, execution_groups, -1, temperature_tolerance_k]
+        value: 0.01
+      - path: [scenario, routed_numerics, interface_power_budget_w]
+        value: 1000
+  coarse-year:
+    window: winter
+    graph_duration_s: 31536000
+    horizon_reference: coarse-day
+    settings:
+      profile: engineering
+      overrides:
+      - path: [plant, execution_groups, -1, temperature_tolerance_k]
+        value: 0.01
+      - path: [scenario, routed_numerics, interface_power_budget_w]
+        value: 1000

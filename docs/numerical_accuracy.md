@@ -524,3 +524,21 @@ stopped for calendar-event overhead; engineering and detailed annual stages
 were not started. Strict 300 s / 1e-10 K / 0 W remains the provisional engineering
 candidate. Annual, monthly and long-term drift acceptance remains open. Generic
 screening remains 900 s and all solver defaults are unchanged.
+
+
+### Input-event invariance (C3h.3a)
+
+The native indexed input schedule changes event administration only. Public
+synthetic tests enforce bounded event-object counts with increasing configured
+horizons, exact input epochs, correct hourly energy attribution, offsets,
+irregular/coincident changes, transactional rejection and deterministic reset.
+A forced localization test disables native event estimates only on test instances;
+production retains anticipation and adaptive step control. The finite-list
+completion callback avoids a stale native estimate after the final input change.
+
+The independent Solar-70 first-day probes retain exact accepted-history hashes,
+work counts, physical summaries and strict balance/interface gates across
+1/7/30/365-day graphs and against individual schedules. These are invariance
+checks, not a new tolerance study or annual accuracy acceptance. New timing
+references are separate from the unchanged C3h.1 reference. Commands, measured
+values and limits are in [performance](performance.md#native-input-event-scaling-c3h3a).

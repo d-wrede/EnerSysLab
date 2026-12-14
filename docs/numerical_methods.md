@@ -231,6 +231,23 @@ Native `ODE` states and integrated energies use consistent stages. Native
 instantaneous algebraic loops do not own external held interval context or LTE.
 A dummy dynamic engine used for external dispatch is not a TES integrator or
 error estimator. One shared PathSim simulation owns time, events and rejection.
+
+Known discontinuities use one native indexed `ScheduleList` per input action,
+including the sorted union of hourly source changes and irregular routed input
+epochs. Periodic controller clocks retain `Schedule`; a coincident input change
+does not add a duplicate controller tick. `input_events` deactivates the list
+on final resolution: PathSim 0.32.1 otherwise estimates the exhausted list's last
+time until its next detection, causing a spurious minimum step with adaptive
+ODEs. Native reset reactivates and clears the resolved-time index. Rejection
+never advances that index before resolution. No numerical settings change.
+
+An accepted interval holds the old input through its end; the new input belongs
+to the next interval. Temperature interpolation, source/calendar offsets,
+interval-mean hourly solar/demand, controller actions, simultaneous events and
+transactional acceptance remain unchanged. Communication maxima need not divide
+an hour. Regression tests compare exact histories and work with the previous
+individual-event implementation, including a real adaptive rejection and native
+event localization with anticipation disabled only in the test.
 Private candidates own model/state/cache graphs, actual endpoint and exchange;
 commit only the matching generation/owner after all members prepare successfully.
 Keep accepted histories out of trial copying. Retain proven full-copy behavior

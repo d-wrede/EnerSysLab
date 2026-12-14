@@ -1093,3 +1093,113 @@ operating state. Counter samples may include a trial in progress. Missing
 `acceptance.json` means incomplete, even when some portable files exist. A killed
 run is not a physical restart checkpoint. A deliberate 0.15 s integration alarm
 verified persisted diagnostics before the first annual attempt.
+
+## Native input-event scaling (C3h.3a)
+
+The C3h.3 cause was `RoutedCoordinator.__init__`: it registered one single-shot
+`Schedule` per source hour/input change. PathSim 0.32.1 repeatedly scans registered
+block events for buffering, detection and estimation. Even inactive objects stay
+in that list. A daily performance graph concealed the cost of 8,759 objects in
+an annual graph. The original C3h.3 evidence above is unchanged.
+
+The correction uses one native `ScheduleList` containing the sorted unique union
+of known epochs. Its next-time lookup indexes the resolved-time history; it does
+not scan all future timestamps. This also handles irregular input grids without
+a separate scheduler. Heat-supply inputs and off-grid solar-control changes use
+the same factory. Existing periodic controller and legacy weather `Schedule`
+objects were already bounded and remain unchanged. No provider, physical model,
+solver defaults, installed library or rollback contract changes.
+
+Inspection of the pinned installed `Schedule`, `ScheduleList`, `Event` and native
+simulation loop found one completion detail: an exhausted list estimates its last
+resolved time until its next `detect`. With an adaptive ODE this introduces tiny
+accepted steps. The list callback therefore calls the public `off()` immediately
+after final resolution. Native `reset()` clears its history and reactivates it.
+The factory contains no scheduling cursor or time advancement. Empty input lists
+register no event. Tests exercise exhaustion as well as future pending events.
+
+### Measured full-graph prefixes
+
+[Compact measurements](evidence/event_scheduling_c3h3a.json) retain three serial
+unprofiled repetitions before and after the correction on the same host/dependencies.
+Every graph was built for the stated horizon **before** limiting execution to
+86,400 s. Construction/input loading, integration including mandatory balance
+gates, and export were separately timed. No tests or other benchmarks ran during
+these measurements. Inputs, initial states, analytic mixed buffer, explicit PTES
+coupling, 300 s communication maximum and strict solver settings match within
+comparisons. The additional coarse case uses the prior screening tolerances
+(0.01 K / 1000 W), still at 300 s. No complete year was integrated.
+
+| Configured graph | Objects before → after | Stored epochs after | Integration before → after, median s |
+| --- | ---: | ---: | ---: |
+| 1 day, strict | 23 → 1 | 23 | 0.563 → 0.522 |
+| 7 days, strict | 167 → 1 | 167 | 0.649 → 0.534 |
+| 30 days, strict | 719 → 1 | 719 | 0.759 → 0.503 |
+| 365 days, strict | 8,759 → 1 | 8,759 | 3.154 → 0.494 |
+| 1 day, coarse | 23 → 1 | 23 | 0.521 → 0.507 |
+| 365 days, coarse | 8,759 → 1 | 8,759 | 3.357 → 0.514 |
+
+Strict annual/day ratio changes from 5.60 to 0.946; coarse ratio from 6.44 to
+1.013. All corrected horizon differences are below 10%. Initialization medians
+are 0.33–0.42 s after correction; source loading and stored timestamp memory
+may still scale with input size. No process-wide peak-memory claim is made.
+Each probe accepted 288 intervals and rejected none. Exact accepted-history
+SHA-256 (including native times, dt, states and interval energies), all numerical
+work counters, physical outputs and strict balance/interface gates match before
+and after and across horizons. The public rejection/localization fixtures cover
+the lifecycle that these winter probes do not exercise.
+
+A winter-only linear extrapolation is about **180 s integration per year**
+(365 × 0.494 s). This removes the old horizon multiplier; it is not an annual
+runtime guarantee. Seasonal nonlinear/solar work, long-run states, native recording
+and export growth remain unmeasured. Annual physical release acceptance is open.
+The available site inputs cover one year and providers reject missing coverage;
+no multi-year site probe or automatic annual repetition was introduced.
+
+### Permanent regression and reference policy
+
+Run the original stored performance check as before. Run the added horizon check:
+
+```bash
+uv run --locked --extra tes-1d enersyslab compare-numerics \
+  projects/schloss_tempelhof/benchmarks/horizon_performance.yaml \
+  --performance-reference docs/horizon_performance_reference.json \
+  --output /tmp/horizon-performance-check.json
+```
+
+This reuses the C3h.1 reference format, environment/missing-input handling,
+unprofiled repetition policy, physics/work assessment, warning (>10%) and
+repeated-regression (>20%) thresholds. `graph_duration_s` builds the complete
+configuration first; `duration_s` (default one day) then limits execution only.
+Both durations, object counts, stored timestamps and exact history hashes are
+recorded. `horizon_reference` additionally compares equal prefixes on the current
+host, allowing only configured duration to differ; all other physical/input
+configuration must match. Every repetition must have identical native histories
+and work and bounded event objects, independently of timing comparability with
+the stored host. These paired assessments participate in exit status. Invalid
+pairs fail before execution. No annual integration is part of the regression.
+
+The additional reference is deliberate and separate; `performance_reference.json`
+was not overwritten. Its first recording identifies base commit `6ea409c` plus
+the dirty correction through exact source hashes. The compact evidence preserves
+the before/after comparison. Updates must choose a new reference file with
+`--record-performance-reference`, following the existing policy above.
+
+`tests/test_event_scheduling.py` is the hardware-independent structural guard:
+synthetic forcing, growing graphs, hourly/nondivisor steps, offset and irregular
+input epochs, coincident changes, old/new interval attribution, native completion,
+real LTE/event rejection, committed-state invariance and deterministic reset.
+It also compares the other corrected builders against individual schedules.
+The release worker's existing progress/alarms are retained and its identity now
+adds the event inventory alongside its existing graph/prefix durations.
+
+Validation: full TES-1D suite **1,395 passed, 1 skipped** (optional Pyinstrument),
+Ruff and format checks passed; synthetic YAML validation, engineering CLI day
+export and the annual-graph/one-day release worker all passed. The independent
+horizon check returned `ok` for all six stored cases and all four horizon pairs.
+The original C3h.1 check passed physics/work and exit 0 with +11.5/+15.2/+15.4%
+timing warnings against its historical reference. A serial same-interpreter check
+of unchanged `6ea409c` sources gave +16.4/+19.0/+15.4%; corrected execution was
+4.2%/3.2% faster and effectively equal respectively. These measurements do not
+support a code slowdown; the historical-reference warnings remain visible.
+Exact times and validation metadata are in the compact evidence above.

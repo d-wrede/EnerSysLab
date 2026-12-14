@@ -325,6 +325,30 @@ def configuration_identity(config):
     )
 
 
+def event_inventory(simulation):
+    """Count event objects and stored timestamps, including block events."""
+    events = [*simulation.events]
+    for block in simulation.blocks:
+        events.extend(block.events)
+    return dict(
+        registered_objects=len(events),
+        explicit_timestamps=sum(
+            len(e.times_evt)
+            if hasattr(e, "times_evt")
+            else int(getattr(e, "t_end", None) == getattr(e, "t_start", -1))
+            for e in events
+        ),
+    )
+
+
+def history_digest(result):
+    """Hash exact accepted histories, including times and energy integrals."""
+    rows = {n: result_parts(a)[1] for n, a in result["assemblies"].items()}
+    return hashlib.sha256(
+        json.dumps(rows, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()
+
+
 def run_comparison(
     config,
     candidates,
@@ -335,6 +359,7 @@ def run_comparison(
     export_reference_name="reference",
     warmup=True,
     generalized_histories=False,
+    probe_duration_s=None,
 ):
     """Run a reference and named path overrides, serially, without profiling.
 
@@ -345,7 +370,15 @@ def run_comparison(
     Failures retain their message and work, never fabricated final results.
     Supported plant assemblies without interval rows explicitly report missing
     history. The caller supplies the scenario, window and candidate scope.
+    A probe builds the full configured graph before shortening only execution;
+    it retains future events and never mutates the caller's configuration.
     """
+    if probe_duration_s is not None and not (
+        0 < probe_duration_s <= config.scenario.duration_s
+    ):
+        raise ValueError(
+            "Probe duration must fit within the constructed horizon"
+        )
     if repetitions < 1:
         raise ValueError("repetitions must be positive")
     if "reference" in candidates:
@@ -355,7 +388,9 @@ def run_comparison(
         for name, settings in candidates.items()
     }
     if warmup:
-        warm = build_modular(config)
+        warm = build_modular(config.model_copy(deep=True))
+        if probe_duration_s is not None:
+            warm.config.scenario.duration_s = probe_duration_s
         warm.simulation.capture_audits = False
         with suppress(ValueError):
             warm.run()
@@ -365,7 +400,10 @@ def run_comparison(
         repetition_diagnostics = []
         for _ in range(repetitions):
             total_start = perf_counter()
-            runtime = build_modular(variant)
+            runtime = build_modular(variant.model_copy(deep=True))
+            inventory = event_inventory(runtime.simulation)
+            if probe_duration_s is not None:
+                runtime.config.scenario.duration_s = probe_duration_s
             runtime.simulation.capture_audits = False
             initialization.append(perf_counter() - total_start)
             start = perf_counter()
@@ -397,6 +435,8 @@ def run_comparison(
             repetition_diagnostics.append(
                 dict(
                     passed=result["passed"],
+                    history_sha256=history_digest(result),
+                    events=inventory,
                     accepted_intervals=result["accepted_intervals"],
                     rejected_attempts=result["rejected_attempts"],
                     work=work_counters(runtime),
@@ -412,7 +452,7 @@ def run_comparison(
                 folder.mkdir(parents=True, exist_ok=True)
                 export_routed(runtime, result, folder)
                 (folder / "modular_configuration.json").write_text(
-                    json.dumps(variant.model_dump(), indent=2) + "\n"
+                    json.dumps(runtime.config.model_dump(), indent=2) + "\n"
                 )
             exports.append(perf_counter() - export_start)
             totals.append(perf_counter() - total_start)
@@ -459,6 +499,11 @@ def run_comparison(
                         histories[name][assembly] = [initial, *rows]
             runs[name] = dict(
                 identity=configuration_identity(variant),
+                constructed_horizon_s=variant.scenario.duration_s,
+                executed_duration_s=probe_duration_s
+                or variant.scenario.duration_s,
+                events=inventory,
+                history_sha256=history_digest(result),
                 passed=all(r["passed"] for r in repetition_diagnostics),
                 repetition_diagnostics=repetition_diagnostics,
                 checks={

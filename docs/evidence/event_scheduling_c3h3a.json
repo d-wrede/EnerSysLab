@@ -1,0 +1,1045 @@
+{
+  "base_commit": "6ea409c",
+  "measurement_date": "2026-12-14",
+  "policy": "Three serial unprofiled fresh runtimes per case, full graph built before first-day execution; no concurrent benchmarks or tests.",
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu": "model name\t: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "host_sha256": "03240f445f5803dbe3bcdb23e0c0f24c08add5a503a98f55a04e2a59a8cecdea"
+  },
+  "historical_evidence": "solar70_c3h3_acceptance.json (unchanged)",
+  "cases": {
+    "strict-day": {
+      "constructed_horizon_s": 86400.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 23,
+        "explicit_timestamps": 23
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 23
+      },
+      "before": {
+        "initialization_s": [
+          0.4412758729959023,
+          0.45118617200205335,
+          0.47572979800315807
+        ],
+        "simulation_s": [
+          0.5595639710008982,
+          0.5632836730001145,
+          0.7472522989992285
+        ],
+        "median_simulation_s": 0.5632836730001145
+      },
+      "after": {
+        "initialization_s": [
+          0.36458434499945724,
+          0.4016774420015281,
+          0.4731698289979249
+        ],
+        "simulation_s": [
+          0.5224823859971366,
+          0.5010890490011661,
+          0.7194325499949628
+        ],
+        "median_simulation_s": 0.5224823859971366
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "59b1b7445378b3957597f71620d42a3cd2a25bd280f1299419861f76af675b87"
+    },
+    "strict-week": {
+      "constructed_horizon_s": 604800.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 167,
+        "explicit_timestamps": 167
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 167
+      },
+      "before": {
+        "initialization_s": [
+          0.4246237839979585,
+          0.3792642629996408,
+          0.39566026300599333
+        ],
+        "simulation_s": [
+          0.7064805999980308,
+          0.6001705070011667,
+          0.6489828389967442
+        ],
+        "median_simulation_s": 0.6489828389967442
+      },
+      "after": {
+        "initialization_s": [
+          0.3156181430022116,
+          0.33202072999847587,
+          0.3421956610036432
+        ],
+        "simulation_s": [
+          0.5353892230050405,
+          0.5183535979958833,
+          0.5338298599963309
+        ],
+        "median_simulation_s": 0.5338298599963309
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "6e89370794dd6f40ba2f2c515b0bd7a292650fae78cfef09e75cbcf2a7444153"
+    },
+    "strict-month": {
+      "constructed_horizon_s": 2592000.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 719,
+        "explicit_timestamps": 719
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 719
+      },
+      "before": {
+        "initialization_s": [
+          0.3684597460014629,
+          0.46476584499760065,
+          0.40704069300409174
+        ],
+        "simulation_s": [
+          0.8033842199947685,
+          0.758849817000737,
+          0.750327567999193
+        ],
+        "median_simulation_s": 0.758849817000737
+      },
+      "after": {
+        "initialization_s": [
+          0.3738172880039201,
+          0.37484825299907243,
+          0.31968477799819084
+        ],
+        "simulation_s": [
+          0.5189416920038639,
+          0.5033342530005029,
+          0.477959876996465
+        ],
+        "median_simulation_s": 0.5033342530005029
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "fdeae44f4fb7cd80a7a88b72357ec7399204b0a447ebb44cbb4c3d6c475763cb"
+    },
+    "strict-year": {
+      "constructed_horizon_s": 31536000.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 8759,
+        "explicit_timestamps": 8759
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 8759
+      },
+      "before": {
+        "initialization_s": [
+          0.5099294140018173,
+          0.39517570600582985,
+          0.4059825730000739
+        ],
+        "simulation_s": [
+          4.411948508000933,
+          3.153967915000976,
+          2.7955641070002457
+        ],
+        "median_simulation_s": 3.153967915000976
+      },
+      "after": {
+        "initialization_s": [
+          0.3095701209967956,
+          0.35838057200453477,
+          0.34129997600393835
+        ],
+        "simulation_s": [
+          0.4804669639997883,
+          0.4965429980002227,
+          0.4940680820000125
+        ],
+        "median_simulation_s": 0.4940680820000125
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "bb689215792523262f9a9e58b1bb2e8eb2a7efbd83628000192f21a4b62d7061"
+    },
+    "coarse-day": {
+      "constructed_horizon_s": 86400.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 23,
+        "explicit_timestamps": 23
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 23
+      },
+      "before": {
+        "initialization_s": [
+          0.5888535269987187,
+          0.416034303001652,
+          0.34968834599567344
+        ],
+        "simulation_s": [
+          0.7880351259955205,
+          0.5211883200026932,
+          0.4796986739966087
+        ],
+        "median_simulation_s": 0.5211883200026932
+      },
+      "after": {
+        "initialization_s": [
+          0.4600504030022421,
+          0.4140190700054518,
+          0.3374192590054008
+        ],
+        "simulation_s": [
+          0.5871909390043584,
+          0.5074906349982484,
+          0.4976396880010725
+        ],
+        "median_simulation_s": 0.5074906349982484
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "27b5fc5f6a5000db9288e4c67c7aaf97c45b4def910ebf1e9f1e44e4a909b7bf"
+    },
+    "coarse-year": {
+      "constructed_horizon_s": 31536000.0,
+      "executed_duration_s": 86400,
+      "events_before": {
+        "registered_objects": 8759,
+        "explicit_timestamps": 8759
+      },
+      "events_after": {
+        "registered_objects": 1,
+        "explicit_timestamps": 8759
+      },
+      "before": {
+        "initialization_s": [
+          0.4466540290013654,
+          0.5782966719998512,
+          0.3584274759996333
+        ],
+        "simulation_s": [
+          3.911748008002178,
+          3.3566190019992064,
+          2.9418174320016988
+        ],
+        "median_simulation_s": 3.3566190019992064
+      },
+      "after": {
+        "initialization_s": [
+          0.37441006699373247,
+          0.3472552370003541,
+          0.3556740109997918
+        ],
+        "simulation_s": [
+          0.5140917399985483,
+          0.47219619800307555,
+          0.5891383109992603
+        ],
+        "median_simulation_s": 0.5140917399985483
+      },
+      "exact_history_and_work": true,
+      "history_sha256": "f7133929a973befe2af3012f55e38268276d8adc96fdabaf2ea9f8426385a4d4",
+      "accepted_intervals": 288,
+      "rejected_attempts": 0,
+      "work": {
+        "thermal": {
+          "residual_evaluations_per_call": 2.0,
+          "failed_attempts": 0,
+          "solver_calls": 288,
+          "convergence_checks": 288,
+          "hybr_function_evaluations": null,
+          "newton_updates": 0,
+          "jacobian_evaluations": 0,
+          "residual_evaluations": 576,
+          "internal_substeps": 288,
+          "maximum_temperature_residual_k": 0.0,
+          "convergence_failures": 0,
+          "active_set_retries": 0,
+          "storage_copies": 288,
+          "storage_advances": 576,
+          "members": [
+            {
+              "model": "ExternalTES",
+              "advances": 288,
+              "copies": 288,
+              "internal_substeps": 288
+            },
+            {
+              "model": "AnalyticBuffer",
+              "advances": 288,
+              "copies": 0,
+              "internal_substeps": 0
+            }
+          ],
+          "routing_evaluations": 571,
+          "nested_solvers": {
+            "network_calls": 571,
+            "network_evaluations": 628,
+            "solar_calls": 2512,
+            "solar_evaluations": 5024,
+            "network_iterations": 55,
+            "network_max_residual_w": 8.885108400136232e-07
+          }
+        }
+      },
+      "checks": {
+        "thermal": {
+          "water_system": true,
+          "fuel_system": true,
+          "pellet": true,
+          "demand": true,
+          "boiler.fuel": true,
+          "boiler_2.fuel": true,
+          "ptes.circuits": true,
+          "buffer.circuits": true,
+          "ptes": true,
+          "buffer": true
+        }
+      },
+      "observations": {
+        "thermal": {
+          "available": true,
+          "switching_counts": {
+            "routing.buffer_direct": 0,
+            "routing.buffer_charge": 0,
+            "routing.solar_direct": 0,
+            "routing.solar_charge": 0,
+            "boilers.boiler": 2,
+            "boilers.boiler_2": 0
+          },
+          "supply_below_setpoint_s": 600.0,
+          "maximum_supply_deficit_k": 10.847541554827956,
+          "storage_above_routing_cap_s": {
+            "ptes": 0,
+            "buffer": 0
+          },
+          "heat_throughput_j": 12279195739.021767,
+          "interface_signed_fraction": 1.6625348491429485e-16,
+          "interface_absolute_fraction": 3.039748152409089e-17,
+          "interface_cumulative_absolute_j": 3.7325662560760975e-07,
+          "limit_scope": "Configured storage routing cap only"
+        }
+      },
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "configuration_sha256": "99c7d3a6fee50f31f71b3334d7a569eed1946364b84fbce45a11344bf70aec5e"
+    }
+  },
+  "multiyear": "Not measured with site forcing: coverage is one year; native providers reject missing coverage and do not repeat annual inputs.",
+  "annual_winter_day_extrapolation_s": 180.33484993000457,
+  "annual_estimate_limitations": "Winter-only integration extrapolation, excludes seasonal nonlinear/solar work, annual recording/export growth and annual physical acceptance; no year integrated.",
+  "measurement_source_sha256": {
+    "before": {
+      "heat_supply_runtime.py": "2e9b10802379b3b1b9babebdc243e3214034023b7b320ffece6e70da24cb20c2",
+      "modular_runtime.py": "b3a64fd7f88b985a0a2d7d82ca9be2d361332b401492fdc9b03bd1e1fcf2990e",
+      "numerical_comparison.py": "8dd1ca68eb744583865a8d8b012d48ea178f59be1c8fc00b4a53b4ae9841092b",
+      "performance_regression.py": "bf409609c45ca16017acd3cdf5e437a0fc835b941353b81a279a68ffd9ca44bf",
+      "routed_assembly.py": "7edc9ce49704b1bd872a974b4b769acd5615ecbc7e435ccbdf6f884ca333d05e"
+    },
+    "after": {
+      "heat_supply_runtime.py": "5b3702c351bbcf20c172b619d419cd7709784aedce5797c60718e2e4d213d01f",
+      "input_events.py": "9c5c7012c8d2c18c77ad8dbbe6c7e38643da2ef9cb74a43e2663c47ba1859cd3",
+      "modular_runtime.py": "1ce8f3451376186bd80703689fcc5d921e6990069d827f844ceed26935af110d",
+      "numerical_comparison.py": "85bd146257007f930be400bccadbed2a7e951b1ee23fc51404e9d792f1b7b34f",
+      "performance_regression.py": "f12d2061e58955bdae0f29a4e9d3aca22e9156be85b883d968127ab40355fa48",
+      "routed_assembly.py": "66ee1a947ecb263acf11a5b570387b17b801d37f5dd28f0f338ce185c6850ed0"
+    }
+  },
+  "independent_horizon_check": {
+    "exit_status": 0,
+    "cases": {
+      "strict-day": {
+        "status": "ok",
+        "median_integration_s": 0.48707554300199263
+      },
+      "strict-week": {
+        "status": "ok",
+        "median_integration_s": 0.5060412970051402
+      },
+      "strict-month": {
+        "status": "ok",
+        "median_integration_s": 0.4768500399950426
+      },
+      "strict-year": {
+        "status": "ok",
+        "median_integration_s": 0.47972975799348205
+      },
+      "coarse-day": {
+        "status": "ok",
+        "median_integration_s": 0.4743360880020191
+      },
+      "coarse-year": {
+        "status": "ok",
+        "median_integration_s": 0.5004534440013231
+      }
+    },
+    "comparisons": {
+      "strict-week": {
+        "status": "ok",
+        "integration_change": 0.03893801336494129,
+        "timing_comparable": true,
+        "repeated_slowdown": false,
+        "results_ok": true,
+        "work_ok": true,
+        "result_changes": {},
+        "work_changes": {},
+        "work_regressions": [],
+        "missing_work": [],
+        "added_work": [],
+        "configuration_match": true,
+        "exact_history_and_work": true,
+        "bounded_event_objects": true
+      },
+      "strict-month": {
+        "status": "ok",
+        "integration_change": -0.020993669573157292,
+        "timing_comparable": true,
+        "repeated_slowdown": false,
+        "results_ok": true,
+        "work_ok": true,
+        "result_changes": {},
+        "work_changes": {},
+        "work_regressions": [],
+        "missing_work": [],
+        "added_work": [],
+        "configuration_match": true,
+        "exact_history_and_work": true,
+        "bounded_event_objects": true
+      },
+      "strict-year": {
+        "status": "ok",
+        "integration_change": -0.01508140803628999,
+        "timing_comparable": true,
+        "repeated_slowdown": false,
+        "results_ok": true,
+        "work_ok": true,
+        "result_changes": {},
+        "work_changes": {},
+        "work_regressions": [],
+        "missing_work": [],
+        "added_work": [],
+        "configuration_match": true,
+        "exact_history_and_work": true,
+        "bounded_event_objects": true
+      },
+      "coarse-year": {
+        "status": "ok",
+        "integration_change": 0.05506086646140407,
+        "timing_comparable": true,
+        "repeated_slowdown": false,
+        "results_ok": true,
+        "work_ok": true,
+        "result_changes": {},
+        "work_changes": {},
+        "work_regressions": [],
+        "missing_work": [],
+        "added_work": [],
+        "configuration_match": true,
+        "exact_history_and_work": true,
+        "bounded_event_objects": true
+      }
+    }
+  },
+  "existing_performance_check": {
+    "exit_status": 0,
+    "base_exit_status": 0,
+    "comparison": "Unchanged base sources loaded via PYTHONPATH with the same interpreter/dependencies, serially after the full test suite; no concurrent benchmark.",
+    "cases": {
+      "winter-detailed": {
+        "status": "warning",
+        "integration_s": 1.9842791330011096,
+        "historical_reference_change": 0.11531802130339819,
+        "base_integration_s": 2.0708255540012033,
+        "base_historical_reference_change": 0.1639637896408015,
+        "current_vs_base_fraction": -0.041793197323101716,
+        "results_ok": true,
+        "work_ok": true
+      },
+      "summer-detailed": {
+        "status": "warning",
+        "integration_s": 2.974938938001287,
+        "historical_reference_change": 0.15230772126867675,
+        "base_integration_s": 3.071976724000706,
+        "base_historical_reference_change": 0.18989417006384834,
+        "current_vs_base_fraction": -0.03158806030048433,
+        "results_ok": true,
+        "work_ok": true
+      },
+      "summer-engineering": {
+        "status": "warning",
+        "integration_s": 0.7555394809969584,
+        "historical_reference_change": 0.15355966260033305,
+        "base_integration_s": 0.7560586130057345,
+        "base_historical_reference_change": 0.1543522747138637,
+        "current_vs_base_fraction": -0.000686629316624332,
+        "results_ok": true,
+        "work_ok": true
+      }
+    }
+  },
+  "yaml_release_probe": {
+    "complete": true,
+    "identity": {
+      "python": "3.13.18",
+      "configuration_sha256": "bb689215792523262f9a9e58b1bb2e8eb2a7efbd83628000192f21a4b62d7061",
+      "input_sha256": {
+        "thermal": {
+          "weather_csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "solar_csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "demand_csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "duration_s": 86400.0,
+      "source_offsets_s": {
+        "thermal": 0.0
+      },
+      "initialization": "Scenario initial_state; fresh runtime each run",
+      "dependencies": {
+        "enersyslab": "0.1.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "events": {
+        "registered_objects": 1,
+        "explicit_timestamps": 8759
+      },
+      "constructed_horizon_s": 31536000.0,
+      "block_event_count": 1
+    },
+    "timings": {
+      "initialization_s": 0.7896563309986959,
+      "integration_s": 0.47387076699669706,
+      "assessment_s": 0.0014683910048916005,
+      "export_s": 0.07015957099793013,
+      "total_s": 1.3357753469972522
+    },
+    "accepted_intervals": 288,
+    "rejected_attempts": 0
+  },
+  "validation": {
+    "ruff_check": "passed",
+    "ruff_format_check": "passed; 222 files",
+    "pytest": {
+      "command": "uv run --locked --extra tes-1d pytest",
+      "passed": 1395,
+      "skipped": 1,
+      "warnings": 14,
+      "wall_s": 165.48,
+      "skip_reason": "Optional Pyinstrument dependency absent"
+    },
+    "synthetic_yaml_validation": "passed",
+    "engineering_yaml_cli_day": "passed; 288 accepted intervals; balance/export gates passed",
+    "annual_graph_yaml_worker_day": "passed; complete; 1 object and 8759 timestamps; 288 accepted intervals; no full annual integration"
+  }
+}

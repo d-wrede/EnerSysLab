@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from enersyslab.config import Contract, read_yaml
 from enersyslab.numerical_benchmark import (
@@ -28,6 +28,10 @@ from enersyslab.numerical_comparison import (
 class Case(Contract):
     window: str
     duration_s: float = Field(default=86400, gt=0, allow_inf_nan=False)
+    graph_duration_s: float | None = Field(
+        default=None, gt=0, allow_inf_nan=False
+    )
+    horizon_reference: str | None = None
     settings: Settings = Field(default_factory=Settings)
 
 
@@ -35,6 +39,25 @@ class Performance(Contract):
     performance_version: str = "1"
     benchmark: str
     cases: dict[str, Case] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def horizon_pairs(self):
+        for name, case in self.cases.items():
+            if (
+                case.graph_duration_s is not None
+                and case.graph_duration_s < case.duration_s
+            ):
+                raise ValueError(
+                    "Graph horizon must cover the executed prefix"
+                )
+            if case.horizon_reference is None:
+                continue
+            other = self.cases.get(case.horizon_reference)
+            if other is None or case.horizon_reference == name:
+                raise ValueError("Horizon reference must name another case")
+            if other.duration_s != case.duration_s:
+                raise ValueError("Horizon pairs must execute equal prefixes")
+        return self
 
 
 def environment():
@@ -190,6 +213,41 @@ def assess_run(reference, current, *, comparable, warning=0.1, limit=0.2):
     )
 
 
+def assess_horizon(baseline, current, *, warning=0.1, limit=0.2):
+    """Compare equal prefixes of full graphs measured on the same host."""
+    from copy import deepcopy
+
+    if not baseline.get("passed") or not current.get("passed"):
+        return dict(status="failed", reason="Runtime or balance failure")
+    aligned = deepcopy(baseline)
+    old_config = aligned["effective_configuration"]
+    old_config["scenario"]["duration_s"] = current["effective_configuration"][
+        "scenario"
+    ]["duration_s"]
+    assessment = assess_run(
+        aligned, current, comparable=True, warning=warning, limit=limit
+    )
+    exact = all(
+        r["history_sha256"] == baseline["history_sha256"]
+        and r["work"] == baseline["work"]
+        for r in current["repetition_diagnostics"]
+    ) and all(
+        r["history_sha256"] == baseline["history_sha256"]
+        and r["work"] == baseline["work"]
+        for r in baseline["repetition_diagnostics"]
+    )
+    bounded = (
+        current["events"]["registered_objects"]
+        <= baseline["events"]["registered_objects"]
+    )
+    assessment.update(
+        exact_history_and_work=exact, bounded_event_objects=bounded
+    )
+    if not exact or not bounded:
+        assessment["status"] = "failed"
+    return assessment
+
+
 def run_performance(
     path, output, reference_path, *, record=False, warning=0.1, limit=0.2
 ):
@@ -261,7 +319,7 @@ def run_performance(
     )
     for name, case in spec.cases.items():
         window = benchmark.windows[case.window].model_copy(
-            update=dict(duration_s=case.duration_s)
+            update=dict(duration_s=case.graph_duration_s or case.duration_s)
         )
         try:
             config = window_configuration(
@@ -279,6 +337,9 @@ def run_performance(
                     {},
                     repetitions=3,
                     warmup=False,
+                    probe_duration_s=case.duration_s
+                    if case.graph_duration_s
+                    else None,
                     export_directory=Path(temp),
                 )["runs"]["reference"]
         except (ValueError, RuntimeError) as exc:
@@ -356,7 +417,24 @@ def run_performance(
                 ),
                 flush=True,
             )
-    statuses = [c["status"] for c in report["cases"].values()]
+    report["horizon_comparisons"] = {}
+    for name, case in spec.cases.items():
+        if case.horizon_reference is None:
+            continue
+        baseline = report["cases"].get(case.horizon_reference, {}).get("run")
+        current = report["cases"][name].get("run")
+        if baseline is None or current is None:
+            assessment = dict(
+                status="unavailable", reason="Missing horizon pair"
+            )
+        else:
+            assessment = assess_horizon(
+                baseline, current, warning=warning, limit=limit
+            )
+        report["horizon_comparisons"][name] = assessment
+        print(f"  horizon {name}: {assessment['status']}", flush=True)
+    statuses = [c["status"] for c in report["horizon_comparisons"].values()]
+    statuses += [c["status"] for c in report["cases"].values()]
     report["exit_status"] = (
         1
         if any(s in ("failed", "regression") for s in statuses)

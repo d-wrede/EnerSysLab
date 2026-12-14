@@ -12,6 +12,7 @@ from pathsim.blocks import Block
 from pathsim.events import Schedule
 
 from enersyslab.experiments.execution_groups import AlgebraicGroup
+from enersyslab.input_events import input_events
 from enersyslab.junction_reference import two_header_storage
 from enersyslab.junctions import ThermalJunction
 from enersyslab.models import delivered_heat, heated_outlet
@@ -320,20 +321,16 @@ class Control(Block):
                 func_act=self.tick,
             )
         ]
-        self.events.extend(
-            Schedule(
-                t_start=f.time_s,
-                t_end=f.time_s,
-                t_period=s.duration_s + 1,
-                func_act=self.tick,
-            )
+        epochs = [
+            f.time_s
             for f in s.inputs[1:]
             if abs(
                 f.time_s / c.sample_period_s
                 - round(f.time_s / c.sample_period_s)
             )
             > 1e-10
-        )
+        ]
+        self.events.extend(input_events(epochs, self.tick))
         self.reset()
 
     def __len__(self):

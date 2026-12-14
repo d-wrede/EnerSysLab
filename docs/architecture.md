@@ -1,10 +1,12 @@
 # EnerSysLab architecture
 
-**Status:** Development contracts through the C3h.3 acceptance attempt, 2026-12-14.
+**Status:** Development contracts through the C3h.3a event correction, 2026-12-14.
 Integration base: C3g.2 (`cff7c80`), including C3g.1 (`70b7288`), with
 C3h.1 (`5a77b10`) and C3h.2 (`85e9743`) merged. C3h.3 release acceptance
-is blocked by horizon-dependent event-management cost; see the
-[acceptance evidence](evidence/solar70_c3h3_acceptance.json).
+remains open. C3h.3a corrects the horizon-dependent event-management cost
+on bounded probes; see the unchanged historical
+[acceptance evidence](evidence/solar70_c3h3_acceptance.json) and
+[correction measurements](evidence/event_scheduling_c3h3a.json).
 This development status is not a release approval.
 
 ## Documentation map
@@ -362,5 +364,15 @@ The integrated daily performance gates pass, but do not cover the annual graph's
 8,759 separate hourly events. A first annual screening attempt was stopped
 before its fixed budget because the same winter intervals were much slower.
 The cause was reproduced on a single day with unchanged physics and identical
-energies. No further annual stage or merge is approved. Historical implementation
-references remain available; runtime optimization is outside this acceptance.
+energies. No further annual stage or merge was performed in that acceptance. Historical
+implementation references remain available.
+
+C3h.3a uses one native PathSim `ScheduleList` for the union of known routed
+input/weather epochs. The heat-supply coordinator and modular solar control use
+the same small factory (`input_events.py`); periodic controller ticks and the
+already bounded legacy weather schedules stay native `Schedule` objects. Native
+estimation, event localization and reset remain PathSim's responsibility. The
+final callback disables an exhausted list through `off()` to avoid 0.32.1's stale
+last-time estimate; native reset reactivates it. No independent scheduler or
+mutable provider cursor is introduced. See [performance](performance.md#native-input-event-scaling-c3h3a)
+for measured invariance, explicit future-graph regression and limitations.

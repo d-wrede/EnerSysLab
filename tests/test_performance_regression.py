@@ -182,3 +182,64 @@ def test_earlier_repetition_work_cannot_be_hidden_by_last_run(rejected):
         costly["work"]["unit"]["evaluations"] *= 2
     candidate["repetition_diagnostics"] = [costly, run(), run()]
     assert assess_run(run(), candidate, comparable=True)["status"] == "failed"
+
+
+def test_horizon_assessment_requires_structure_and_exact_prefix():
+    from enersyslab.performance_regression import assess_horizon
+
+    baseline = run()
+    baseline.update(
+        effective_configuration={"scenario": {"duration_s": 86400}},
+        history_sha256="exact-accepted-history",
+        events={"registered_objects": 1},
+    )
+    baseline["repetition_diagnostics"] = [deepcopy(baseline)] * 3
+    current = deepcopy(baseline)
+    current["effective_configuration"]["scenario"]["duration_s"] *= 365
+    assert assess_horizon(baseline, current)["status"] == "ok"
+    frozen = deepcopy(baseline)
+    for key, value in (
+        ("history_sha256", "changed"),
+        ("events", {"registered_objects": 8759}),
+        ("work", {"unit": {"evaluations": 101}}),
+    ):
+        changed = deepcopy(current)
+        changed[key] = value
+        if key != "events":
+            changed["repetition_diagnostics"][0][key] = value
+        assert assess_horizon(baseline, changed)["status"] == "failed"
+    assert baseline == frozen
+
+
+@pytest.mark.parametrize("mutation", ["short", "unknown", "self", "prefix"])
+def test_invalid_horizon_specifications_fail_before_execution(mutation):
+    from enersyslab.performance_regression import Performance
+
+    data = dict(
+        benchmark="unused.yaml",
+        cases={
+            "day": {"window": "winter"},
+            "year": {
+                "window": "winter",
+                "graph_duration_s": 31536000,
+                "horizon_reference": "day",
+            },
+        },
+    )
+    case = data["cases"]["year"]
+    if mutation == "short":
+        case["graph_duration_s"] = 1
+    elif mutation == "unknown":
+        case["horizon_reference"] = "absent"
+    elif mutation == "self":
+        case["horizon_reference"] = "year"
+    else:
+        case["duration_s"] = 3600
+    with pytest.raises(ValueError):
+        Performance.model_validate(data)
+
+
+def test_horizon_runtime_failure_retains_failed_assessment():
+    from enersyslab.performance_regression import assess_horizon
+
+    assert assess_horizon({"passed": False}, run())["status"] == "failed"

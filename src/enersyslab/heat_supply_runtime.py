@@ -7,10 +7,10 @@ from math import isfinite
 from pathlib import Path
 
 from pathsim.blocks import Block
-from pathsim.events import Schedule
 
 from enersyslab.heat_supply import supply_interval
 from enersyslab.heat_supply_config import SupplyConfiguration
+from enersyslab.input_events import input_events
 from enersyslab.pellet import BoilerState
 from enersyslab.substation import substation
 from enersyslab.units import convert_document
@@ -42,15 +42,8 @@ class SupplyCoordinator(Block):
         self.pump = p.components[a.pump].parameters
         self.station = substation(p.components[a.load])
         self.cp = p.media[p.components[a.load].medium].specific_heat_j_per_kg_k
-        self.events = [
-            Schedule(
-                t_start=f.time_s,
-                t_end=f.time_s,
-                t_period=config.scenario.duration_s + 1,
-                func_act=lambda t: None,
-            )
-            for f in config.scenario.inputs[1:]
-        ]
+        epochs = [f.time_s for f in config.scenario.inputs[1:]]
+        self.events = input_events(epochs)
         self.reset()
 
     def __len__(self):

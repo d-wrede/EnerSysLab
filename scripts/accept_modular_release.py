@@ -17,6 +17,7 @@ from enersyslab.modular_results import export_routed
 from enersyslab.modular_runtime import build_modular
 from enersyslab.numerical_comparison import (
     configuration_identity,
+    event_inventory,
     result_parts,
     routed_observations,
     work_counters,
@@ -125,6 +126,7 @@ def main():
         identity = configuration_identity(config)
         runtime = build_modular(config)
         runtime.simulation.capture_audits = False
+        identity["events"] = event_inventory(runtime.simulation)
         identity["constructed_horizon_s"] = config.scenario.duration_s
         if args.probe_duration_s is not None:
             runtime.config.scenario.duration_s = args.probe_duration_s

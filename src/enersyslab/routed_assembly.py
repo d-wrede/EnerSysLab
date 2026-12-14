@@ -9,7 +9,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
-from pathsim.events import Schedule
 
 from enersyslab.analytic_buffer import AnalyticBuffer, BufferBoundary
 from enersyslab.demand import load_demand
@@ -25,6 +24,7 @@ from enersyslab.experiments.storage_interfaces import (
     StorageStreams,
 )
 from enersyslab.heat_supply_runtime import _gate
+from enersyslab.input_events import input_events
 from enersyslab.junctions import ThermalJunction
 from enersyslab.models import MixedWaterTank
 from enersyslab.modular_results import storage_observations
@@ -275,15 +275,9 @@ class RoutedCoordinator(IntervalCoordinator):
         if assembly.source:
             offset = assembly.source.time_offset_s
             epochs += list(np.arange(3600 - offset % 3600, s.duration_s, 3600))
-        self.events = [
-            Schedule(
-                t_start=float(t),
-                t_end=float(t),
-                t_period=s.duration_s + 1,
-                func_act=lambda t: None,
-            )
-            for t in sorted(set(epochs))
-        ]
+        # PathSim owns anticipation, localization, resolution and reset. One
+        # indexed native list supports both hourly and irregular forcing grids.
+        self.events = input_events(epochs)
 
     def reset(self):
         super().reset()
