@@ -74,14 +74,14 @@ def test_conservative_nonuniform_steps_duplicates_and_final_partial_bin(
     tmp_path,
 ):
     data = build_replay(saved_replay(tmp_path), step_s=12)
-    assert data["time_s"] == [0, 12, 24, 36, 45]
+    assert data["time_s"] == [0, 10, 12, 24, 36, 40, 45]
     channels = data["traces"]["tank"]["channels"]
     rates = channels["solar_energy_j:mean"]["values"]
     assert np.dot(rates[:-1], np.diff(data["time_s"])) == pytest.approx(750000)
-    assert rates[0] == pytest.approx(140000 / 12)
+    assert rates[0] == pytest.approx(10000)
     assert channels["solar_energy_j"]["values"][-1] == 750000
-    assert channels["pump_command"]["values"] == [0, 1, 1, 1, 1]
-    assert channels["layer_1_temperature_k"]["values"][1] is None
+    assert channels["pump_command"]["values"] == [0, 1, 1, 1, 1, 0, 1]
+    assert channels["layer_1_temperature_k"]["values"][2] is None
     assert data["weather"] is None
     assert data["graph"]["connections"][0]["from"] == "field.outlet"
     assert data["roles"]["storage"] == "tank"

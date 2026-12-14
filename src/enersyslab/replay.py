@@ -160,6 +160,21 @@ def build_replay(
             end,
         ]
     )
+    # Preserve native switching edges: a coarse replay bin must not move or
+    # erase a discrete command/mode transition. Energy bins still integrate
+    # the cumulative native curves on the resulting irregular grid.
+    edges = [grid]
+    for trace in traces:
+        specs = trace.metadata.get("channels", {})
+        for name, values in trace.data.items():
+            spec = specs.get(name, channel_metadata(name))
+            if spec["kind"] != "discrete":
+                continue
+            changes = np.flatnonzero(values[1:] != values[:-1]) + 1
+            if spec.get("timing") == "interval_end":
+                changes -= 1
+            edges.append(trace.times[changes])
+    grid = np.unique(np.concatenate(edges))
     warnings = []
     exported = {}
     for trace in traces:
@@ -223,6 +238,15 @@ def build_replay(
             ],
             key=lambda c: int(c.split("_")[1]),
         )
+        # The analytical mixed adapter publishes a single temperature alias,
+        # not a physical layer profile. Keep the saved channel but draw one
+        # uniform mixed buffer rather than suggesting stratification.
+        if (
+            trace.name != storage.name
+            and components.get(trace.name, {}).get("model")
+            == "mixed_water_tank"
+        ):
+            names = []
         heights = layers.get("heights_m")
         if heights:
             names = [

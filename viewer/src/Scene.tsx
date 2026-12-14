@@ -43,8 +43,9 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
   const solarFields = data.roles.solar_fields ?? [data.roles.solar];
   const bufferId = data.roles.buffer;
   const bufferTemperature = bufferId ? value(data, bufferId, 'mean_temperature_k', time) ?? value(data, bufferId, 'temperature_k', time) : null;
+  const bufferLayers = bufferId ? data.traces[bufferId]?.layers ?? [] : [];
   const bufferCapacity = data.buffer?.capacity_j_per_k;
-  const bufferInventory = bufferTemperature === null || bufferCapacity == null ? null : bufferCapacity * (bufferTemperature - 273.15) / 3.6e9;
+  const bufferInventory = bufferId && value(data, bufferId, 'stored_energy_j', time) !== null ? scale(value(data, bufferId, 'stored_energy_j', time), 1 / 3.6e9) : bufferTemperature === null || bufferCapacity == null ? null : bufferCapacity * (bufferTemperature - 273.15) / 3.6e9;
   const bufferVolume = data.buffer?.volume_m3 ?? layout.buffer.plannedVolumeM3;
   const layers = data.traces[storage].layers;
   const top = heat(data, layers[0] || 'top_temperature_k', time) ?? heat(data, 'temperature_k', time);
@@ -83,6 +84,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
       <radialGradient id="sunGlow"><stop stopColor="#ffeab4" stopOpacity=".6"/><stop offset="1" stopColor="#ffeab4" stopOpacity="0"/></radialGradient>
       <pattern id="missing" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#34444c"/><path d="M0 7 7 0" stroke="#879498" strokeWidth="1"/></pattern>
       <clipPath id="pit"><polygon points={`${p.left},${p.top} ${p.right},${p.top} ${p.bottomRight},${p.bottom} ${p.bottomLeft},${p.bottom}`}/></clipPath>
+      <clipPath id="buffer-profile"><circle cx={layout.buffer.x} cy={layout.buffer.y} r={layout.buffer.radius}/></clipPath>
       <clipPath id="collector"><path d="M90 390 120 290 295 290 265 390Z"/></clipPath>
     </defs>
     <rect width="1240" height="800" rx="18" fill="url(#sky)"/>
@@ -122,6 +124,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     </>}
     <g data-testid="buffer">
       <circle cx={layout.buffer.x} cy={layout.buffer.y} r={layout.buffer.radius} fill={temperatureColor(bufferTemperature)} stroke="#c6c6a9" strokeWidth="4"/>
+      {bufferLayers.length > 0 && <g clipPath="url(#buffer-profile)" data-testid="buffer-layers">{bufferLayers.map((c, i) => <rect key={c} data-channel={c} x={layout.buffer.x - layout.buffer.radius} y={layout.buffer.y - layout.buffer.radius + i * 2 * layout.buffer.radius / bufferLayers.length} width={2 * layout.buffer.radius} height={2 * layout.buffer.radius / bufferLayers.length + .5} fill={temperatureColor(value(data, bufferId!, c, time))}/>)}</g>}
       <text x={layout.buffer.x} y={layout.buffer.y + 5} textAnchor="middle" className="layer-value">{bufferTemperature === null ? '—' : `${format(celsius(bufferTemperature))} °C`}</text>
       <Label x={60} y={630} title={`Bestandspuffer · ${format(bufferVolume, 0)} m³`} detail={bufferId ? `${format(bufferInventory, 3)} MWh · Bezug 0 °C` : 'noch nicht im Lauf enthalten'}/>
     </g>
@@ -135,8 +138,8 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
       <text x="75" y="469" className="small">{solarFields.length > 1 ? 'Beide Felder gemeinsam dargestellt' : `Vorlauf ${format(celsius(value(data, data.roles.solar, 'outlet_temperature_k', time)))} °C`}</text>
       <text x="75" y="440" className="reading">Kollektorebene {format(poa, 0)} W/m²</text>
     </g>
-    <g clipPath="url(#pit)">
-      {profile.map((c, i) => { const t = heat(data, c, time); return <g key={c}><rect x={p.left} y={p.top + i * (p.bottom - p.top) / profile.length} width={p.right-p.left} height={(p.bottom-p.top)/profile.length + .5} fill={temperatureColor(t)}/><text x="585" y={p.top + (i + .65) * (p.bottom-p.top)/profile.length} textAnchor="middle" className="layer-value">{format(celsius(t))} °C</text></g>; })}
+    <g clipPath="url(#pit)" data-testid="ptes-layers">
+      {profile.map((c, i) => { const t = heat(data, c, time); return <g key={c} data-channel={c}><rect x={p.left} y={p.top + i * (p.bottom - p.top) / profile.length} width={p.right-p.left} height={(p.bottom-p.top)/profile.length + .5} fill={temperatureColor(t)}/><text x="585" y={p.top + (i + .65) * (p.bottom-p.top)/profile.length} textAnchor="middle" className="layer-value">{format(celsius(t))} °C</text></g>; })}
     </g>
     <polygon points={`${p.left},${p.top} ${p.right},${p.top} ${p.bottomRight},${p.bottom} ${p.bottomLeft},${p.bottom}`} fill="none" stroke="#c6c6a9" strokeWidth="5"/>
     <Label x={410} y={377} title="Saisonaler Wärmespeicher · PTES" detail={`Oben ${format(celsius(top))} °C · ${format(scale(inventory, 1 / 3.6e9))} MWh`}/>
@@ -157,7 +160,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     {unmet !== null && unmet > 1 && <text x="990" y="546" className="unmet">Ungedeckt: {format(scale(unmet, .001))} kW</text>}
     <g transform="translate(930 565)">
       <rect width="270" height="160" rx="12" fill="#102831" stroke="#56716d"/>
-      <text x="20" y="30" className="component-title">Seit Jahresbeginn</text>
+      <text x="20" y="30" className="component-title">Seit Laufbeginn</text>
       {[['Solarwärme','solar_energy_j'], ['Biomassewärme','boiler_energy_j'], ['Gelieferte Wärme','delivered_energy_j']].map(([label, c], i) => <g key={c}><text x="20" y={62 + i * 31} className="muted">{label}</text><text x="248" y={62 + i * 31} textAnchor="end" className="reading">{format(cumulative(c))} MWh</text></g>)}
       {(cumulative('unmet_energy_j') ?? 0) > 1e-6 && <text x="20" y="150" className="unmet">Ungedeckt gesamt {format(cumulative('unmet_energy_j'), 3)} MWh</text>}
     </g>

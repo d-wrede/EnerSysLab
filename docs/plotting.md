@@ -356,3 +356,12 @@ energies, boiler modes/starts, and native dt/coupling diagnostics. The existing
 `--max-points`, `--full-resolution`, time-window and renderer options apply.
 Older JSON-only modular runs lack historical ground/layer observations and must
 be rerun to obtain these traces; the plot command never reconstructs them.
+
+The synthetic CLI matrix in `tests/test_result_tools_regression.py` also checks
+stratified/iterative and analytical mixed/explicit saved runs. Both PNG and HTML
+exports cover model-dependent channels, water/soil profiles, native irregular
+times, a selected window, explicit reduction and full resolution. Input hashes
+must remain unchanged through replay and plotting. Existing legacy SI/result-1.0
+portability tests remain applicable; missing historical measurements are never
+reconstructed. See [replay regression checks](replay.md#regression-checks-for-modular-result-tools)
+for the local generation and browser commands.
