@@ -2442,3 +2442,15 @@ application assessment without overriding runtime gates. JSON retains resolved
 states, settings, per-window failures, work availability and provenance; summed
 independent energies do not represent a seasonal trajectory. See the C3g.2 section
 in [performance](performance.md) and the public modular-plant benchmark example.
+
+
+The `compare-numerics` stored-performance mode reuses the same independent window
+resolution and comparison runner. It adds phase timings and per-repetition work
+snapshots outside the integration clock; optional native export runs once per
+repetition. It never changes physical/runtime interfaces, numerical defaults or
+acceptance gates. A versioned reference contains effective configuration with
+content-addressed source paths, initial state, work and physical summaries.
+Work/result assessment is independent of host timing; only repeated slowdowns
+in a matching environment produce a confirmed timing-regression status. Missing
+local inputs are explicit non-executable cases. See the stored-performance usage
+in [performance](performance.md#stored-performance-regressions-c3h1).

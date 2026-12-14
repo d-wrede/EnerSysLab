@@ -78,6 +78,11 @@ to those contracts.
   `uv run --locked enersyslab validate examples/thermal_loop/scenarios/synthetic.yaml`.
   Once the simulation runtime is implemented, also verify changes to simulation
   behavior by running the relevant example through its YAML entry point.
+- After changes to numerical hotpaths or runtime architecture, run suitable
+  deterministic work regressions and the short stored-reference performance check
+  documented in [performance](docs/performance.md). Assess speed together with
+  result accuracy and conservation. Do not raise reference limits merely to pass;
+  explicitly disclose significant regressions in the final handoff.
 - After substantial runtime or architecture changes, run a short end-to-end
   benchmark of the complete reference plant. Reuse the independent seasonal
   windows in `scripts/benchmark_modular_seasons.py`; keep long benchmarks out

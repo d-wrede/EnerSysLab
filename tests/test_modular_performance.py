@@ -71,14 +71,60 @@ def test_production_and_hybr_agree_with_original_energy_gates(mixed):
     assert direct["routing_evaluations"] < 2 * direct["evaluations"] + 2
 
 
-def test_explicit_transient_soil_once_per_interval_and_same_physics():
-    runtime = build_modular(configuration("explicit"))
+@pytest.mark.parametrize("irradiance", [0, 800])
+@pytest.mark.parametrize("strategy", ["explicit", "iterative"])
+def test_bounded_work_transient_soil_and_same_physics(strategy, irradiance):
+    from enersyslab.numerical_comparison import (
+        override_settings,
+        work_counters,
+    )
+
+    config = override_settings(
+        configuration(strategy),
+        {
+            (
+                "scenario",
+                "inputs",
+                "thermal",
+                0,
+                "irradiance_w_per_m2",
+            ): irradiance,
+        },
+    )
+    runtime = build_modular(config)
     result = runtime.run()["assemblies"]["thermal"]
     block = runtime.assemblies["thermal"].view.coordinator
     assert block.external.members[0].advances == result["accepted_intervals"]
     assert result["storages"]["ptes"]["ground_transfer_energy_j"] > 0
     assert result["interface_absolute_j"] < 1e-3
-    reference = build_modular(configuration()).run()["assemblies"]["thermal"]
+    work = work_counters(runtime)["thermal"]
+    intervals = result["accepted_intervals"]
+    assert work["solver_calls"] == intervals
+    assert work["residual_evaluations"] <= 3 * intervals
+    assert work["convergence_checks"] <= 2 * intervals
+    # These upwind fixtures already converge by direct substitution.
+    assert work["newton_updates"] == work["jacobian_evaluations"] == 0
+    assert work["storage_copies"] == intervals
+    assert work["storage_advances"] == 2 * intervals
+    assert work["internal_substeps"] == intervals
+    assert work["routing_evaluations"] <= 3 * intervals
+    inner = work["nested_solvers"]
+    assert inner["network_evaluations"] <= 4 * intervals
+    assert inner["solar_calls"] <= 100 * intervals
+    assert inner["solar_evaluations"] <= 100 * intervals
+    for counter in (
+        "failed_attempts",
+        "convergence_failures",
+        "active_set_retries",
+    ):
+        assert work[counter] == 0
+    reference_config = override_settings(
+        config,
+        {
+            ("plant", "execution_groups", -1, "strategy"): "iterative",
+        },
+    )
+    reference = build_modular(reference_config).run()["assemblies"]["thermal"]
     for key, energy in result["energies_j"].items():
         assert energy == pytest.approx(reference["energies_j"][key], abs=1e-3)
     again = runtime.run()["assemblies"]["thermal"]
@@ -324,3 +370,30 @@ def test_coarse_profile_respects_short_run_end_and_remainder(duration):
     assert sum(r["dt_s"] for r in result["intervals"]) == duration
     assert result["energies_j"]["demand"] == pytest.approx(30000 * duration)
     assert result["intervals"][-1]["dt_s"] == 150
+
+
+@pytest.mark.parametrize("strategy", ["iterative", "explicit"])
+def test_valid_candidate_reused_through_step_and_acceptance(
+    strategy, monkeypatch
+):
+    from enersyslab.numerical_comparison import work_counters
+
+    runtime = build_modular(configuration(strategy))
+    block = runtime.assemblies["thermal"].view.coordinator
+    block.buffer(75)
+    before = block.fingerprint()
+    block.step(0, 75)
+    pending = block.pending
+    work = work_counters(runtime)
+    assert block.fingerprint() == before
+
+    def redundant_trial(*args, **kwargs):
+        pytest.fail("A valid candidate must not be integrated again")
+
+    monkeypatch.setattr(block.external, "trial", redundant_trial)
+    block.step(0, 75)
+    assert block.pending is pending
+    runtime.simulation.blocks[0].sample(75, 75)
+    assert work_counters(runtime) == work
+    assert len(block.rows) == 1
+    assert block.fingerprint() != before

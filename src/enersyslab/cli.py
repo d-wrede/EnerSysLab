@@ -102,9 +102,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     benchmark.add_argument("benchmark", type=Path)
     benchmark.add_argument("--output", type=Path, required=True)
+    performance = benchmark.add_mutually_exclusive_group()
+    performance.add_argument("--performance-reference", type=Path)
+    performance.add_argument("--record-performance-reference", type=Path)
+    benchmark.add_argument("--warning-fraction", type=float, default=0.1)
+    benchmark.add_argument("--regression-fraction", type=float, default=0.2)
     args = parser.parse_args(argv)
     try:
         if args.command == "compare-numerics":
+            if args.performance_reference or args.record_performance_reference:
+                from enersyslab.performance_regression import run_performance
+
+                report = run_performance(
+                    args.benchmark,
+                    args.output,
+                    args.performance_reference
+                    or args.record_performance_reference,
+                    record=bool(args.record_performance_reference),
+                    warning=args.warning_fraction,
+                    limit=args.regression_fraction,
+                )
+                return report["exit_status"]
             from enersyslab.numerical_benchmark import run_benchmark
 
             report = run_benchmark(args.benchmark, args.output)

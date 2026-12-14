@@ -338,8 +338,10 @@ def run_comparison(
 ):
     """Run a reference and named path overrides, serially, without profiling.
 
-    Construction, input loading and optional exports are outside simulation
-    timing. Warm one unmeasured reference first to populate immutable caches.
+    Construction, input loading and optional per-repetition exports are outside
+    simulation timing and have separate phase clocks. Total includes those
+    phases and small work-counter collection costs, excluding comparison and
+    report persistence. Warm one unmeasured reference to populate caches.
     Failures retain their message and work, never fabricated final results.
     Supported plant assemblies without interval rows explicitly report missing
     history. The caller supplies the scenario, window and candidate scope.
@@ -359,10 +361,13 @@ def run_comparison(
             warm.run()
     runs, histories = {}, {}
     for name, variant in variants.items():
-        timings = []
+        timings, initialization, exports, totals = [], [], [], []
+        repetition_diagnostics = []
         for _ in range(repetitions):
+            total_start = perf_counter()
             runtime = build_modular(variant)
             runtime.simulation.capture_audits = False
+            initialization.append(perf_counter() - total_start)
             start = perf_counter()
             try:
                 result = runtime.run()
@@ -389,7 +394,15 @@ def run_comparison(
                 )
                 break
             timings.append(perf_counter() - start)
-        else:
+            repetition_diagnostics.append(
+                dict(
+                    passed=result["passed"],
+                    accepted_intervals=result["accepted_intervals"],
+                    rejected_attempts=result["rejected_attempts"],
+                    work=work_counters(runtime),
+                )
+            )
+            export_start = perf_counter()
             if export_directory is not None:
                 from enersyslab.modular_results import export_routed
 
@@ -401,6 +414,9 @@ def run_comparison(
                 (folder / "modular_configuration.json").write_text(
                     json.dumps(variant.model_dump(), indent=2) + "\n"
                 )
+            exports.append(perf_counter() - export_start)
+            totals.append(perf_counter() - total_start)
+        else:
             parts = {
                 n: result_parts(a) for n, a in result["assemblies"].items()
             }
@@ -443,7 +459,8 @@ def run_comparison(
                         histories[name][assembly] = [initial, *rows]
             runs[name] = dict(
                 identity=configuration_identity(variant),
-                passed=result["passed"],
+                passed=all(r["passed"] for r in repetition_diagnostics),
+                repetition_diagnostics=repetition_diagnostics,
                 checks={
                     n: {
                         key: bool(
@@ -453,6 +470,12 @@ def run_comparison(
                     }
                     for n, a in result["assemblies"].items()
                 },
+                median_initialization_s=median(initialization),
+                median_export_s=median(exports),
+                median_total_s=median(totals),
+                initialization_s=initialization,
+                export_s=exports,
+                total_s=totals,
                 simulation_s=timings,
                 median_simulation_s=median(timings),
                 numerical_settings=runtime.numerical_settings(),

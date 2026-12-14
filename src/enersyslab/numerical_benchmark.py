@@ -131,6 +131,40 @@ def assess(difference, criteria):
     )
 
 
+def window_configuration(scenario_path, window, restart_root):
+    """Resolve an existing independent window without changing its physics."""
+    config = load_modular(
+        scenario_path,
+        initial_state_from=(
+            restart_root / window.initial_state_from
+            if window.initial_state_from
+            else None
+        ),
+    )
+    data = config.model_dump()
+    scenario = data["scenario"]
+    scenario["duration_s"] = window.duration_s
+    for source in scenario["sources"].values():
+        source["time_offset_s"] += window.start_s
+    # Synthetic schedules use the same local calendar shift as source data.
+    for schedule in scenario["inputs"].values():
+        prior = [r for r in schedule if r["time_s"] <= window.start_s]
+        later = [
+            dict(r, time_s=r["time_s"] - window.start_s)
+            for r in schedule
+            if window.start_s
+            < r["time_s"]
+            < window.start_s + window.duration_s
+        ]
+        schedule[:] = ([dict(prior[-1], time_s=0)] if prior else []) + later
+    for owner, state in window.initial_state.items():
+        if owner not in scenario["initial_state"]:
+            raise ValueError(f"Unknown initial state owner: {owner}")
+        scenario["initial_state"][owner] = state
+    config = type(config).model_validate(data)
+    return config
+
+
 def run_benchmark(path, output):
     """Run independent initial problems with one reference per repetition."""
     path, output = Path(path).resolve(), Path(output)
@@ -173,37 +207,9 @@ def run_benchmark(path, output):
         flush=True,
     )
     for name, window in spec.windows.items():
-        config = load_modular(
-            path.parent / spec.scenario,
-            initial_state_from=(
-                path.parent / window.initial_state_from
-                if window.initial_state_from
-                else None
-            ),
+        config = window_configuration(
+            path.parent / spec.scenario, window, path.parent
         )
-        data = config.model_dump()
-        scenario = data["scenario"]
-        scenario["duration_s"] = window.duration_s
-        for source in scenario["sources"].values():
-            source["time_offset_s"] += window.start_s
-        # Synthetic schedules use the same local calendar shift as source data.
-        for schedule in scenario["inputs"].values():
-            prior = [r for r in schedule if r["time_s"] <= window.start_s]
-            later = [
-                dict(r, time_s=r["time_s"] - window.start_s)
-                for r in schedule
-                if window.start_s
-                < r["time_s"]
-                < window.start_s + window.duration_s
-            ]
-            schedule[:] = (
-                [dict(prior[-1], time_s=0)] if prior else []
-            ) + later
-        for owner, state in window.initial_state.items():
-            if owner not in scenario["initial_state"]:
-                raise ValueError(f"Unknown initial state owner: {owner}")
-            scenario["initial_state"][owner] = state
-        config = type(config).model_validate(data)
         config = override_settings(config, spec.reference.paths(config))
         report = run_comparison(
             config,

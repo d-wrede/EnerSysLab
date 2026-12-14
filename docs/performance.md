@@ -920,3 +920,112 @@ uv run --locked --extra tes-1d enersyslab compare-numerics \
   projects/schloss_tempelhof/benchmarks/solar70.yaml \
   --output /tmp/solar70-comparison.json
 ```
+
+### Stored performance regressions (C3h.1)
+
+The ordinary suite already covers explicit once-per-interval TES advancement,
+independent conservation gates, reset, rollback and atomic acceptance. The short
+synthetic cases in `tests/test_modular_performance.py` now exercise winter-like
+and solar-active conditions with both explicit and iterative production coupling.
+For N accepted intervals they require N solver calls, N PTES advances/copies/native
+substeps, 2N combined store advances, at most 3N residuals, 2N convergence checks,
+3N routing evaluations, 4N network evaluations and 100N solar calls/evaluations.
+These already-converged fixtures require zero Newton updates/Jacobians, failures
+and active-set retries. A retained-candidate test forbids another external trial
+through repeated `step` and acceptance. Existing native rejection tests still
+check unchanged complete physical fingerprints. No unit test imposes a wall-time
+limit. Assessment tests additionally exercise thresholds, environment mismatch,
+missing inputs/work, failed balances, changed results and reference protection.
+
+Run the separate three-case performance check from the repository root:
+
+```sh
+uv run --locked --extra tes-1d enersyslab compare-numerics \
+  projects/schloss_tempelhof/benchmarks/performance.yaml \
+  --performance-reference docs/performance_reference.json \
+  --output /tmp/performance-check.json
+```
+
+This selects one day from each existing winter/summer Solar-70 window at detailed
+75 s and one day from summer at engineering 300 s, all strict. It uses variant E's
+analytical mixed buffer, explicit PTES, unchanged network/solar criteria, existing
+prepared inputs and seasonal initial states. These remain independent initial
+problems with fresh boiler/controller state and energy books, not a trajectory.
+The earlier week measurements have only one repetition per case and no phase
+breakdown, so this check establishes three new unprofiled measurements per day.
+There is no extra warmup; immutable process caches remain populated between runs.
+
+The existing numerical runner builds a fresh runtime per repetition, disables
+transactional audit snapshots and retains normal production work counters.
+Initialization includes graph construction and prepared-input loading; integration
+includes `run()` and its mandatory result/balance gates. Export separately measures
+the native archive plus normalized configuration; temporary archives are removed.
+Total includes those phases and small work-counter collection overhead. YAML
+parsing/validation, source hashing, Python startup/imports, report comparison and
+report persistence are outside that measured total. Optional exports in the Python
+comparison runner now execute per repetition, rather than only after the last run.
+Each phase retains its individual measurements; integration retains its median.
+The console reports all phase medians; phase medians need not sum to total median.
+
+Output identifies every case, integration change, status, result/work assessment,
+phase medians and each changed work channel. JSON retains full assessments without
+accepted-step traces. Physical comparisons use native energy, inventory, water/soil,
+boiler and routed observation summaries, never integration of plot curves. A
+scalar passes with absolute deviation <= 1e-3 in its SI unit or relative deviation
+<= 1e-8; near zero, only the absolute bound applies. Configuration and input content
+must match exactly, and runtime conservation gates must still pass independently.
+These reproducibility bounds compare the *same* numerical configuration; they
+are not application accuracy targets for a coarser profile.
+
+Each repetition is checked; reported work changes use the maximum per channel.
+Generic work counts may increase up to `max(reference * 1.10, reference + 2)`.
+Failure, retry and fallback counters may not increase, accepted counts must match,
+and rejected attempts may not increase. Missing numeric work cannot pass. Outer
+residuals, convergence checks, actual Newton updates, Jacobians, solver calls,
+TES copies/advances/internal substeps, routing and inner network/solar counters
+are assessed separately from physical outputs and independently of hardware.
+Residual magnitudes and residuals-per-call are reported, not treated as work
+counts. Unsupported solver families remain null. Small synthetic tests enforce
+the stronger structural identities above, so a redundant TES advance cannot hide
+behind a generic percentage allowance.
+
+Integration median changes <= +10% are `ok`, > +10% through +20% are `warning`,
+and > +20% are `potential_regression`. Configure these orientations with
+`--warning-fraction 0.10 --regression-fraction 0.20`. A timing regression is
+confirmed as `regression` only if all three current measurements exceed the
+reference median by the regression limit, configuration matches, and host/CPU,
+platform, Python and relevant dependency versions match. The host identifier is
+hashed. Different environments print `LIMITED`; their time differences cannot
+produce a confirmed timing failure. Work/result failures remain failures there.
+Exit 1 signals failed physics/work or a confirmed timing regression, exit 2
+identifies unavailable local inputs, and exit 0 includes warnings and unconfirmed
+potential regressions. All statuses remain visible in console and JSON.
+
+Shared-host load, CPU power management, cache state and the reference distribution
+can still affect timing. Rerun suspicious results under comparable conditions;
+prefer a direct comparison with the recorded implementation commit on the same
+machine before attributing a slowdown to code. These limits are initial guidance,
+not hardware-independent guarantees or an automated performance service. Missing
+local Tempelhof inputs explicitly mark the affected cases `unavailable`; synthetic
+checks require no private inputs. The optional TES-1D extra is required for storage
+benchmarks. No private measurements or raw prepared input files are committed.
+
+To deliberately establish a new reference, choose a **new file**, for example:
+
+```sh
+uv run --locked --extra tes-1d enersyslab compare-numerics \
+  projects/schloss_tempelhof/benchmarks/performance.yaml \
+  --record-performance-reference docs/performance_reference_NEXT.json \
+  --output /tmp/performance-reference-recording.json
+```
+
+Recording refuses an existing reference and writes no reference if any case
+fails or is unavailable. Comparison never updates it, and output cannot point to
+the reference itself. First explain the intended code/configuration/environment
+change, review accuracy and balances, and confirm any regression against the old
+implementation. Record from a reviewed commit with stable hardware and no other
+benchmark processes. Review the new JSON (commit, source hashes/dirty state,
+content-addressed effective configuration, initial states, dependency/platform
+identity, individual times, work and physical summaries), document the reason in
+the commit, then deliberately switch the documented reference path. Do not raise
+limits or replace a reference merely to make a regression pass.

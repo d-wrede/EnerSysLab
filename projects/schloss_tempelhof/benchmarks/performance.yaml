@@ -1,0 +1,11 @@
+performance_version: '1'
+benchmark: solar70.yaml
+cases:
+  winter-detailed:
+    window: winter
+  summer-detailed:
+    window: summer
+  summer-engineering:
+    window: summer
+    settings:
+      profile: engineering
