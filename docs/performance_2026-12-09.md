@@ -1,5 +1,10 @@
 # Solar70 performance and control investigation — 2026-12-09
 
+> Historical investigation/checkpoint; its original scope and measurements remain.
+> See [current architecture](architecture.md) and [accuracy guidance](numerical_accuracy.md)
+> for subsequent integration and numerical decisions.
+
+
 The current working configuration takes approximately twice as long as the
 configuration at `21d3ca3` in the first winter week. Running the **old
 configuration on current code** recovers almost all of the old performance.

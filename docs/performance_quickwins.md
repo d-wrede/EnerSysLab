@@ -1,5 +1,10 @@
 # Performance quick wins and coupling tolerance study
 
+> Historical investigation/checkpoint; its original scope and measurements remain.
+> See [current architecture](architecture.md) and [accuracy guidance](numerical_accuracy.md)
+> for subsequent integration and numerical decisions.
+
+
 ## Scope and numerical contracts
 
 The reference is the unchanged source captured before this task, matching

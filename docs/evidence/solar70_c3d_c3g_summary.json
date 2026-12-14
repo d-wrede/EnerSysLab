@@ -1,0 +1,632 @@
+{
+  "schema": "handover_evidence_v1",
+  "status": "Transcribed historical evidence, selected metrics cross-checked against local native archives; not native benchmark output",
+  "source": "C3d, C3f and C3g agent handovers in the EnerSysLab development conversation; C3g architecture and performance documentation supplied by user",
+  "limitations": [
+    "Selected rounded timing, energy and start-count values were checked against existing native C3d/C3f/C3g summaries on 2026-12-14; no simulation rerun and no complete trace audit.",
+    "Native manifest input/configuration hashes and committed dependency locks were recovered. Contemporaneous installed dependency versions are not recorded in these manifests; locked versions do not prove the executing environment. Unchecked transcribed metrics retain their original uncertainty.",
+    "C3d uses a stratified buffer; C3f/C3g mixed-buffer variants change model fidelity. No post-C3f annual measurement.",
+    "Timing scopes are simulation/integration only unless explicitly identified as export; C3f day timings are single observations."
+  ],
+  "c3d": {
+    "commit": "cbacd2fac3838e04410fba1e42efa53dfa46a315",
+    "branch": "validate/modular-solar70-c3d",
+    "base_commit": "c56c79b373c7658417dde64fa0774cd3f503debc",
+    "comparison_order": [
+      "legacy",
+      "modular"
+    ],
+    "duration_days": 365,
+    "max_dt_s": 75,
+    "buffer": "stratified",
+    "coupling": "iterative",
+    "accepted_intervals": [
+      420480,
+      420480
+    ],
+    "simulation_s": [
+      1048,
+      7884
+    ],
+    "export_s": [
+      111,
+      93
+    ],
+    "outer_residual_evaluations": [
+      1291556,
+      4550635
+    ],
+    "private_storage_advances": [
+      2583112,
+      9101270
+    ],
+    "recovered_coupling_failures": [
+      988,
+      2152
+    ],
+    "energy_mwh": {
+      "collector": [
+        1218.213,
+        1212.236
+      ],
+      "useful_solar": [
+        1200.726,
+        1195.004
+      ],
+      "direct_solar_network": [
+        50.831,
+        50.992
+      ],
+      "ptes_charge": [
+        1044.704,
+        1039.345
+      ],
+      "ptes_discharge": [
+        729.9,
+        727.11
+      ],
+      "buffer_charge": [
+        105.191,
+        104.667
+      ],
+      "buffer_discharge": [
+        103.061,
+        102.57
+      ],
+      "ptes_loss": [
+        411.286,
+        409.71
+      ],
+      "buffer_loss": [
+        2.474,
+        2.441
+      ],
+      "solar_pipe_loss": [
+        17.487,
+        17.231
+      ],
+      "ground_transfer": [
+        210.719,
+        209.71
+      ],
+      "ground_inventory_change": [
+        -3.426,
+        -4.177
+      ],
+      "ptes_water_inventory_change": [
+        -96.482,
+        -97.475
+      ],
+      "requested_heat": [
+        1289,
+        1289
+      ],
+      "delivered_heat": [
+        1245.676,
+        1245.113
+      ],
+      "unmet_heat": [
+        43.324,
+        43.887
+      ],
+      "pellet_heat": [
+        361.884,
+        364.441
+      ],
+      "fuel": [
+        432.685,
+        435.68
+      ],
+      "non_boiler_network_heat": [
+        883.792,
+        880.672
+      ]
+    },
+    "non_boiler_share_of_requested_heat_percent": [
+      68.564,
+      68.322
+    ],
+    "share_note": "Includes initial inventory; not attribution to current-year solar production.",
+    "boiler_starts": [
+      78,
+      106
+    ],
+    "max_final_profile_difference_k": {
+      "ptes": 0.142,
+      "soil": 0.151
+    },
+    "absolute_total_water_balance_residual_j_approx": [
+      5.4,
+      5.45
+    ],
+    "all_reported_balance_checks_pass": true,
+    "technical_release_recommended": false,
+    "threshold_case": {
+      "duration_h": 2,
+      "boiler_starts_75s": [
+        1,
+        6
+      ],
+      "boiler_starts_37_5s": [
+        1,
+        11
+      ],
+      "max_buffer_temperature_difference_k": 10.45,
+      "max_network_supply_temperature_difference_k": 15.37
+    },
+    "original_archive_hint": "/tmp/c3d (local agent work environment, not part of this package)",
+    "recovered_lock": {
+      "commit": "cbacd2fac3838e04410fba1e42efa53dfa46a315",
+      "sha256": "65066286f496de819d90fbe5fa7e4a034c835c46fee5867726fc938e7128e606",
+      "versions": {
+        "numpy": "2.5.5",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "scipy": "1.18.1",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "scope": "Committed dependency lock, not a contemporaneous installed-environment measurement.",
+      "tes_source": {
+        "git": "https://github.com/JonasPfeiffer123/thermal-energy-storage-1d?rev=870aaf25273b488cbe8723ef658f590373b6d3d8#870aaf25273b488cbe8723ef658f590373b6d3d8"
+      }
+    }
+  },
+  "c3f": {
+    "commit": "fd49813b38c7852da377e8511f099561025ae843",
+    "branch": "develop/modular-performance-c3f",
+    "max_dt_s": 75,
+    "day_order": [
+      "winter",
+      "summer"
+    ],
+    "accepted_intervals_per_day": 1152,
+    "variants": {
+      "A": {
+        "description": "legacy stratified iterative",
+        "simulation_s": [
+          1.28,
+          5.21
+        ],
+        "residual_evaluations": [
+          1152,
+          6949
+        ],
+        "tes_advances": [
+          2304,
+          13898
+        ],
+        "residual_semantics": "outer iterative evaluations"
+      },
+      "B": {
+        "description": "modular stratified iterative",
+        "simulation_s": [
+          1.87,
+          5.08
+        ],
+        "residual_evaluations": [
+          1152,
+          4539
+        ],
+        "tes_advances": [
+          2304,
+          9078
+        ],
+        "residual_semantics": "outer iterative evaluations"
+      },
+      "C": {
+        "description": "legacy mixed iterative",
+        "simulation_s": [
+          0.8,
+          2.57
+        ],
+        "residual_evaluations": [
+          1152,
+          5010
+        ],
+        "tes_advances": [
+          1152,
+          5010
+        ],
+        "residual_semantics": "outer iterative evaluations"
+      },
+      "D": {
+        "description": "modular mixed iterative",
+        "simulation_s": [
+          1.39,
+          2.9
+        ],
+        "residual_evaluations": [
+          1152,
+          3213
+        ],
+        "tes_advances": [
+          1152,
+          3213
+        ],
+        "residual_semantics": "outer iterative evaluations"
+      },
+      "E": {
+        "description": "modular mixed explicit",
+        "simulation_s": [
+          1.58,
+          2.38
+        ],
+        "residual_evaluations": [
+          2304,
+          4365
+        ],
+        "tes_advances": [
+          1152,
+          1152
+        ],
+        "residual_semantics": "stationary evaluations without TES advance"
+      },
+      "B_before": {
+        "description": "modular stratified iterative before C3f",
+        "simulation_s": [
+          10.66,
+          13.7
+        ],
+        "residual_evaluations": [
+          11520,
+          13181
+        ],
+        "tes_advances": [
+          23040,
+          26362
+        ],
+        "residual_semantics": "outer iterative evaluations"
+      }
+    },
+    "weekly_window_starts": [
+      "01-01",
+      "04-10",
+      "07-01",
+      "10-01"
+    ],
+    "days_per_window": 7,
+    "weekly_comparison_order": [
+      "C",
+      "D",
+      "E"
+    ],
+    "weekly_simulation_s": [
+      [
+        6.36,
+        12.84,
+        12.97
+      ],
+      [
+        8.06,
+        12.35,
+        13.65
+      ],
+      [
+        13.12,
+        16.88,
+        14.56
+      ],
+      [
+        6.69,
+        11.19,
+        11.56
+      ]
+    ],
+    "reported_week_sum_s": [
+      34.22,
+      53.25,
+      52.74
+    ],
+    "tolerance_probes": {
+      "temperature_k": [
+        0.001,
+        0.01
+      ],
+      "status": "failed unchanged storage-interface balance gate; no relaxation adopted"
+    },
+    "recommended_nonlinear_solver": "production",
+    "optimized_window_branch_shutdowns": 0,
+    "explicit_ptes_advances_four_weeks": 32256,
+    "explicit_week_cumulative_absolute_interface_error_j_upper_bound": 0.023,
+    "all_reported_balance_checks_pass": true,
+    "original_archive_hint": "/tmp/c3f/windows/summary.json",
+    "recovered_lock": {
+      "commit": "fd49813b38c7852da377e8511f099561025ae843",
+      "sha256": "65066286f496de819d90fbe5fa7e4a034c835c46fee5867726fc938e7128e606",
+      "versions": {
+        "numpy": "2.5.5",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "scipy": "1.18.1",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "scope": "Committed dependency lock, not a contemporaneous installed-environment measurement.",
+      "tes_source": {
+        "git": "https://github.com/JonasPfeiffer123/thermal-energy-storage-1d?rev=870aaf25273b488cbe8723ef658f590373b6d3d8#870aaf25273b488cbe8723ef658f590373b6d3d8"
+      }
+    }
+  },
+  "c3g": {
+    "commit": "11002446ca8d94ed1d3c0c9455ec7577a006fa4b",
+    "branch": "develop/numerical-accuracy-c3g",
+    "variant": "E modular mixed explicit",
+    "max_dt_s": [
+      75,
+      300,
+      900
+    ],
+    "profiles": [
+      "detailed",
+      "engineering",
+      "screening"
+    ],
+    "windows_start": [
+      "01-01",
+      "04-10",
+      "07-01",
+      "10-01"
+    ],
+    "days_per_window": 7,
+    "initialization": "Independent legacy-year water/soil/boiler state; missing controller states reset consistently. Original calendar offset and forcing retained.",
+    "reference_reused_from_c3f": true,
+    "day_simulation_s": {
+      "winter": [
+        1.614,
+        0.401,
+        0.134
+      ],
+      "summer": [
+        2.393,
+        0.584,
+        0.207
+      ]
+    },
+    "weekly_simulation_s": [
+      [
+        12.974,
+        3.243,
+        1.119
+      ],
+      [
+        13.648,
+        3.558,
+        1.243
+      ],
+      [
+        14.561,
+        3.822,
+        1.278
+      ],
+      [
+        11.561,
+        3.125,
+        1.024
+      ]
+    ],
+    "total_simulation_s": [
+      52.744,
+      13.748,
+      4.665
+    ],
+    "accepted_intervals": [
+      32256,
+      8064,
+      2688
+    ],
+    "ptes_advances": [
+      32256,
+      8064,
+      2688
+    ],
+    "internal_ptes_substeps": [
+      32256,
+      8064,
+      2688
+    ],
+    "routing_evaluations": [
+      75997,
+      19000,
+      6329
+    ],
+    "energy_mwh": {
+      "useful_solar": [
+        45.3957,
+        45.3765,
+        45.3255
+      ],
+      "buffer_charge": [
+        3.1778,
+        3.1793,
+        3.1833
+      ],
+      "buffer_discharge": [
+        3.2827,
+        3.2844,
+        3.289
+      ],
+      "ptes_charge": [
+        41.0456,
+        41.0248,
+        40.9698
+      ],
+      "ptes_discharge": [
+        52.8049,
+        52.8053,
+        52.8051
+      ],
+      "delivered_heat": [
+        83.1061,
+        83.1067,
+        83.1076
+      ],
+      "unmet_heat": [
+        4.5174,
+        4.5168,
+        4.5159
+      ],
+      "pellet_heat": [
+        25.8462,
+        25.8447,
+        25.8412
+      ],
+      "fuel": [
+        31.8485,
+        31.8468,
+        31.8428
+      ],
+      "ptes_water_loss": [
+        44.5335,
+        44.5339,
+        44.5352
+      ],
+      "ground_transfer": [
+        29.5229,
+        29.523,
+        29.5237
+      ],
+      "ground_inventory_change": [
+        -0.6568,
+        -0.658,
+        -0.6612
+      ],
+      "ground_far_loss": [
+        30.1796,
+        30.1811,
+        30.1849
+      ],
+      "buffer_loss": [
+        0.19458,
+        0.19459,
+        0.19462
+      ],
+      "ptes_inventory_change": [
+        -56.2929,
+        -56.3144,
+        -56.3704
+      ]
+    },
+    "requested_heat_mwh": 87.6235,
+    "max_ptes_difference_k": [
+      0,
+      0.0413,
+      0.0505
+    ],
+    "max_buffer_difference_k": [
+      0,
+      0.1218,
+      0.4698
+    ],
+    "boiler_starts": [
+      6,
+      6,
+      6
+    ],
+    "solver_driven_shutdowns": [
+      0,
+      0,
+      0
+    ],
+    "interface_900s": {
+      "signed_j_approx": -0.015,
+      "cumulative_absolute_net_j_approx": 0.025,
+      "cumulative_absolute_circuits_j_approx": 0.024,
+      "max_week_error_fraction_useful_throughput_approx": 1.43e-13
+    },
+    "all_reported_balance_checks_pass": true,
+    "routing_cap_deg_c": 90,
+    "reported_cap_exceeded": false,
+    "winter_day_unmet_delta_900_vs_75_kwh": -1.42,
+    "winter_day_unmet_delta_percent": -6.73,
+    "tolerances_changed": false,
+    "outer_temperature_tolerance_k": 1e-10,
+    "network_tolerance_w": 1e-06,
+    "pathsim_lte_absolute": 1e-08,
+    "pathsim_lte_relative": 1e-08,
+    "energy_gate_absolute_j": 0.001,
+    "energy_gate_relative": 1e-08,
+    "annual_simulation_measured": false,
+    "annual_integration_extrapolation_min": [
+      11.459,
+      2.987,
+      1.014
+    ],
+    "recovered_lock": {
+      "commit": "11002446ca8d94ed1d3c0c9455ec7577a006fa4b",
+      "sha256": "65066286f496de819d90fbe5fa7e4a034c835c46fee5867726fc938e7128e606",
+      "versions": {
+        "numpy": "2.5.5",
+        "pathsim": "0.32.1",
+        "pydantic": "2.14.4",
+        "scipy": "1.18.1",
+        "thermal-energy-storage-1d": "2.1.0"
+      },
+      "scope": "Committed dependency lock, not a contemporaneous installed-environment measurement.",
+      "tes_source": {
+        "git": "https://github.com/JonasPfeiffer123/thermal-energy-storage-1d?rev=870aaf25273b488cbe8723ef658f590373b6d3d8#870aaf25273b488cbe8723ef658f590373b6d3d8"
+      }
+    }
+  },
+  "archive_verification": {
+    "date": "2026-12-14",
+    "scope": "Rounded C3d annual times/energies/starts, C3f day and week timings, C3g four-week timings and energy totals. Other values not independently verified. SHA-256 identifies local evidence; paths are archive hints, not portable reproduction prerequisites.",
+    "sources": {
+      "/tmp/c3f/windows/summary.json": {
+        "sha256": "480a9fbcb17ef2b856fc1689e405d226e61f28af332717af02a3b9053feff97a"
+      },
+      "/tmp/c3g/summary.json": {
+        "sha256": "1f4d1da51bce8f73a2273bd36b57564136580bda6b2acfa5813f36f97dc25db4"
+      },
+      "/tmp/c3d/comparison.json": {
+        "sha256": "b00fcacd4f7c6e2af44a2b1eb7bee3870f1464570d885d1829a349ef05aab46f"
+      },
+      "/tmp/c3d/legacy-annual/timing.json": {
+        "sha256": "c3b1483a2495af01f918c1e8683cb23406168827dbe7c9f7222305aa86ead352"
+      },
+      "/tmp/c3d/modular-annual/timing.json": {
+        "sha256": "e63d5b0aa208b735531827389c767f5d54490852c77bade4a90164e749eed0cb"
+      },
+      "/tmp/c3f/windows/summer-E-7d/manifest.json": {
+        "sha256": "81fb981a8ede9e2c63bb893d18e6c34d1e9359a3c3f7ef99ac76e9ceee4f4455",
+        "recorded_input_config_lock_hashes": {
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "/tmp/c3g/summer-E-7d-dt900/manifest.json": {
+        "sha256": "7d2c7f52c49e69ef21ff817b9129ea017d3e3093982521305a09e36bccfc538c",
+        "recorded_input_config_lock_hashes": {
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "/tmp/c3d/legacy-annual/manifest.json": {
+        "sha256": "251d4d5d67eece41d1390b22c5e01e04358c59b5f0c3e0145413b68373b13c50",
+        "recorded_input_config_lock_hashes": {
+          "/tmp/enersyslab-c3d/projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml": "db14f306b2551dc625d19a6ffea4432383c043aa756dcdfe24a3b5218e2b079d",
+          "/tmp/enersyslab-c3d/projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml": "7b14a767b54457e30d2c307a9e6531adcf1bbaf0ebc11cf823a81da81527d4d8",
+          "/tmp/enersyslab-c3d/projects/schloss_tempelhof/controls_tempelhof_solar_70.yaml": "dbf7ba760ad06dac734fa63a73d620dff9a9f8126d6725dcf12cc4eefbb6e3bb",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv": "37078449c977e05d2cb3dc6fec029167c80d1495d1da3c477d5f36dca8d553ba",
+          "/tmp/enersyslab-c3d/uv.lock": "65066286f496de819d90fbe5fa7e4a034c835c46fee5867726fc938e7128e606",
+          "/tmp/enersyslab-c3c/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+        }
+      },
+      "/tmp/c3f/windows/windows.json": {
+        "sha256": "61335662e21dc5c5ca7c6cfbbf6a146713ca2ce7df783c2776c5126ee3898609"
+      },
+      "/tmp/c3g/windows.json": {
+        "sha256": "61335662e21dc5c5ca7c6cfbbf6a146713ca2ce7df783c2776c5126ee3898609"
+      }
+    },
+    "canonical_later_evidence": [
+      "../numerical_tolerance_measurements.json",
+      "../numerical_comparison_measurements.json",
+      "../performance_reference.json"
+    ],
+    "checked_metrics": 105,
+    "matching_metrics": 105,
+    "discrepancies": []
+  }
+}

@@ -116,7 +116,7 @@ analytic mixed buffers; guarded `explicit` external PTES coupling requires the
 mixed buffer and `nonlinear_solver: production`. Arbitrary internal TES ports
 and alternate layouts require a separately demonstrated capability. The mixed
 buffer uses the existing held-power ideal exchangers, not net water transport;
-see the [storage simplification contract](architecture.md#routed-storage-simplification-and-bounded-numerical-work-c3f).
+see the [storage simplification contract](numerical_methods.md#5-model-fidelity-mixed-versus-stratified-storage).
 
 The assembly's controls retain the existing `config.Controls` document, including
 its routing settings, collector control and pellet cascade. Scenario `inputs`

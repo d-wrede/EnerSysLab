@@ -1,5 +1,10 @@
 # I2: Integration von C2a und D2
 
+> Historical investigation/checkpoint; its original scope and measurements remain.
+> See [current architecture](architecture.md) and [accuracy guidance](numerical_accuracy.md)
+> for subsequent integration and numerical decisions.
+
+
 Stand: 13. Dezember 2026. Branch: `develop/modular-runtime`.
 Der Mergecommit, der diesen Bericht hinzufügt, ist der gemeinsame
 Integrationscommit; seine ID liefert

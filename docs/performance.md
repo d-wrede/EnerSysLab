@@ -1,5 +1,9 @@
 # Simulation performance diagnostics
 
+For the maintained interpretation of numerical evidence, error budgets and
+application recommendations, see [numerical accuracy](numerical_accuracy.md).
+[Architecture](architecture.md) indexes current contracts and historical reports.
+
 The [2026-12-09 Solar70 investigation](performance_2026-12-09.md) compares
 `21d3ca3` with the current working configuration, profiles solar-active
 coupling and measures control/parameter alternatives and isolated prototypes.
@@ -714,10 +718,10 @@ relative error at reference magnitudes <=1e-9 SI by default (configurable in
 of that floor. History comparison uses exact common endpoints **and equal dt**;
 it never interpolates interval means or discrete modes. A different accepted grid
 is explicitly incomplete, while common final energy channels remain comparable.
-C3g.2 still needs an explicit sampling policy for endpoint states versus interval
-means across different grids, purpose-specific assessment thresholds and integration
-of communication-step and tolerance studies. This work adds no automatic tuning,
-new solver architecture or general experiment CLI.
+This is the original C3g.1 exact-grid policy for existing Python callers.
+The C3g.2 YAML entry point below adds channel-specific different-grid comparison,
+application criteria and combined step/tolerance studies. Neither path adds
+automatic tuning or a new solver architecture.
 
 ### General numerical benchmark YAML (C3g.2)
 

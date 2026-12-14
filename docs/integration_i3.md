@@ -1,5 +1,10 @@
 # I3 – Integration von C3a und C3b
 
+> Historical investigation/checkpoint; its original scope and measurements remain.
+> See [current architecture](architecture.md) and [accuracy guidance](numerical_accuracy.md)
+> for subsequent integration and numerical decisions.
+
+
 ## Integrierter Stand
 
 Gemeinsame Basis: `5b49c9164016a9023b87fe2c3ae572db8db3b382`.

@@ -20,7 +20,7 @@ The prototype implements two composition boundaries:
   It verifies the final absolute temperature residual to 1e-10 K by default,
   independently of the solver status flag. C2d permits an explicitly configured
   modular temperature tolerance, without changing independent energy gates
-  (see [architecture](architecture.md#modular-coupling-robustness-c2d)). Direct evaluation requires an explicitly supported
+  (see [architecture](modular_coupling_c2d.md)). Direct evaluation requires an explicitly supported
   affine subsystem with a nonsingular elimination. A nonlinear component can
   use the root strategy with the same component evaluation API.
 - `IntervalGroup(members)` composes audited external adapters into one private

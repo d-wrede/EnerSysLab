@@ -1,7 +1,10 @@
 # EnerSysLab
 Modular framework for dynamic energy system simulation, control development, and design optimization.
 
-The architectural plan is in [docs/architecture.md](docs/architecture.md).
+The [architecture and documentation index](docs/architecture.md) describe current
+contracts. [Numerical methods](docs/numerical_methods.md) explain physical coupling;
+[numerical accuracy](docs/numerical_accuracy.md) covers error budgets, validation
+and current application recommendations.
 The repository currently provides an installable Python package and development
 tooling, versioned Pydantic configuration contracts, and YAML validation and
 simulation commands. The first runtime builds a PathSim graph for mixed water

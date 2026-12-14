@@ -1,5 +1,10 @@
 # Gemeinsame Integrationsbasis für C2a und D2
 
+> Historical investigation/checkpoint; its original scope and measurements remain.
+> See [current architecture](architecture.md) and [accuracy guidance](numerical_accuracy.md)
+> for subsequent integration and numerical decisions.
+
+
 Stand: 13. Dezember 2026. Branch: `develop/modular-runtime`.
 Der Commit, der diesen Bericht hinzufügt, ist die gemeinsame Entwicklungsbasis
 (ermittelbar mit `git log -1 --format=%H -- docs/integration_modular_runtime.md`).

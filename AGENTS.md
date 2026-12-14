@@ -34,14 +34,15 @@ to those contracts.
   interval adapters and established optimization libraries are permitted.
   Justify exceptions by physical suitability, robustness, performance or external
   contracts; do not build a second general simulation engine, scheduler or generic
-  numerical solver. See architecture sections 3 and 12.
+  numerical solver. See [architecture](docs/architecture.md#2-architecture-and-ownership) and
+  [numerical methods](docs/numerical_methods.md).
 - Keep weather preprocessing offline. Preserve source metadata and timestamp
   conventions. Interpolate temperature as specified by the scenario and preserve
   hourly irradiation when supplying interval-mean irradiance at subhourly times.
 - Prefer the simplest sufficiently accurate engineering method; examine analytical
   and explicit methods before adding iterations. Evaluate accuracy against relevant
-  application outputs and model, parameter and input uncertainty. Architecture
-  section 10 defines provisional engineering targets, not new runtime defaults
+  application outputs and model, parameter and input uncertainty. [Numerical accuracy](docs/numerical_accuracy.md#2-engineering-targets-and-invariants)
+  defines provisional engineering targets, not new runtime defaults
   or permission to relax existing tolerances, physical limits or safety checks.
 - Construct mass/energy conservation from shared physical exchanges. Distinguish
   actual exchanged energy from instantaneous observations and commands. Record
