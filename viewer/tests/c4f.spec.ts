@@ -1,3 +1,4 @@
+import { layout } from '../src/tempelhof-layout';
 import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -19,7 +20,7 @@ test('pellet-only buffer shows the boiler charging path offline', async ({page, 
   });
   const flow = page.getByLabel('Pelletkessel laden Bestandspuffer', {exact:true});
   await expect(flow.locator('title')).toHaveText('Pelletkessel laden Bestandspuffer: 45,0 kW');
-  await expect(flow.locator('polyline')).toHaveAttribute('points', /^900,390 /);
+  await expect(flow.locator('polyline')).toHaveAttribute('points', layout.pipes.pelletBuffer.map(p => p.join(',')).join(' '));
   expect(errors).toEqual([]);
   expect(network).toEqual([]);
 });

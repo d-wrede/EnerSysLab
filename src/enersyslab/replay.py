@@ -121,6 +121,57 @@ def _routing_metrics(directory, storage, grid, buffer_source=None):
             values=_numbers(np.r_[rates, rates[-1]]),
             derived_from=target,
         )
+    # Use the shared validated plant assignment, including initial stored heat.
+    from enersyslab.heat_origin import assigned_network
+
+    pellet_channel = (
+        "routing_pellet_direct_energy_j"
+        if buffer_source == "pellet"
+        else "routing_pellet_energy_j"
+    )
+    assigned = None
+    if pellet_channel in storage.data:
+        assigned = assigned_network(
+            np.asarray(
+                metrics["direct_solar_energy_j"]["values"], dtype=float
+            ),
+            np.asarray(
+                metrics["ptes_discharge_energy_j"]["values"], dtype=float
+            ),
+            _sample(storage.times, storage.data[pellet_channel], grid),
+            np.asarray(
+                metrics["buffer_discharge_energy_j"]["values"], dtype=float
+            ),
+            buffer_source,
+        )
+    if assigned is not None:
+        solar = assigned["solar_network"]
+        demand = np.asarray(
+            metrics["delivered_energy_j"]["values"], dtype=float
+        )
+        demand += np.asarray(metrics["unmet_energy_j"]["values"], dtype=float)
+        solar = solar - solar[0]
+        demand = demand - demand[0]
+        coverage = np.full(len(grid), np.nan)
+        valid = np.isfinite(solar) & np.isfinite(demand) & (demand > 0)
+        valid &= (solar >= 0) & (solar <= demand + 1e-3)
+        np.divide(solar, demand, out=coverage, where=valid)
+        metrics["solar_coverage_fraction"] = dict(
+            unit="1",
+            kind="continuous",
+            values=_numbers(coverage),
+            sources=[
+                "direct_solar_energy_j",
+                "ptes_discharge_energy_j",
+                *(
+                    ["buffer_discharge_energy_j"]
+                    if buffer_source == "solar"
+                    else []
+                ),
+                "delivered_energy_j",
+                "unmet_energy_j",
+            ],
+        )
     return metrics
 
 
@@ -273,6 +324,18 @@ def build_replay(
             channels=channels,
             layers=names,
             layer_metadata=layers,
+            layer_thicknesses_m=[
+                dict(
+                    zip(
+                        layers.get("channels", names),
+                        layers["thicknesses_m"],
+                        strict=True,
+                    )
+                )[c]
+                for c in names
+            ]
+            if layers.get("thicknesses_m") and names
+            else None,
             ground=trace.metadata.get("ground")
             or ground_metadata(
                 components.get(trace.name, {}).get("parameters", {}), channels

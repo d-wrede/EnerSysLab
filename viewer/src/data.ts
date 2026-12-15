@@ -16,7 +16,7 @@ export interface Replay {
   metrics?: Record<string, Channel>;
   buffer?: {charge_source?: "solar" | "pellet"; component_id: string; volume_m3: number; capacity_j_per_k: Value} | null;
   graph: { components: Record<string, { kind: string; model: string; parameters: Record<string, unknown> }>; connections: {from: string; to: string}[] };
-  traces: Record<string, { channels: Record<string, Channel>; layers: string[]; ground?: Ground | null }>;
+  traces: Record<string, { channels: Record<string, Channel>; layers: string[]; layer_thicknesses_m?: number[] | null; ground?: Ground | null }>;
   weather: { ghi_w_per_m2: Value[] } | null;
   sun: { east: number[]; north?: number[]; up: number[]; clear_ghi_w_per_m2: number[] };
   warnings: string[]; assumptions: string[];
@@ -28,9 +28,10 @@ export function interval(times: number[], time: number): number {
 }
 export function interpolate(values: Value[], times: number[], time: number, hold = false): Value {
   const i = interval(times, time), a = values[i];
+  if (!Number.isFinite(a)) return null;
   if (hold || i === times.length - 1 || time === times[i]) return a;
   const b = values[i + 1];
-  return a === null || b === null ? null : a + (b - a) * (time - times[i]) / (times[i + 1] - times[i]);
+  return a === null || b === null || !Number.isFinite(b) ? null : a + (b - a) * (time - times[i]) / (times[i + 1] - times[i]);
 }
 export function value(data: Replay, component: string, channel: string, time: number): Value {
   const c = data.traces[component]?.channels[channel];
@@ -47,7 +48,7 @@ export const format = (n: Value, digits = 1) => n === null ? '—' : n.toLocaleS
 export const scale = (n: Value, factor: number) => n === null ? null : n * factor;
 export const celsius = (n: Value) => n === null ? null : n - 273.15;
 export function temperatureColor(k: Value): string {
-  if (k === null) return 'url(#missing)';
+  if (k === null || !Number.isFinite(k)) return 'url(#missing)';
   const ratio = Math.max(0, Math.min(1, (k - 273.15) / 100));
   return `hsl(${225 - 225 * ratio} 75% ${58 - 12 * ratio}%)`;
 }

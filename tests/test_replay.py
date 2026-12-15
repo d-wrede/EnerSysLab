@@ -311,3 +311,61 @@ def test_routed_saved_simulation_aggregates_fields_and_preserves_buffer(
     summary_path.write_text(json.dumps(summary))
     with pytest.raises(ValueError, match="Routing summary mismatch"):
         build_replay(directory)
+
+
+def test_coverage_uses_saved_delivery_assignment_and_includes_unmet(tmp_path):
+    """Coverage uses assigned delivery and includes unmet demand."""
+    from types import SimpleNamespace
+
+    from enersyslab.replay import _routing_metrics
+
+    names = (
+        "new_direct",
+        "new_charge",
+        "pellet",
+        "delivered",
+        "unmet",
+        "ptes_discharge",
+        "existing_charge",
+        "buffer_discharge",
+        "existing_direct",
+        "pellet_charge",
+        "pellet_direct",
+        "solar_network",
+        "pellet_network",
+        "unknown_network",
+    )
+    data = {f"routing_{name}_energy_j": np.array([0.0, 0.0]) for name in names}
+    data["routing_solar_network_energy_j"] = np.array([100.0, 900.0])
+    data["routing_delivered_energy_j"] = np.array([100.0, 900.0])
+    data["routing_unmet_energy_j"] = np.array([0.0, 200.0])
+    storage = SimpleNamespace(times=np.array([0.0, 10.0]), data=data)
+    data["routing_new_direct_energy_j"] = np.array([0.0, 100.0])
+    data["routing_ptes_discharge_energy_j"] = np.array([0.0, 300.0])
+    metrics = _routing_metrics(
+        tmp_path, storage, np.array([0.0, 10.0]), "pellet"
+    )
+    assert metrics["solar_coverage_fraction"]["values"] == [None, 0.4]
+    del data["routing_pellet_charge_energy_j"]
+    assert "solar_coverage_fraction" not in _routing_metrics(
+        tmp_path, storage, np.array([0.0, 10.0])
+    )
+
+
+def test_replay_preserves_layer_thickness_with_height_sorting(tmp_path):
+    """Geometry and temperature channels keep the same top-down permutation."""
+    directory = saved_replay(tmp_path)
+    path = directory / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["results"]["tank"]["layers"] = {
+        "channels": ["layer_1_temperature_k", "layer_0_temperature_k"],
+        "heights_m": [1.0, 3.0],
+        "thicknesses_m": [1.0, 2.0],
+    }
+    path.write_text(json.dumps(manifest))
+    trace = build_replay(directory, step_s=12)["traces"]["tank"]
+    assert trace["layers"] == [
+        "layer_0_temperature_k",
+        "layer_1_temperature_k",
+    ]
+    assert trace["layer_thicknesses_m"] == [2.0, 1.0]

@@ -165,6 +165,6 @@ test('sun stays behind terrain, buffer and two-field heat use saved routing data
   await page.getByRole('slider',{name:'Zeitleiste',exact:true}).press('End');
   const buffer=page.getByTestId('buffer');
   await expect(buffer).not.toContainText('noch nicht im Lauf enthalten');
-  await expect(buffer.locator('circle')).not.toHaveAttribute('fill','url(#missing)');
+  await expect(buffer.locator('[data-channel] rect').first()).not.toHaveAttribute('fill','url(#missing)');
   await page.screenshot({path:resolve('../results/tempelhof_direct_buffer/cli-smoke/replay-preview.png'),fullPage:true});
 });
