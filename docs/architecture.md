@@ -441,9 +441,10 @@ assemblies require an explicit presentation adapter. Current scenery and labels
 remain Tempelhof-specific; automatic layout and routing are outside this scope.
 
 The optional `solar_coverage_fraction` replay metric is calculated offline from
-saved solar-to-network allocation, divided by delivered plus unmet heat since
-the first exported sample. It uses the allocation convention of that saved run
-(pooled origins in the C4f baseline); it is unavailable without an explicit valid
-allocation or positive demand. The browser does not infer coverage from solar
+the shared `heat_origin.assigned_network` single-source plant assignment, divided
+by delivered plus unmet heat since the first exported sample. Direct solar and
+assigned store discharge count as delivery, including initial stored heat. Pooled
+origin inventories remain separate diagnostics. Coverage is unavailable without
+a valid single-source assignment or positive demand. The browser does not infer coverage from solar
 production or storage charging. Integrating a changed plant-assignment convention
 must update the exporter together with its underlying saved accounting contract.

@@ -40,3 +40,26 @@ def origin_interval(previous, incoming, discharge_j, loss_j):
         for p, d, loss in zip(pool, delivered, losses, strict=True)
     )
     return remaining, delivered, losses
+
+
+def assigned_network(
+    direct_solar,
+    ptes_discharge,
+    pellet_direct,
+    buffer_discharge,
+    buffer_source,
+):
+    """Allocate receiver exchanges only for the validated single-source layout.
+
+    Inputs may be scalars or cumulative arrays. Charge is not delivery.
+    Unknown/multiple buffer sources leave the metric unavailable.
+    """
+    if buffer_source not in ("solar", "pellet"):
+        return None
+    return {
+        "solar_network": direct_solar
+        + ptes_discharge
+        + (buffer_discharge if buffer_source == "solar" else 0),
+        "pellet_network": pellet_direct
+        + (buffer_discharge if buffer_source == "pellet" else 0),
+    }

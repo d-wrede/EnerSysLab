@@ -15,11 +15,12 @@ export function WaterLayers({box, channels, temperatures, thicknesses, showValue
     </g>;
   })}</>;
 }
-export function CylinderStorage({id, ...profile}: Profile & {id:string}) {
+export function CylinderStorage({id, meanTemperature, ...profile}: Profile & {id:string;meanTemperature?:Value}) {
   const b=profile.box;
   return <g><defs><clipPath id={id}><rect x={b.x} y={b.y} width={b.width} height={b.height} rx={b.width/4}/></clipPath></defs>
     <g clipPath={`url(#${id})`} data-testid="buffer-layers"><WaterLayers {...profile}/></g>
     <rect {...b} rx={b.width/4} fill="none" stroke="#c6c6a9" strokeWidth="3"/>
+    {meanTemperature !== undefined && <text x={b.x+b.width/2} y={b.y+b.height/2+4} textAnchor="middle" className="layer-value" style={{fontSize:11}}>{format(celsius(meanTemperature))} °C</text>}
     <ellipse cx={b.x+b.width/2} cy={b.y+9} rx={b.width/2} ry="9" fill="none" stroke="#c6c6a9" strokeWidth="2"/>
   </g>;
 }

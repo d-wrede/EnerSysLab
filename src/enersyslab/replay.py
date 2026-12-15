@@ -58,7 +58,7 @@ def _forcing(manifest, grid, warnings):
     )
 
 
-def _routing_metrics(directory, storage, grid):
+def _routing_metrics(directory, storage, grid, buffer_source=None):
     """Keep both fields, direct delivery and storage exchanges distinct."""
     sources = {
         "solar_energy_j": (
@@ -113,11 +113,31 @@ def _routing_metrics(directory, storage, grid):
             values=_numbers(np.r_[rates, rates[-1]]),
             derived_from=target,
         )
-    # Reuse the saved source allocation; production/charging is not coverage.
-    if "solar_network_energy_j" in metrics:
-        solar = np.asarray(
-            metrics["solar_network_energy_j"]["values"], dtype=float
+    # Use the shared validated plant assignment, including initial stored heat.
+    from enersyslab.heat_origin import assigned_network
+
+    pellet_channel = (
+        "routing_pellet_direct_energy_j"
+        if buffer_source == "pellet"
+        else "routing_pellet_energy_j"
+    )
+    assigned = None
+    if pellet_channel in storage.data:
+        assigned = assigned_network(
+            np.asarray(
+                metrics["direct_solar_energy_j"]["values"], dtype=float
+            ),
+            np.asarray(
+                metrics["ptes_discharge_energy_j"]["values"], dtype=float
+            ),
+            _sample(storage.times, storage.data[pellet_channel], grid),
+            np.asarray(
+                metrics["buffer_discharge_energy_j"]["values"], dtype=float
+            ),
+            buffer_source,
         )
+    if assigned is not None:
+        solar = assigned["solar_network"]
         demand = np.asarray(
             metrics["delivered_energy_j"]["values"], dtype=float
         )
@@ -133,7 +153,13 @@ def _routing_metrics(directory, storage, grid):
             kind="continuous",
             values=_numbers(coverage),
             sources=[
-                "solar_network_energy_j",
+                "direct_solar_energy_j",
+                "ptes_discharge_energy_j",
+                *(
+                    ["buffer_discharge_energy_j"]
+                    if buffer_source == "solar"
+                    else []
+                ),
                 "delivered_energy_j",
                 "unmet_energy_j",
             ],
@@ -406,7 +432,16 @@ def build_replay(
             if density is not None and cp is not None
             else None,
         )
-    metrics = _routing_metrics(directory, storage, grid) if routing else {}
+    metrics = (
+        _routing_metrics(
+            directory,
+            storage,
+            grid,
+            buffer["charge_source"] if buffer else None,
+        )
+        if routing
+        else {}
+    )
     return dict(
         replay_version=REPLAY_VERSION,
         title=Path(directory).name,

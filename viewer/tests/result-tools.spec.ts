@@ -48,7 +48,7 @@ for (const name of ['A', 'B', 'C', 'D', 'irregular']) {
       expect(positions.every((v, j) => j === 0 || positions[j - 1] < v)).toBe(true);
       expect(data.traces.ptes.layers).toEqual(Array.from({length:10}, (_, j) => `layer_${j}_temperature_k`));
       const bufferLayers = page.getByTestId('buffer-layers').locator('rect');
-      await expect(bufferLayers).toHaveCount(['A', 'irregular'].includes(name) ? 5 : 0);
+      await expect(bufferLayers).toHaveCount(['A', 'irregular'].includes(name) ? 5 : 1);
       for (const [j, channel] of data.traces.buffer.layers.entries()) {
         await expect(bufferLayers.nth(j)).toHaveAttribute('fill', color(check.values[`buffer.${channel}`]));
       }
@@ -134,7 +134,8 @@ test('optional missing measurements stay missing in a real mixed-buffer replay',
   await context.setOffline(true);
   await page.setContent(`<div id="root"></div><script type="application/json" id="replay-data">${JSON.stringify(data)}</script><script>${bundle}</script>`);
   await expect(page.getByTestId('buffer')).toContainText('—');
-  await expect(page.getByTestId('buffer-layers')).toHaveCount(0);
+  await expect(page.getByTestId('buffer-layers').locator('rect')).toHaveCount(1);
+  await expect(page.getByTestId('buffer-layers').locator('rect')).toHaveAttribute('fill', 'url(#missing)');
   const cell = page.getByTestId('ground-cells').locator('[data-surface="left"][data-chain="1"][data-cell="2"]');
   await expect(cell).toHaveAttribute('data-temperature-k', 'missing');
   await expect(cell).toHaveAttribute('fill', 'url(#missing)');

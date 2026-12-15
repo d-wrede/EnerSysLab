@@ -84,7 +84,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     </g>
     <PlantConnections data={data} time={time} charging={charging} extraction={extraction} delivered={delivered} top={top} bufferTemperature={bufferTemperature}/>
     <g data-testid="buffer">
-      <CylinderStorage id="buffer-profile" box={layout.buffer} channels={bufferLayers.length ? bufferLayers : ['temperature_k']} temperatures={bufferLayers.length ? bufferLayers.map(c => value(data, bufferId!, c, time)) : [bufferTemperature]} thicknesses={data.traces[bufferId ?? '']?.layer_thicknesses_m}/>
+      <CylinderStorage meanTemperature={bufferTemperature} id="buffer-profile" box={layout.buffer} channels={bufferLayers.length ? bufferLayers : ['temperature_k']} temperatures={bufferLayers.length ? bufferLayers.map(c => value(data, bufferId!, c, time)) : [bufferTemperature]} thicknesses={data.traces[bufferId ?? '']?.layer_thicknesses_m}/>
       <Label x={layout.buffer.x - 12} y={555} title={`Bestandspuffer · ${format(bufferVolume, 0)} m³`} detail={bufferId ? `${format(bufferInventory, 3)} MWh · Bezug 0 °C` : 'noch nicht im Lauf enthalten'}/>
       <text x={layout.buffer.x - 12} y={610} className="small">Oben {format(celsius(bufferLayers.length ? value(data, bufferId!, bufferLayers[0], time) : bufferTemperature))} °C</text>
       <text x={layout.buffer.x - 12} y={630} className="small">Unten {format(celsius(bufferLayers.length ? value(data, bufferId!, bufferLayers[bufferLayers.length-1], time) : bufferTemperature))} °C</text>
@@ -113,7 +113,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
       <rect width="250" height="155" rx="12" fill="#102831" stroke="#56716d"/>
       <text x="20" y="30" className="component-title">Seit Laufbeginn</text>
       {[['Solarwärme','solar_energy_j'], ['Biomassewärme','boiler_energy_j'], ['Gelieferte Wärme','delivered_energy_j']].map(([label, c], i) => <g key={c}><text x="20" y={53 + i * 23} className="muted">{label}</text><text x="235" y={53 + i * 23} textAnchor="end" className="reading">{format(cumulative(c))} MWh</text></g>)}
-      <text x="20" y="126" className="small">Solardeckung {format(scale(energy(data, 'solar_coverage_fraction', time), 100))} %</text>
+      <text x="20" y="126" className="small"><title>Anlagenbezogene Solarwärme / Gesamtbedarf seit Laufbeginn, einschließlich zugeordnetem anfänglichem Speicherinhalt</title>Solardeckung {format(scale(energy(data, 'solar_coverage_fraction', time), 100))} %</text>
       {(cumulative('unmet_energy_j') ?? 0) > 1e-6 && <text x="20" y="150" className="unmet">Ungedeckt gesamt {format(cumulative('unmet_energy_j'), 3)} MWh</text>}
     </g>
     <text x="45" y="722" className="small">Erdtemperatur: Maus über eine Zelle</text>

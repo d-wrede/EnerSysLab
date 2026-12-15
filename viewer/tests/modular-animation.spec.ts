@@ -15,10 +15,12 @@ test('synthetic seasons, storage profiles, missing data and reversible flow', as
     for(const [i,c] of layers.entries()) thermal[c]=channel(name==='inactive-missing'?null:353.15-i*40/Math.max(1,count-1),'K','continuous');
     const metrics:Record<string,unknown>={};
     for(const c of ['solar','boiler','delivered','unmet','ptes_charge','ptes_discharge','buffer_charge','buffer_discharge','direct_solar']) {metrics[c+'_energy_j:mean']=channel(c==='unmet'?0:power);metrics[c+'_energy_j']=channel(0,'J','cumulative');}
+    if(name !== 'inactive-missing') metrics.solar_coverage_fraction=channel(.375,'1','continuous');
     const data={replay_version:'1.0',title:'Synthetic animation acceptance',time_s:[0,3600],roles:{storage:'ptes',buffer:'buffer',solar:'solar',boiler:'boiler',load:'houses'},routing:'direct_buffer_ptes',buffer:{charge_source:'pellet',volume_m3:15},graph:{components:Object.fromEntries(['ptes','buffer','solar','boiler','houses'].map(id=>[id,{parameters:id==='boiler'?{nominal_heat_power_w:500000}:{},model:'synthetic',kind:'synthetic'}])),connections:[]},traces:{ptes:{layers,channels:thermal},buffer:{layers,channels:thermal}},metrics,weather:{ghi_w_per_m2:[up>0?800:0,up>0?800:0]},sun:{east:[0,0],up:[up,up],clear_ghi_w_per_m2:[1000,1000]},warnings:[],assumptions:['Synthetic; not physical validation']};
     await page.setContent(`<html><style>${css}</style><div id="root"></div><script type="application/json" id="replay-data">${JSON.stringify(data)}</script><script>${bundle}</script></html>`);
     await expect(page.getByTestId('buffer-layers').locator('[data-channel]')).toHaveCount(count);
     await expect(page.getByRole('img')).not.toContainText('NaN');
+    await expect(page.getByRole('img')).toContainText(name === 'inactive-missing' ? 'Solardeckung — %' : 'Solardeckung 37,5 %');
     await expect(page.getByLabel('Solarwärme lädt Bestandspuffer',{exact:true})).toHaveCount(0);
     const pipe=page.getByLabel('Solarwärme lädt PTES',{exact:true});
     expect(await pipe.locator('circle').count()>0).toBe(power!==0);

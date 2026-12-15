@@ -330,16 +330,21 @@ def test_coverage_uses_saved_delivery_assignment_and_includes_unmet(tmp_path):
         "buffer_discharge",
         "existing_direct",
         "pellet_charge",
+        "pellet_direct",
         "solar_network",
         "pellet_network",
         "unknown_network",
     )
     data = {f"routing_{name}_energy_j": np.array([0.0, 0.0]) for name in names}
-    data["routing_solar_network_energy_j"] = np.array([100.0, 500.0])
+    data["routing_solar_network_energy_j"] = np.array([100.0, 900.0])
     data["routing_delivered_energy_j"] = np.array([100.0, 900.0])
     data["routing_unmet_energy_j"] = np.array([0.0, 200.0])
     storage = SimpleNamespace(times=np.array([0.0, 10.0]), data=data)
-    metrics = _routing_metrics(tmp_path, storage, np.array([0.0, 10.0]))
+    data["routing_new_direct_energy_j"] = np.array([0.0, 100.0])
+    data["routing_ptes_discharge_energy_j"] = np.array([0.0, 300.0])
+    metrics = _routing_metrics(
+        tmp_path, storage, np.array([0.0, 10.0]), "pellet"
+    )
     assert metrics["solar_coverage_fraction"]["values"] == [None, 0.4]
     del data["routing_pellet_charge_energy_j"]
     assert "solar_coverage_fraction" not in _routing_metrics(
