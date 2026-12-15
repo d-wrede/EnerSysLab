@@ -33,6 +33,8 @@ for _name in (
     "design_supply_temperature_deg_c",
     "minimum_supply_temperature_deg_c",
     "maximum_temperature_deg_c",
+    "charge_temperature_deg_c",
+    "maximum_buffer_temperature_deg_c",
     "temperature_deg_c",
     "temperatures_deg_c",
     "outdoor_temperatures_deg_c",
@@ -404,6 +406,27 @@ class PelletCascadeController(Contract):
     stage_off_hysteresis_w: NonNegative = 20000.0
 
 
+class BufferedCascadeController(PelletCascadeController):
+    """Routed boiler-buffer policy; domain quantities use SI."""
+
+    model: Literal["buffer_cascade"]
+    buffer_on_delta_k: NonNegative = 3.0
+    buffer_off_delta_k: Positive = 10.0
+    charge_temperature_k: Positive = 348.15
+    maximum_buffer_temperature_k: Positive = 353.15
+    minimum_run_s: NonNegative = 1200.0
+    minimum_off_s: NonNegative = 600.0
+    stage_on_hysteresis_w: NonNegative = 0.0
+
+    @model_validator(mode="after")
+    def buffer_limits(self):
+        if self.buffer_on_delta_k >= self.buffer_off_delta_k:
+            raise ValueError("Buffer hysteresis thresholds must be ordered")
+        if self.charge_temperature_k > self.maximum_temperature_k:
+            raise ValueError("Buffer charge source exceeds boiler temperature")
+        return self
+
+
 class DemandParameters(Contract):
     heat_loss_w_per_k: Positive
     indoor_temperature_k: Positive
@@ -544,6 +567,7 @@ class Controls(VersionedContract):
             LocalController
             | BoilerSupplyController
             | PelletCascadeController
+            | BufferedCascadeController
             | SolarPumpController
             | HouseSupplyController,
             Field(discriminator="model"),

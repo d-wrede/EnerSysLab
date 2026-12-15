@@ -118,7 +118,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     <Flow points={layout.pipes.discharge.slice(0, 3)} power={extraction} time={time} label="PTES versorgt Wärmenetz"/>
     <Flow points={layout.pipes.discharge.slice(2)} power={delivered} time={time} label="Wärme zu den Häusern"/>
     {routed && <>
-      <Flow points={layout.pipes.solarBuffer} power={energy(data, 'buffer_charge_energy_j:mean', time)} time={time} label="Solarwärme lädt Bestandspuffer"/>
+      <Flow points={data.buffer?.charge_source === 'pellet' ? layout.pipes.pelletBuffer : layout.pipes.solarBuffer} power={energy(data, 'buffer_charge_energy_j:mean', time)} time={time} label={data.buffer?.charge_source === 'pellet' ? 'Pelletkessel laden Bestandspuffer' : 'Solarwärme lädt Bestandspuffer'}/>
       <Flow points={layout.pipes.bufferLoad} power={energy(data, 'buffer_discharge_energy_j:mean', time)} time={time} label="Bestandspuffer versorgt Wärmenetz"/>
       <Flow points={layout.pipes.directSolar} power={energy(data, 'direct_solar_energy_j:mean', time)} time={time} label="Solarwärme direkt ins Wärmenetz"/>
     </>}

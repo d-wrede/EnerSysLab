@@ -94,7 +94,9 @@ network plus buffer absorption, even for startup completion within a long step.
 Unavailable units and disabled control stop immediately. If combined minima
 cannot be absorbed, reverse-priority units are stopped and reported in
 `safety_stopped`, overriding minimum run time. This can cause temporary unmet
-demand; it cannot overfill the store to satisfy a timer.
+demand; it cannot overfill the store to satisfy a timer. C4f also completes
+the charging latch when this absorption safety stop removes all selected units,
+so an unreachable exact upper threshold cannot cause off-timer restarts.
 
 The candidate exposes interval means separately:
 

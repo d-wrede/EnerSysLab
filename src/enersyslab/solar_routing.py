@@ -300,7 +300,98 @@ def route_piped_field(
     mass, outlet, net, observations = direct_point
     direct = charge = 0.0
     mixed_return = receiver
-    if demand > 0 and mass:
+    shared = False
+    if (
+        getattr(plant, "prefer_direct_solar", False)
+        and poa > 0
+        and demand > 0
+        and charge_enabled
+        and receiving < control.maximum_temperature_k
+    ):
+        required = max(direct_required, charge_required)
+        maximum = limits.maximum_mass_flow_kg_per_s if limits else flow
+        minimum = limits.minimum_mass_flow_kg_per_s if limits else flow
+        candidate = None
+        fraction = 0.0
+        work = getattr(plant, "numerical_work", {})
+
+        # First use maximum common flow. Admission follows the continuous
+        # enthalpy solve, not the colder pure-network operating point.
+        def split(share):
+            mixed = share * returned + (1 - share) * receiver
+            result = point(mixed, 1.0, maximum)
+            duty = share * maximum * cp * (result[1] - returned)
+            return result, duty
+
+        if split(1.0)[1] > demand:
+            fraction, info = brentq(
+                lambda share: split(share)[1] - demand,
+                0.0,
+                1.0,
+                xtol=1e-14,
+                full_output=True,
+            )
+            trial, _ = split(fraction)
+            work["solar_split_root_calls"] = (
+                work.get("solar_split_root_calls", 0) + 1
+            )
+            work["solar_split_root_iterations"] = (
+                work.get("solar_split_root_iterations", 0) + info.iterations
+            )
+            work["solar_split_root_function_evaluations"] = (
+                work.get("solar_split_root_function_evaluations", 0)
+                + info.function_calls
+            )
+            if trial[0] and trial[1] >= required:
+                candidate = trial
+        if candidate is None:
+            # At the admission temperature the network branch flow is
+            # analytical. Solve only the remaining common flow, with its
+            # actual mixed return. No nested mass-flow or storage solver.
+            target = required + 1e-10
+            network_flow = demand / (cp * (target - returned))
+            lower = max(minimum, network_flow)
+
+            def at_flow(common_flow):
+                share = network_flow / common_flow
+                mixed = share * returned + (1 - share) * receiver
+                return point(mixed, 1.0, common_flow)
+
+            if lower < maximum:
+                low_point, high_point = at_flow(lower), at_flow(maximum)
+                if low_point[0] and low_point[1] >= target > high_point[1]:
+                    common_flow, info = brentq(
+                        lambda value: at_flow(value)[1] - target,
+                        lower,
+                        maximum,
+                        xtol=1e-13,
+                        full_output=True,
+                    )
+                    candidate = at_flow(common_flow)
+                    fraction = network_flow / common_flow
+                    work["solar_split_root_calls"] = (
+                        work.get("solar_split_root_calls", 0) + 1
+                    )
+                    work["solar_split_root_iterations"] = (
+                        work.get("solar_split_root_iterations", 0)
+                        + info.iterations
+                    )
+                    work["solar_split_root_function_evaluations"] = (
+                        work.get("solar_split_root_function_evaluations", 0)
+                        + info.function_calls
+                    )
+        if (
+            candidate is not None
+            and candidate[0]
+            and candidate[1] >= required
+            and candidate[1] > receiver
+        ):
+            mass, outlet, net, observations = candidate
+            direct = min(demand, fraction * mass * cp * (outlet - returned))
+            charge = max(0.0, net - direct)
+            mixed_return = fraction * returned + (1 - fraction) * receiver
+            shared = charge > 0
+    if not shared and demand > 0 and mass:
         mixed_return = returned
         # First try splitting the full stream between network and storage.
         if (

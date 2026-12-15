@@ -146,11 +146,18 @@ def export_routed(runtime, result, directory):
                 obs["upper_port_power_w"], obs["lower_port_power_w"] = (
                     np.asarray(s["port_energy_j"]) / row["dt_s"]
                 )
-            endpoint = set(b.initial_observations[identity])
+            initial_observations = dict(b.initial_observations[identity])
+            if b.assembly.buffered:
+                initial_observations.update(
+                    solar_inventory_energy_j=0.0,
+                    pellet_inventory_energy_j=0.0,
+                    unknown_inventory_energy_j=b.initial_energies[index],
+                )
+            endpoint = set(initial_observations)
             data = save(
                 identity,
                 observations,
-                b.initial_observations[identity],
+                initial_observations,
                 set(observations[0]) - endpoint,
             )
             restart[identity] = restart_storage(b.external.members[index])
@@ -169,7 +176,7 @@ def export_routed(runtime, result, directory):
             ptes[f"routing_{key}_energy_j"] = np.r_[
                 0, np.cumsum(powers * steps[1:])
             ]
-        for target, sources in {
+        energy_sources = {
             "solar": (
                 "existing_direct",
                 "new_direct",
@@ -180,7 +187,10 @@ def export_routed(runtime, result, directory):
             "delivered": ("delivered",),
             "demand": ("demand",),
             "unmet": ("unmet",),
-        }.items():
+        }
+        if b.assembly.buffered:
+            energy_sources["solar"] = ("new_direct", "new_charge")
+        for target, sources in energy_sources.items():
             ptes[f"{target}_energy_j"] = sum(
                 ptes[f"routing_{key}_energy_j"] for key in sources
             )
@@ -218,8 +228,23 @@ def export_routed(runtime, result, directory):
             )
         save(
             layout.load,
-            [r["network"] for r in rows],
-            interval=rows[0]["network"].keys(),
+            [
+                {
+                    **r["network"],
+                    **{
+                        key.removeprefix("network_"): value
+                        for key, value in r["routing"].items()
+                        if key.startswith("network_")
+                    },
+                }
+                for r in rows
+            ],
+            interval=set(rows[0]["network"])
+            | {
+                key.removeprefix("network_")
+                for key in rows[0]["routing"]
+                if key.startswith("network_")
+            },
         )
         # Export only recorded collector/pipe signals, without fabricating
         # instantaneous collector temperatures or inventing a bypass flow.
@@ -270,7 +295,15 @@ def export_routed(runtime, result, directory):
             key: float(ptes[f"routing_{key}_energy_j"][-1]) / 3.6e9
             for key in routing_keys
         }
-        totals["non_boiler_network"] = totals["delivered"] - totals["pellet"]
+        if b.assembly.buffered:
+            totals["origin_accounting"] = (
+                "pooled energy labels; initial inventories and "
+                "environmental gains unknown"
+            )
+        else:
+            totals["non_boiler_network"] = (
+                totals["delivered"] - totals["pellet"]
+            )
         # One routed assembly is the existing fixed-layout Solar-70 view.
         prefix = "" if len(runtime.assemblies) == 1 else f"{name}_"
         write_result_json(directory / f"{prefix}routing_summary.json", totals)

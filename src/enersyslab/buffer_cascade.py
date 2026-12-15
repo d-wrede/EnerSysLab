@@ -187,6 +187,11 @@ def buffer_cascade_interval(
         i = selected.pop()
         minima -= designs[i].minimum_heat_power_w
         stopped.append(i)
+    # Complete a charging cycle when stable output no longer fits. Without
+    # this transition an unreachable exact upper threshold would keep the
+    # charging latch set and restart the boiler after every off timer.
+    if stopped and not selected:
+        charging = False
     target = min(capacity, max(request, minima))
     commands = [0.0] * count
     fractions = {

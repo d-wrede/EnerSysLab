@@ -93,8 +93,10 @@ def calendar_report(
             + energies["loss_mwh"]
         )
         if house:
-            energies["non_boiler_network_heat_mwh"] = (
-                energies["delivered_mwh"] - energies["boiler_mwh"]
+            energies["non_boiler_network_heat_mwh"] = energies[
+                "delivered_mwh"
+            ] - energies.get(
+                "routing_pellet_network_mwh", energies["boiler_mwh"]
             )
         return dict(
             start_s=start,

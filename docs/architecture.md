@@ -155,6 +155,28 @@ Explicit grouping does not imply a second clock or generalized graph compiler.
   300 s is suitable for the selected energy study, not local 0.1 K buffer or
   switching-trajectory requirements. Legacy executable references are retained.
 
+### C4f reference integration
+
+The optional routed `buffer_cascade` binds the pure C4c controller to an explicit
+mixed pellet buffer. The plant assembly declares `buffer_charge_source: pellet`;
+validation requires the matching buffered controller. It disables solar-buffer
+routing, preserves solar-first
+network/PTES operation, and allocates boiler water heat between network and buffer.
+The assembly's ideal charge/discharge exchanger loops include these explicitly
+owned heat exchanges; connection records are not a pressure-network solution.
+The old `pellet_cascade` and solar-buffer strategy remain selectable. The new
+C4 reference alone selects C4b return circulation and C4d gross-area optics.
+
+Conservative interval capabilities, native startup-completion events and the
+common acceptance barrier own source feasibility and state installation. Passive
+pooled origin inventories distinguish solar, pellet and unknown initial or
+environmental heat; they do not resolve source distributions in stratified water.
+Physical restart resets those origin labels and controller memory. Use the
+explicit C4f comparison adapter for this topology; the archived C3 adapter's
+source assertions do not apply. See [C4f integration](c4f_system_integration.md)
+for physical parameters, ownership, assumptions, supply limits and bounded tests.
+C3 annual acceptance remains historical; C4 annual acceptance is deferred to C4g.
+
 ## 3. Configuration and units
 
 Plant design/topology, controller settings, exogenous scenario inputs, initial

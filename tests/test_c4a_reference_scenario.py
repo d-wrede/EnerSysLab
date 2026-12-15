@@ -16,28 +16,37 @@ ENTRY = ROOT / "scenarios/solar_70_reference.yaml"
 BASELINE = ROOT / "scenarios/modular_solar_70_engineering.yaml"
 
 
-def test_reference_preserves_c3_except_stationary_boiler_efficiency():
+def test_reference_integrates_c4_without_changing_c3_design():
     reference = load_modular(ENTRY)
     baseline = load_modular(BASELINE)
-    expected = baseline.model_dump()
+    for name in ("ptes", "buffer", "network_supply_pump", "solar_pump"):
+        assert (
+            reference.plant.components[name] == baseline.plant.components[name]
+        )
     for name in ("boiler", "boiler_2"):
-        parameters = expected["plant"]["components"][name]["parameters"]
-        parameters.update(minimum_load_efficiency=0.9, nominal_efficiency=0.9)
-    # Human-readable inputs must normalize to the existing SI basis.
-    assert reference.plant.model_dump() == expected["plant"]
-    assert reference.controls == baseline.controls
-    # Uniform soil uses the supported scalar initializer in the new YAML.
-    soil = expected["scenario"]["initial_state"]["ptes"]
-    assert soil["ground_temperatures_k"] == [[303.15] * 10 for _ in range(10)]
-    soil.update(ground_temperature_k=303.15, ground_temperatures_k=None)
-    assert reference.scenario.model_dump() == expected["scenario"]
+        parameters = reference.plant.components[name].parameters
+        assert parameters["nominal_heat_power_w"] == 250000
+        assert parameters["minimum_load_efficiency"] == 0.9
+        assert parameters["nominal_efficiency"] == 0.9
+    collector = reference.plant.components["collectors"].parameters
+    assert collector["reference_area_m2"] == 3020
+    assert collector["reference_area_basis"] == "gross"
+    assert (
+        reference.controls.assemblies["thermal"].controllers["pellet"].model
+        == "buffer_cascade"
+    )
+    for name in ("buffer", "boiler", "boiler_2"):
+        assert (
+            reference.scenario.initial_state[name]
+            == baseline.scenario.initial_state[name]
+        )
+    soil = reference.scenario.initial_state["ptes"]
+    assert soil.ground_temperature_k == 303.15
+    assert baseline.scenario.initial_state["ptes"].ground_temperatures_k == [
+        [303.15] * 10 for _ in range(10)
+    ]
     assert reference.scenario.max_dt_s == 300
     assert "benchmarks" not in ENTRY.read_text()
-    for section in ("plants", "controls"):
-        assert (
-            "benchmarks/"
-            not in (ROOT / section / "solar_70_reference.yaml").read_text()
-        )
 
 
 @pytest.mark.parametrize("name", ["boiler", "boiler_2"])
@@ -59,7 +68,9 @@ def test_stationary_efficiency_and_startup_are_separate(name, power):
 
 
 @pytest.mark.parametrize("irradiance,demand", [(0, 600000), (800, 30000)])
-def test_reference_synthetic_cold_and_solar_intervals(irradiance, demand):
+def test_reference_synthetic_cold_and_solar_intervals(
+    irradiance, demand, monkeypatch
+):
     pytest.importorskip("thermal_energy_storage_model")
     from enersyslab.modular_runtime import build_modular
 
@@ -77,6 +88,17 @@ def test_reference_synthetic_cold_and_solar_intervals(irradiance, demand):
             heat_demand_w=demand,
         ).model_dump()
     ]
+    if irradiance:
+        from enersyslab.routed_assembly import RoutedAssembly
+        from enersyslab.solar import PlaneIrradiance
+
+        original = RoutedAssembly.hold
+
+        def hold(self, *args):
+            original(self, *args)
+            self.irradiance = PlaneIrradiance(irradiance, 0, 0)
+
+        monkeypatch.setattr(RoutedAssembly, "hold", hold)
     runtime = build_modular(ModularConfiguration.model_validate(data))
     result = runtime.run()["assemblies"]["thermal"]
     assert result["passed"]

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from enersyslab.analytic_buffer import AnalyticBuffer, BufferBoundary
+from enersyslab.buffer_cascade import BufferCascadeState, BufferObservation
 from enersyslab.demand import load_demand
 from enersyslab.experiments.interval_contract import (
     AssemblyEvaluation,
@@ -23,6 +24,7 @@ from enersyslab.experiments.storage_interfaces import (
     StorageEnvironment,
     StorageStreams,
 )
+from enersyslab.heat_origin import ORIGINS, origin_interval
 from enersyslab.heat_supply_runtime import _gate
 from enersyslab.input_events import input_events
 from enersyslab.junctions import ThermalJunction
@@ -40,7 +42,7 @@ from enersyslab.routing_supervisor import (
     RoutingSupervisor,
 )
 from enersyslab.solar import load_solar, sha256
-from enersyslab.substation import substation
+from enersyslab.substation import circulation_command, substation
 from enersyslab.weather import WeatherProvider
 
 
@@ -94,6 +96,7 @@ class RoutedAssembly:
             )
             for n in self.layout.stores
         )
+        self.buffered = self.layout.buffer_charge_source == "pellet"
         self.mixed_buffer = isinstance(external.members[1], AnalyticBuffer)
         self.unknown_indices = (0, 1) if self.mixed_buffer else (0, 1, 2, 3)
         self.charge_attempted = False
@@ -142,6 +145,95 @@ class RoutedAssembly:
                 ),
             )
         )
+        self.buffer_observation = None
+        if self.buffered:
+            control = self.supervisor._cascade
+            temperature = self.buffer_mean
+            setpoint = self.requirements.supply_temperature_k
+            upper = min(
+                setpoint + control.buffer_off_delta_k,
+                control.charge_temperature_k,
+                control.maximum_buffer_temperature_k,
+            )
+            # Bound losses throughout the admissible trajectory.
+            loss = buffer.model.tank.ua_w_per_k * max(
+                0.0, max(upper, temperature) - self.air[1]
+            )
+            reserve = max(
+                0.0,
+                self.buffer_capacity * (temperature - setpoint) - loss * dt,
+            )
+            components = self.config.plant.components
+            charge_flow = components[
+                self.layout.buffer_charge_pump
+            ].parameters["mass_flow_kg_per_s"]
+            discharge_flow = components[
+                self.layout.buffer_discharge_pump
+            ].parameters["mass_flow_kg_per_s"]
+            station = substation(components[self.layout.load])
+            pump = components[self.layout.network_pump].parameters
+            parameters = components[self.layout.load].parameters
+            if (
+                parameters.get("flow_strategy", "minimum_flow")
+                == "minimum_flow"
+            ):
+                network_flow = station.operating_flow(
+                    setpoint,
+                    self.cp,
+                    demand,
+                    pump["minimum_mass_flow_kg_per_s"],
+                    pump["maximum_mass_flow_kg_per_s"],
+                )
+            else:
+                network_flow = circulation_command(
+                    parameters,
+                    setpoint,
+                    self.cp,
+                    demand,
+                    pump["minimum_mass_flow_kg_per_s"],
+                    pump["maximum_mass_flow_kg_per_s"],
+                    outdoor=ambient,
+                    return_reference=returned
+                    if parameters.get("flow_strategy") == "return_signal"
+                    else None,
+                ).mass_flow_kg_per_s
+            returned_at_setpoint = station.evaluate(
+                setpoint,
+                network_flow,
+                self.cp,
+                demand,
+            )[0]
+            tank = buffer.model.tank
+            passive = tank.constant_power_temperature(
+                dt, temperature, 0.0, self.air[1]
+            )
+            response = (
+                tank.constant_power_temperature(
+                    dt, temperature, 1.0, self.air[1]
+                )
+                - passive
+            )
+            charge_flow_limit = (
+                charge_flow
+                * self.cp
+                * max(0.0, control.charge_temperature_k - passive)
+                / (1.0 + charge_flow * self.cp * response)
+            )
+            self.buffer_observation = BufferObservation(
+                setpoint,
+                temperature,
+                min(
+                    self.buffer_capacity * max(0.0, upper - temperature) / dt,
+                    charge_flow_limit,
+                ),
+                min(
+                    reserve / dt,
+                    discharge_flow
+                    * self.cp
+                    * max(0.0, setpoint - returned_at_setpoint),
+                ),
+                reserve,
+            )
         self.charge_attempted = self.blocked = False
         self._route_key = None
 
@@ -156,6 +248,7 @@ class RoutedAssembly:
             )
             / self.dt,
             ptes_charge_enabled=self.enabled and not self.blocked,
+            buffer_observation=self.buffer_observation,
         )
         key = (*interface, self.blocked)
         if key == self._route_key:
@@ -278,6 +371,22 @@ class RoutedCoordinator(IntervalCoordinator):
         # PathSim owns anticipation, localization, resolution and reset. One
         # indexed native list supports both hourly and irregular forcing grids.
         self.events = input_events(epochs)
+        if assembly.buffered:
+            from pathsim.events import ZeroCrossing
+
+            # Observe the existing boiler deadline. Native PathSim detection
+            # localizes completion before accepting water heat.
+            def completion(t):
+                remaining = [
+                    state.start_remaining_s
+                    for state in self.states
+                    if state.mode == 1
+                ]
+                return t - self.time_s - min(remaining) if remaining else -1.0
+
+            self.events.append(
+                ZeroCrossing(func_evt=completion, tolerance=1e-8)
+            )
 
     def reset(self):
         super().reset()
@@ -288,13 +397,24 @@ class RoutedCoordinator(IntervalCoordinator):
         self.states = tuple(
             BoilerState(**s.initial_state[n].model_dump()) for n in a.boilers
         )
-        self.routing_state = RoutingState()
+        state = None
+        if self.assembly.buffered:
+            control = cascade_control(self.config, self.name)
+            state = BufferCascadeState(
+                False,
+                (0.0,) * len(a.boilers),
+                (control.minimum_off_s,) * len(a.boilers),
+            )
+        self.routing_state = RoutingState(cascade_state=state)
         self.time_s = 0.0
         self.rows = []
         self.energies = {}
         self.routing_pending = None
         self.initial_energies = tuple(
             m.model.get_stored_energy(m.state) for m in self.external.members
+        )
+        self.origin_inventories = tuple(
+            (0.0, 0.0, value) for value in self.initial_energies
         )
         self.initial_observations = {
             name: storage_observations(member)
@@ -384,7 +504,7 @@ class RoutedCoordinator(IntervalCoordinator):
                 direct
                 + r["buffer_discharge"]
                 + r["ptes_discharge"]
-                + cascade.heat_power_w
+                + r.get("pellet_direct", cascade.heat_power_w)
                 - o.delivered_power_w
             ),
             dt * o.delivered_power_w,
@@ -394,7 +514,11 @@ class RoutedCoordinator(IntervalCoordinator):
         pipe_loss = r.get("solar_supply_pipe_loss", 0) + r.get(
             "solar_return_pipe_loss", 0
         )
-        solar = direct + r["existing_charge"] + r["new_charge"]
+        solar = (
+            direct
+            + r["new_charge"]
+            + (0.0 if self.assembly.buffered else r["existing_charge"])
+        )
         _gate(
             dt * (collector - pipe_loss - solar),
             dt * collector,
@@ -416,6 +540,28 @@ class RoutedCoordinator(IntervalCoordinator):
                 state.fuel_energy_j,
                 "boiler fuel",
             )
+        if self.assembly.buffered:
+            _gate(
+                dt
+                * (
+                    cascade.heat_power_w
+                    - r["pellet_direct"]
+                    - r["pellet_charge"]
+                ),
+                dt * cascade.heat_power_w,
+                "boiler allocation",
+            )
+            end_temperature = candidate.members[1].endpoint_observations_k[0]
+            control = self.assembly.supervisor._cascade
+            if end_temperature > control.maximum_buffer_temperature_k + 1e-8:
+                raise ValueError("Pellet buffer exceeds maximum temperature")
+            if (
+                r["buffer_discharge"]
+                and end_temperature < o.supply_setpoint_temperature_k - 1e-8
+            ):
+                raise ValueError(
+                    "Pellet buffer discharge below network setpoint"
+                )
         powers = dict(
             solar=solar,
             collector=collector,
@@ -430,6 +576,39 @@ class RoutedCoordinator(IntervalCoordinator):
             demand=o.demand_power_w,
             pellet=cascade.heat_power_w,
         )
+        origins = self.origin_inventories
+        if self.assembly.buffered:
+            origins, origin_delivery, origin_losses = self.prepare_origins(
+                candidate, r, dt
+            )
+            for i, origin in enumerate(ORIGINS):
+                r = dict(r)
+                r[f"{origin}_network"] = (
+                    origin_delivery[0][i] + origin_delivery[1][i]
+                ) / dt
+            r["solar_storage_loss"] = sum(v[0] for v in origin_losses) / dt
+            r["solar_network"] += direct
+            r["pellet_network"] += r["pellet_direct"]
+            _gate(
+                dt
+                * (
+                    sum(r[f"{origin}_network"] for origin in ORIGINS)
+                    - o.delivered_power_w
+                ),
+                dt * o.delivered_power_w,
+                "network origin allocation",
+            )
+            powers.update(
+                {
+                    f"{origin}_network": r[f"{origin}_network"]
+                    for origin in ORIGINS
+                }
+            )
+            powers.update(
+                pellet_direct=r["pellet_direct"],
+                pellet_charge=r["pellet_charge"],
+                pellet_buffer_delivery=r["pellet_buffer_delivery"],
+            )
         energies = {
             k: self.energies.get(k, 0) + dt * v for k, v in powers.items()
         }
@@ -440,6 +619,7 @@ class RoutedCoordinator(IntervalCoordinator):
                 direct + r["buffer_discharge"] + r["ptes_discharge"]
             ) / capacity_rate
         boilers = {}
+        direct_remaining = r.get("pellet_direct", cascade.heat_power_w)
         for name, state, command, power in zip(
             self.assembly.layout.boilers,
             cascade.states,
@@ -447,7 +627,13 @@ class RoutedCoordinator(IntervalCoordinator):
             cascade.powers_w,
             strict=True,
         ):
-            outlet = inlet + power / capacity_rate if capacity_rate else inlet
+            network_power = min(power, direct_remaining)
+            direct_remaining -= network_power
+            outlet = (
+                inlet + network_power / capacity_rate
+                if capacity_rate
+                else inlet
+            )
             boilers[name] = dict(
                 **asdict(state),
                 command_power_w=command,
@@ -455,6 +641,12 @@ class RoutedCoordinator(IntervalCoordinator):
                 inlet_temperature_k=inlet,
                 outlet_temperature_k=outlet,
             )
+            if self.assembly.buffered:
+                boilers[name].update(
+                    network_heat_power_w=network_power,
+                    buffer_charge_power_w=power - network_power,
+                    charge_supply_temperature_k=self.assembly.supervisor._cascade.charge_temperature_k,
+                )
             inlet = outlet
         row = dict(
             time_s=t,
@@ -474,12 +666,26 @@ class RoutedCoordinator(IntervalCoordinator):
             ),
             network=asdict(o),
             routing=dict(r),
-            routing_state=asdict(route.state),
+            routing_state={
+                key: value
+                for key, value in asdict(route.state).items()
+                if value is not None
+            },
             boilers=boilers,
             storages={
                 n: dict(
                     **asdict(stream),
-                    observations=storage_observations(member, candidate=c),
+                    observations=dict(
+                        storage_observations(member, candidate=c),
+                        **(
+                            {
+                                f"{origin}_inventory_energy_j": origins[i][j]
+                                for j, origin in enumerate(ORIGINS)
+                            }
+                            if self.assembly.buffered
+                            else {}
+                        ),
+                    ),
                     upper_header_temperature_k=headers[2 * i],
                     lower_header_temperature_k=headers[2 * i + 1],
                     withdrawal_means_k=list(c.withdrawal_means_k),
@@ -507,7 +713,32 @@ class RoutedCoordinator(IntervalCoordinator):
                 )
             },
         )
-        return physical, cascade.states, route.state, energies, row, t
+        return physical, cascade.states, route.state, energies, row, t, origins
+
+    def prepare_origins(self, candidate, rates, dt):
+        inventories, delivered, losses = [], [], []
+        for index, (charge, discharge, label) in enumerate(
+            (
+                ("new_charge", "ptes_discharge", 0),
+                ("existing_charge", "buffer_discharge", 1),
+            )
+        ):
+            incoming = tuple(
+                dt * rates[charge] if i == label else 0.0 for i in range(3)
+            )
+            member = candidate.members[index]
+            inventory, delivery, loss = origin_interval(
+                self.origin_inventories[index],
+                incoming,
+                dt * rates[discharge],
+                member.exchange.loss_j,
+            )
+            actual = member.model.get_stored_energy(member.result.state)
+            _gate(sum(inventory) - actual, actual, "origin inventory")
+            inventories.append(inventory)
+            delivered.append(delivery)
+            losses.append(loss)
+        return tuple(inventories), tuple(delivered), tuple(losses)
 
     def install_sample(self, ready):
         if ready is None:
@@ -519,6 +750,7 @@ class RoutedCoordinator(IntervalCoordinator):
             self.energies,
             row,
             self.time_s,
+            self.origin_inventories,
         ) = ready
         super().install_sample(physical)
         self.rows.append(row)
@@ -529,6 +761,7 @@ class RoutedCoordinator(IntervalCoordinator):
             self.external.fingerprint(),
             self.states,
             self.routing_state,
+            self.origin_inventories,
             self.time_s,
             tuple(self.energies.items()),
             self.interface_signed_j,
@@ -677,7 +910,20 @@ class RoutedRuntime:
                 time_unit="s",
                 port_energy_sign="positive into water; upper then lower",
                 circuit_energy_sign="charge/discharge positive magnitudes",
-                routing_power_channels=[
+                routing_power_channels=(
+                    [
+                        "pellet_direct",
+                        "pellet_charge",
+                        "pellet_buffer_delivery",
+                        "solar_network",
+                        "pellet_network",
+                        "unknown_network",
+                        "solar_storage_loss",
+                    ]
+                    if b.assembly.buffered
+                    else []
+                )
+                + [
                     "existing_direct",
                     "new_direct",
                     "existing_charge",

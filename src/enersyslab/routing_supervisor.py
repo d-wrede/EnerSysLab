@@ -10,6 +10,11 @@ from dataclasses import dataclass, fields
 from math import isfinite
 from types import MappingProxyType, SimpleNamespace
 
+from enersyslab.buffer_cascade import (
+    BufferCascadeState,
+    BufferObservation,
+    buffer_cascade_interval,
+)
 from enersyslab.config import (
     Component,
     PelletCascadeController,
@@ -197,6 +202,7 @@ class RoutingLimits:
     buffer_discharge_power_w: float = float("inf")
     ptes_discharge_power_w: float = float("inf")
     ptes_charge_enabled: bool = True
+    buffer_observation: BufferObservation | None = None
 
     def __post_init__(self):
         if not (
@@ -229,6 +235,7 @@ class RoutingState:
     buffer_charge: bool = False
     solar_direct: bool = False
     solar_charge: bool = False
+    cascade_state: BufferCascadeState | None = None
 
     def _running(self):
         return dict(
@@ -322,6 +329,7 @@ class RoutingSupervisor:
             ):
                 raise ValueError("Solar flow control exceeds design flow")
         self._cascade = cascade.model_copy(deep=True)
+        self._plant.prefer_direct_solar = cascade.model == "buffer_cascade"
         self._parameters = tuple(
             dict(c.parameters) for c in components.boilers
         )
@@ -379,8 +387,39 @@ class RoutingSupervisor:
         attempted physical interval, including on rejected/retried evaluations.
         """
         cascade = None
+        buffered = self._cascade.model == "buffer_cascade"
+        dispatch = None
 
         def pellet_supply(request):
+            nonlocal dispatch
+            if buffered:
+                # Setpoint subtraction can leave roundoff after complete
+                # upstream coverage. Reuse the declared station tolerance;
+                # every physically positive request above it still starts.
+                if request <= self._plant.numerics.network_power_tolerance_w:
+                    request = 0.0
+                if (
+                    limits.buffer_observation is None
+                    or state.cascade_state is None
+                ):
+                    raise ValueError(
+                        "Buffered cascade requires committed buffer "
+                        "capabilities/state"
+                    )
+                dispatch = buffer_cascade_interval(
+                    self._parameters,
+                    boiler_states,
+                    state.cascade_state,
+                    request,
+                    limits.buffer_observation,
+                    (True, True),
+                    self._cascade,
+                    dt_s,
+                )
+                return (
+                    dispatch.boiler_to_network_w + dispatch.buffer_to_network_w
+                )
+
             nonlocal cascade
             cascade = cascade_interval(
                 self._parameters, boiler_states, request, self._cascade, dt_s
@@ -406,6 +445,42 @@ class RoutingSupervisor:
                 else None
             ),
             running=state._running(),
-            **limits._options(),
+            **(
+                dict(
+                    limits._options(),
+                    buffer_charge_limit=0.0,
+                    buffer_discharge_limit=0.0,
+                )
+                if buffered
+                else limits._options()
+            ),
         )
+        if buffered:
+            from dataclasses import replace
+
+            cascade = CascadeCandidate(
+                dispatch.boiler_states,
+                dispatch.commands_w,
+                tuple(
+                    (new.useful_energy_j - old.useful_energy_j) / dt_s
+                    for old, new in zip(
+                        boiler_states, dispatch.boiler_states, strict=True
+                    )
+                ),
+            )
+            rates.update(
+                existing_charge=dispatch.boiler_to_buffer_w,
+                existing_charge_outlet_temperature_k=self._cascade.charge_temperature_k,
+                buffer_discharge=dispatch.buffer_to_network_w,
+                pellet=dispatch.boiler_power_w,
+                pellet_direct=dispatch.boiler_to_network_w,
+                pellet_charge=dispatch.boiler_to_buffer_w,
+                pellet_buffer_delivery=dispatch.buffer_to_network_w,
+                network_boiler_heat_power_w=dispatch.boiler_to_network_w,
+            )
+            result = _candidate(rates, streams, rates["unmet"], cascade)
+            return replace(
+                result,
+                state=replace(result.state, cascade_state=dispatch.state),
+            )
         return _candidate(rates, streams, rates["unmet"], cascade)

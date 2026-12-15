@@ -40,6 +40,8 @@ def summary_lines(balances, directory):
     def available(key):
         return key in totals and isfinite(totals[key])
 
+    if "pellet_network" in totals:
+        totals["pellet"] = totals["pellet_network"]
     lines = []
     for key, label in (
         ("demand", "Heat demand"),
@@ -50,6 +52,11 @@ def summary_lines(balances, directory):
             "Solar network heat (incl. initial storage heat)",
         ),
         ("pellet", "Pellet heat"),
+        ("solar_network", "Solar network heat (pooled origin accounting)"),
+        (
+            "unknown_network",
+            "Network heat from unknown initial/environmental inventory",
+        ),
     ):
         if available(key):
             lines.append(f"{label}: {totals[key]:.3f} MWh")
@@ -59,6 +66,7 @@ def summary_lines(balances, directory):
     # Numerators must describe heat/electricity assigned to consumption.
     # PV production is deliberately insufficient: exports are not coverage.
     for numerator, denominator, label in (
+        ("solar_network", "demand", "Solar thermal coverage / heat demand"),
         (
             "non_boiler_network",
             "demand",

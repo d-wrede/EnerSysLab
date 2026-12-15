@@ -76,6 +76,11 @@ def _routing_metrics(directory, storage, grid):
         "buffer_discharge_energy_j": ("buffer_discharge",),
         "direct_solar_energy_j": ("existing_direct", "new_direct"),
     }
+    if "routing_pellet_charge_energy_j" in storage.data:
+        sources["solar_energy_j"] = ("new_direct", "new_charge")
+        sources["solar_network_energy_j"] = ("solar_network",)
+        sources["pellet_network_energy_j"] = ("pellet_network",)
+        sources["unknown_network_energy_j"] = ("unknown_network",)
     summary_path = Path(directory) / "routing_summary.json"
     summary = (
         json.loads(summary_path.read_text()) if summary_path.exists() else {}
@@ -356,6 +361,9 @@ def build_replay(
         cp = medium.get("specific_heat_j_per_kg_k")
         buffer = dict(
             component_id=name,
+            charge_source="pellet"
+            if "routing_pellet_charge_energy_j" in storage.data
+            else "solar",
             volume_m3=volume,
             capacity_j_per_k=volume * density * cp
             if density is not None and cp is not None

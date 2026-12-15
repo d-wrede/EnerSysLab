@@ -195,3 +195,14 @@ channel semantics, provide actual gross collector area, confirm the external
 connection-loss boundary and add origin-resolved solar/pellet delivery and solar
 inventory signals where available. Do not copy the C3 hydraulic assertions to a
 boiler-buffer layout without reviewing the source balance.
+
+
+## C4f adapter boundary guard
+
+A mapping can declare `incompatible_report_keys`, a list of calendar-report
+channels whose presence invalidates its physical assertions. The C3 adapter
+rejects `routing_pellet_charge_mwh`, including zero-valued records: this channel
+identifies the changed boiler-buffer contract, not an energy threshold. Use the
+explicit [C4f adapter](../projects/schloss_tempelhof/reference_data/solites_solar_70_c4f_mapping.yaml)
+for that topology. Its pooled source-allocation assumption and physical restart
+limits are documented in [C4f integration](c4f_system_integration.md).

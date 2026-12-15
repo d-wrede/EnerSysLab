@@ -341,6 +341,16 @@ def load_comparison(directory, reference_path, mapping_path=None):
         for month in range(1, 13)
     ]
     annual = periods[0]
+    incompatible = mapping.get("incompatible_report_keys", [])
+    if not isinstance(incompatible, list) or not all(
+        isinstance(key, str) for key in incompatible
+    ):
+        raise ValueError("incompatible_report_keys must list report channels")
+    if any(key in annual for key in incompatible):
+        raise ValueError(
+            "Mapping is incompatible with saved exchange boundaries; "
+            "select a reviewed --mapping"
+        )
     warnings = [
         "Reference annual table and digitized monthly bars are independent; "
         "no rescaling or balance correction is applied.",

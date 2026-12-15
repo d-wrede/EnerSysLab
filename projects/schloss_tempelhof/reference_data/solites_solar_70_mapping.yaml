@@ -1,6 +1,8 @@
 # Offline adapter for existing C3 common-field exports. C4f must review boundaries
 # and replace component IDs when assembling another topology.
 schema_version: 1
+# Boiler storage charging invalidates the C3 direct-generation attribution.
+incompatible_report_keys: [routing_pellet_charge_mwh]
 calendar_report: calendar_energy_report.json
 collector_layout: combined
 # Gross simulation area is deliberately absent: aperture area is not gross area.

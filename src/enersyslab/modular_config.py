@@ -594,6 +594,12 @@ class RoutedLayout(Contract):
     boilers: list[Identifier] = Field(min_length=2, max_length=2)
     load: Identifier
 
+    # Omit the inactive selector to preserve archived C3 configuration hashes.
+    buffer_charge_source: Literal["solar", "pellet"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+    )
+
     @property
     def stores(self):
         return [self.storage, self.buffer]
@@ -690,7 +696,9 @@ def layout_members(layout):
     """Physical ownership for the two demonstrated assembly capabilities."""
     if isinstance(layout, RoutedLayout):
         return [
-            v for k, v in layout.model_dump().items() if k != "boilers"
+            v
+            for k, v in layout.model_dump().items()
+            if k not in ("boilers", "buffer_charge_source")
         ] + list(layout.boilers)
     if isinstance(layout, Layout):
         return [

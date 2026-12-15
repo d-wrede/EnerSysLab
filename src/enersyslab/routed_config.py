@@ -39,7 +39,7 @@ def cascade_control(config, name):
     return next(
         c
         for c in config.controls.assemblies[name].controllers.values()
-        if c.model == "pellet_cascade"
+        if c.model in ("pellet_cascade", "buffer_cascade")
     )
 
 
@@ -55,7 +55,9 @@ def validate_routed(config, name):
     if control.routing is None or len(control.controllers) != 2:
         raise ValueError("Routing and exactly solar/cascade controls required")
     cascade = [
-        c for c in control.controllers.values() if c.model == "pellet_cascade"
+        c
+        for c in control.controllers.values()
+        if c.model in ("pellet_cascade", "buffer_cascade")
     ]
     solar = [
         c
@@ -74,6 +76,37 @@ def validate_routed(config, name):
         raise ValueError(
             "Routed controller ownership or temperature cap differs"
         )
+    if (a.buffer_charge_source == "pellet") != (
+        cascade[0].model == "buffer_cascade"
+    ):
+        raise ValueError(
+            "Pellet-buffer topology and buffered cascade "
+            "must be selected together"
+        )
+    if cascade[0].model == "buffer_cascade" and (
+        p.components[a.buffer].model != "mixed_water_tank"
+        or next(
+            g for g in p.execution_groups if a.buffer in g.members
+        ).strategy
+        != "explicit"
+    ):
+        raise ValueError(
+            "Buffered cascade requires explicit mixed-buffer routing"
+        )
+    if cascade[0].model == "buffer_cascade":
+        if s.max_dt_s > min(
+            p.components[n].parameters["start_duration_s"] for n in a.boilers
+        ):
+            raise ValueError(
+                "Buffered cascade step must not exceed startup duration"
+            )
+        if (
+            s.initial_state[a.buffer].temperature_k
+            > cascade[0].maximum_buffer_temperature_k
+        ):
+            raise ValueError(
+                "Initial pellet buffer exceeds maximum temperature"
+            )
     RoutingSupervisor(
         routing_components(config, name), control.routing, cascade[0]
     )

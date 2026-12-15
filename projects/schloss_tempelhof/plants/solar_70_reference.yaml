@@ -1,9 +1,4 @@
-# C4 engineering reference: independent physical plant, not a numerical benchmark.
-# Project design basis: 2 x 250 kW pellet boilers, 15 m3 existing buffer,
-# 10,500 m3 PTES and 2,718 m2 aperture collector area (see C4a documentation).
-# Provisional reductions retained: common collector curve, ideal routing/exchangers,
-# prescribed flows, consumer law and stationary pipe losses. C4f will integrate
-# separately developed hydraulics, return law, boiler control and collector curve.
+# C4f reference; C3 benchmark configurations remain independent.
 schema_version: '0.2'
 media:
   water:
@@ -51,7 +46,6 @@ components:
       minimum_mass_flow_kg_per_s: 0.5
       maximum_mass_flow_kg_per_s: 8.0
       mixing_bypass: true
-  # C4 assumption: stationary efficiency 0.90 at every load; startup unchanged.
   boiler:
     kind: heat_generator
     model: pellet_boiler_dynamic
@@ -61,8 +55,8 @@ components:
       minimum_heat_power_kw: 75.0
       start_duration_s: 600.0
       start_energy_kwh: 5.0
-      minimum_load_efficiency: 0.90
-      nominal_efficiency: 0.90
+      minimum_load_efficiency: 0.9
+      nominal_efficiency: 0.9
   boiler_2:
     kind: heat_generator
     model: pellet_boiler_dynamic
@@ -72,8 +66,8 @@ components:
       minimum_heat_power_kw: 75.0
       start_duration_s: 600.0
       start_energy_kwh: 5.0
-      minimum_load_efficiency: 0.90
-      nominal_efficiency: 0.90
+      minimum_load_efficiency: 0.9
+      nominal_efficiency: 0.9
   consumers:
     kind: thermal_load
     model: aggregate_heat_substation
@@ -90,17 +84,49 @@ components:
       design_outdoor_temperature_deg_c: -12.0
       design_supply_temperature_deg_c: 60.0
       minimum_supply_temperature_deg_c: 60.0
+      flow_strategy: return_curve
+      outdoor_temperatures_deg_c:
+      - -12
+      - 0
+      - 10
+      - 20
+      return_temperatures_deg_c:
+      - 45
+      - 47
+      - 49
+      - 52
   collectors:
     kind: solar_thermal
     model: quadratic_collector
     medium: water
     parameters:
-      reference_area_m2: 2718.0
-      reference_area_basis: aperture
-      eta_0: 0.78
-      a1_w_per_m2_k: 3.5
-      a2_w_per_m2_k2: 0.015
-      iam_b0: null
+      reference_area_m2: 3020.0
+      reference_area_basis: gross
+      eta_0: 0.745
+      a1_w_per_m2_k: 2.067
+      a2_w_per_m2_k2: 0.009
+      iam_diffuse: 0.93
+      iam_table:
+      - - 0
+        - 1.0
+      - - 10
+        - 1.0
+      - - 20
+        - 0.99
+      - - 30
+        - 0.97
+      - - 40
+        - 0.94
+      - - 50
+        - 0.9
+      - - 60
+        - 0.82
+      - - 70
+        - 0.65
+      - - 80
+        - 0.32
+      - - 90
+        - 0.0
   buffer_charge_pump:
     kind: pump
     model: prescribed_mass_flow
@@ -114,7 +140,6 @@ components:
     parameters:
       mass_flow_kg_per_s: 8.0
       mixing_bypass: false
-  # Existing aggregate buffer: same volume, UA and initial inventory as variant E.
   buffer:
     kind: thermal_storage
     model: mixed_water_tank
@@ -183,6 +208,7 @@ connections:
   target: buffer.discharge_in
 assemblies:
   thermal:
+    buffer_charge_source: pellet
     solar_collector: collectors
     solar_pump: solar_pump
     supply_pipe: solar_supply_pipe
@@ -196,7 +222,6 @@ assemblies:
     - boiler
     - boiler_2
     load: consumers
-# Numerical policy: strict variant-E external coupling; no relaxed budgets.
 execution_groups:
 - id: routing
   kind: algebraic
