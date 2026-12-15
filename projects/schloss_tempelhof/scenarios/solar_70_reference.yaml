@@ -9,6 +9,7 @@ scenario:
   schema_version: '0.2'
   duration_s: 31536000.0
   numerical_profile: engineering
+  max_dt_s: 300
   # Inherited initialization, not a calibrated periodic annual state.
   initial_state:
     ptes:
