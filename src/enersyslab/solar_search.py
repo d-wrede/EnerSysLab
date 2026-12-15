@@ -103,6 +103,8 @@ def native_piped_operating_point(circuit, inputs):
 
     from scipy.optimize import minimize_scalar
 
+    from enersyslab.models import collector_effective_irradiance
+
     i = inputs
     c = circuit.collector
     pipes = (circuit.supply_pipe, circuit.return_pipe)
@@ -138,6 +140,7 @@ def native_piped_operating_point(circuit, inputs):
             log((i.maximum_temperature_k - i.ambient_temperature_k) / r) / us,
         )
     p = c.parameters
+    effective = collector_effective_irradiance(p, i.irradiance_w_per_m2)
     calls = iterations = 0
 
     def residual(z):
@@ -151,7 +154,7 @@ def native_piped_operating_point(circuit, inputs):
         return (
             p["reference_area_m2"]
             * (
-                p["eta_0"] * i.irradiance_w_per_m2
+                p["eta_0"] * effective
                 - p["a1_w_per_m2_k"] * mean
                 - p["a2_w_per_m2_k2"] * mean**2
             )

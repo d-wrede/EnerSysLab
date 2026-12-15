@@ -1,6 +1,7 @@
 """Pure SI water-model equations, with no numerical engine dependency."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import cos, exp, expm1, radians, sqrt
 
 
@@ -116,6 +117,56 @@ def collector_power(parameters, irradiance_w_per_m2, inlet_k, ambient_k):
     )
 
 
+@lru_cache(maxsize=4096)
+def _effective_irradiance(total, beam, angle, b0, table, diffuse):
+    """Cache immutable radiation/curve inputs, independent of trial state."""
+    if angle >= 90 and (table is not None or b0 is not None):
+        factor = 0.0
+    elif table is not None:
+        factor = 1.0
+        for (x0, y0), (x1, y1) in zip(table, table[1:], strict=False):
+            if angle <= x1:
+                factor = y0 + (y1 - y0) * (angle - x0) / (x1 - x0)
+                break
+    elif b0 is not None:
+        cosine = cos(radians(angle))
+        factor = max(0.0, 1 - b0 * (1 / cosine - 1)) if cosine > 1e-12 else 0.0
+    else:
+        factor = 1.0
+    if table is None and diffuse == 1:
+        return total + (factor - 1) * beam
+    return factor * beam + diffuse * (total - beam)
+
+
+def collector_effective_irradiance(parameters, irradiance):
+    """Beam-normal optics; sky and ground share the diffuse modifier.
+
+    Historical b0 retains its total-only fallback. New optics require prepared
+    components. No area conversion or optical efficiency is applied here.
+    """
+    b0 = parameters.get("iam_b0")
+    table = parameters.get("iam_table")
+    diffuse = parameters.get("iam_diffuse", 1.0)
+    if table is None and b0 is None and diffuse == 1:
+        return float(irradiance)
+    beam = getattr(irradiance, "beam_w_per_m2", None)
+    angle = getattr(irradiance, "incidence_angle_deg", None)
+    if beam is None or angle is None:
+        if table is not None or diffuse != 1:
+            raise ValueError(
+                "Tabular/diffuse IAM requires prepared solar components"
+            )
+        return float(irradiance)
+    return _effective_irradiance(
+        float(irradiance),
+        beam,
+        angle,
+        b0,
+        tuple(map(tuple, table)) if table is not None else None,
+        diffuse,
+    )
+
+
 def collector_outlet(
     parameters, irradiance, inlet_k, ambient_k, mass_flow, cp, admission=1.0
 ):
@@ -133,14 +184,9 @@ def collector_outlet(
         power *= admission
         return heated_outlet(inlet_k, power, mass_flow, cp), power
     p = parameters
-    effective = float(irradiance)
-    b0 = p.get("iam_b0")
-    beam = getattr(irradiance, "beam_w_per_m2", None)
-    angle = getattr(irradiance, "incidence_angle_deg", None)
-    if b0 is not None and beam is not None and angle is not None:
-        cosine = cos(radians(angle))
-        factor = max(0.0, 1 - b0 * (1 / cosine - 1)) if cosine > 1e-12 else 0.0
-        effective += (factor - 1) * beam
+    effective = collector_effective_irradiance(p, irradiance)
+    if effective <= 0:
+        return inlet_k, 0.0
     area = p["reference_area_m2"] * admission
     a1, a2 = p["a1_w_per_m2_k"], p["a2_w_per_m2_k2"]
     delta = inlet_k - ambient_k

@@ -14,7 +14,7 @@ from typing import Protocol
 import numpy as np
 from scipy.optimize import bisect, brentq, minimize_scalar
 
-from enersyslab.models import collector_outlet
+from enersyslab.models import collector_effective_irradiance, collector_outlet
 from enersyslab.pipes import ThermalPipe
 
 
@@ -32,12 +32,15 @@ class NativeCollector:
     configuration boundary. This adapter adds no registry or physical ports.
     """
 
-    parameters: Mapping[str, float | str | None]
+    parameters: Mapping[str, object]
 
     def __post_init__(self):
-        object.__setattr__(
-            self, "parameters", MappingProxyType(dict(self.parameters))
-        )
+        parameters = dict(self.parameters)
+        if parameters.get("iam_table") is not None:
+            parameters["iam_table"] = tuple(
+                map(tuple, parameters["iam_table"])
+            )
+        object.__setattr__(self, "parameters", MappingProxyType(parameters))
 
     def evaluate(self, irradiance, inlet_k, ambient_k, mass_flow, cp):
         return collector_outlet(
@@ -45,17 +48,20 @@ class NativeCollector:
         )
 
     def target_flow(self, irradiance, inlet_k, ambient_k, target_k, cp):
-        """Exact unpiped flow; IAM cases retain the native numerical model."""
+        """Exact unpiped flow; legacy b0 cases retain numerical search."""
         p = self.parameters
         if target_k <= inlet_k:
             return None
         if "eta_0" not in p:
             _, power = self.evaluate(irradiance, inlet_k, ambient_k, 1.0, cp)
         elif p.get("iam_b0") is None:
+            effective = collector_effective_irradiance(p, irradiance)
+            if effective <= 0:
+                return 0.0
             delta = (inlet_k + target_k) / 2 - ambient_k
             power = p["reference_area_m2"] * max(
                 0.0,
-                p["eta_0"] * irradiance
+                p["eta_0"] * effective
                 - p["a1_w_per_m2_k"] * delta
                 - p["a2_w_per_m2_k2"] * delta**2,
             )

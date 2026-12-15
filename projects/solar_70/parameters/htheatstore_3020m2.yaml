@@ -1,0 +1,19 @@
+# Reusable quadratic_collector parameters, SI; see docs/c4d_collector_model.md.
+# Equivalent field, not an integer module layout. No area conversion required.
+reference_area_m2: 3020.0
+reference_area_basis: gross
+eta_0: 0.745  # Beam-normal efficiency, NOT eta_0_hem = 0.737.
+a1_w_per_m2_k: 2.067
+a2_w_per_m2_k2: 0.009
+iam_diffuse: 0.930  # Shared sky and ground modifier.
+iam_table:
+  - [0, 1.00]
+  - [10, 1.00]
+  - [20, 0.99]
+  - [30, 0.97]
+  - [40, 0.94]
+  - [50, 0.90]
+  - [60, 0.82]
+  - [70, 0.65]
+  - [80, 0.32]
+  - [90, 0.00]

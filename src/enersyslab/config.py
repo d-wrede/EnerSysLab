@@ -338,6 +338,41 @@ class QuadraticSolarParameters(Contract):
     a1_w_per_m2_k: NonNegative
     a2_w_per_m2_k2: NonNegative
     iam_b0: NonNegative | None = None
+    iam_table: (
+        list[
+            Annotated[
+                tuple[
+                    Annotated[float, Field(ge=0, le=90, allow_inf_nan=False)],
+                    Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)],
+                ],
+                Field(strict=False),
+            ]
+        ]
+        | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
+    iam_diffuse: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)] = (
+        Field(default=1.0, exclude_if=lambda value: value == 1.0)
+    )
+
+    @model_validator(mode="after")
+    def incidence_curve(self) -> Self:
+        if self.iam_table is not None:
+            if self.iam_b0 is not None:
+                raise ValueError("Choose iam_table or iam_b0, not both")
+            points = self.iam_table
+            if (
+                len(points) < 2
+                or points[0] != (0, 1)
+                or points[-1] != (90, 0)
+                or any(
+                    a[0] >= b[0]
+                    for a, b in zip(points, points[1:], strict=False)
+                )
+            ):
+                raise ValueError(
+                    "IAM table requires ordered angles from (0, 1) to (90, 0)"
+                )
+        return self
 
 
 class BoilerParameters(SourceParameters):
