@@ -107,8 +107,27 @@ def main(argv: list[str] | None = None) -> int:
     performance.add_argument("--record-performance-reference", type=Path)
     benchmark.add_argument("--warning-fraction", type=float, default=0.1)
     benchmark.add_argument("--regression-fraction", type=float, default=0.2)
+    reference = commands.add_parser(
+        "compare-reference", help="Compare saved results with external data"
+    )
+    reference.add_argument("run_directory", type=Path)
+    reference.add_argument("--reference", type=Path, required=True)
+    reference.add_argument("--mapping", type=Path)
+    reference.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == "compare-reference":
+            from enersyslab.reference_comparison import compare_reference
+
+            print(
+                compare_reference(
+                    args.run_directory,
+                    args.reference,
+                    mapping=args.mapping,
+                    output=args.output,
+                )
+            )
+            return 0
         if args.command == "compare-numerics":
             if args.performance_reference or args.record_performance_reference:
                 from enersyslab.performance_regression import run_performance
@@ -246,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         kind = {
             "import-try": "TRY input",
             "plot": "Saved results",
+            "compare-reference": "Reference comparison",
             "replay": "Saved replay results",
         }.get(args.command, "Configuration")
         print(f"{kind} invalid: {exc}", file=sys.stderr)

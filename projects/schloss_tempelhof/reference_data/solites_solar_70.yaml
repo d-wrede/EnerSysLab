@@ -1,0 +1,97 @@
+# Comparison data only. Keep reference outputs independent of plant inputs.
+schema_version: 1
+reference_id: solites_tempelhof_solar_70
+source:
+  organization: Solites
+  title: "Transformationsplan Schloss Tempelhof, Zwischenergebnisse"
+  date: "2025-04-28"
+  filename: "20250428_Tempelhof_Infoabend_Solites.pdf"
+  page_convention: "Printed slide numbers, not PDF page indices"
+  evidence: "Simulation of a proposed system, not measured operation"
+
+scenario:
+  weather: DWD_TRY2015
+  weather_slide: 5
+  heat_pump_present: false
+  collector_fields:
+    gross_area_total_m2: 3020
+    existing:
+      gross_area_m2: 220
+      type: flat_plate
+    new:
+      gross_area_m2: 2800
+      type: double_glazed_flat_plate
+      orientation: south
+      tilt_deg: 30
+    slides: [6, 27, 28, 29]
+  ptes:
+    slide: 27
+    design_geometry: inverted_square_pyramid_frustum
+    trnsys_geometry: equal_volume_inverted_conical_frustum
+    water_volume_m3: 10500
+    water_depth_m: 7.45
+    top_side_m: 52
+    bottom_side_m: 21
+    horizontal_lid_insulation_extension_m: 4
+  solar_connection:
+    evidence: "Cost estimate, solar thermal connection line item"
+    quoted_length_m: 400
+    length_convention: unknown
+  # Slide 6 illustrates the 3600 m3 heat-pump variant.
+  # Only existing equipment is carried over as site context.
+  existing_equipment_context:
+    slide: 6
+    buffer_volumes_m3: [7.5, 7.5]
+    pellet_boiler_ratings_kw: [250, 250]
+  solar_70_hydraulic_routing: unknown
+
+annual:
+  slide: 28
+  evidence: published_table
+  network_demand_mwh: 1289
+  collector_field_yield_mwh: 1367
+  storage_and_connection_losses_mwh: 452
+  storage_inventory_change_mwh: 4
+  solar_heat_to_network_mwh: 911
+  pellet_heat_mwh: 378
+  solar_demand_coverage_percent: 70.7
+  pellet_share_percent: 29.3
+  # Useful heat supplied to the network per gross collector area.
+  specific_solar_heat_to_network_kwh_per_m2: 302
+
+monthly:
+  slide: 29
+  simulation_year: 5
+  evidence: digitized_stacked_bars
+  # Integer estimates from bar heights. Zero means no discernible segment.
+  # Separate rounding and finite line widths cause non-closing balances.
+  # Prefer annual table values for yearly comparisons. No rescaling applied.
+  estimated_reading_uncertainty_mwh_per_segment: 2
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  network_demand_mwh: [183, 171, 145, 107, 75, 39, 32, 32, 74, 105, 148, 177]
+  collector_existing_mwh: [3, 4, 11, 12, 17, 16, 15, 13, 11, 5, 3, 2]
+  collector_new_mwh: [38, 50, 143, 166, 229, 196, 130, 89, 103, 61, 30, 21]
+  collector_field_yield_mwh: [42, 54, 154, 178, 247, 212, 144, 102, 114, 66, 33, 23]
+  pellet_heat_mwh: [147, 144, 56, 12, 0, 0, 0, 0, 0, 0, 0, 23]
+  # Black segments on slide 29 are labelled "Wärmeverluste".
+  # Segment edges estimated at outline midpoints.
+  heat_losses_mwh: [10, 18, 28, 35, 55, 66, 68, 61, 56, 40, 18, 4]
+  # Positive values indicate an increase of stored energy.
+  storage_inventory_change_mwh: [-4, 9, 37, 49, 117, 106, 44, 8, -17, -78, -133, -134]
+
+temperatures:
+  # Approximate graphical landmarks, not a time series or controller settings.
+  network:
+    slide: 5
+    typical_supply_deg_c: 60
+    approximate_return_range_deg_c: [45, 55]
+  ptes:
+    slide: 30
+    simulation_year: 5
+    plotted_hour_range: [35040, 43800]
+    top_start_deg_c: 54
+    bottom_start_deg_c: 48
+    top_peak_deg_c: 86
+    bottom_peak_deg_c: 68
+    # Plotted positions do not establish the number of numerical layers.
+    plotted_positions: 7

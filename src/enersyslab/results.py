@@ -196,3 +196,32 @@ def read_result_json(path):
                 if section in content:
                     content[section]["schema_version"] = "0.1"
     return content
+
+
+def iter_trace(path, *, channels=None):
+    """Stream selected portable or legacy columns into SI with bounded memory.
+
+    ``channels`` uses SI names. Missing optional columns remain absent; callers
+    decide whether they are required. Unit conversion shares the result API.
+    """
+    with Path(path).open(newline="", encoding="utf-8") as stream:
+        reader = csv.reader(stream)
+        fields = next(reader, [])
+        converted = [quantity(name, display=True) for name in fields]
+        names = [name for name, _ in converted]
+        if len(set(names)) != len(names):
+            raise ValueError(f"Duplicate result columns in {Path(path).name}")
+        if not {"time_s", "dt_s"} <= set(names):
+            raise ValueError(f"Missing time_s/dt_s in {Path(path).name}")
+        selected = [
+            (i, name, unit)
+            for i, (name, unit) in enumerate(converted)
+            if channels is None or name in channels
+        ]
+        for row in reader:
+            if len(row) != len(fields):
+                raise ValueError(f"Invalid columns in {Path(path).name}")
+            yield {
+                name: unit.to_si(float(row[i])) if unit else float(row[i])
+                for i, name, unit in selected
+            }

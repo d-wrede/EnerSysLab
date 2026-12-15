@@ -1,0 +1,297 @@
+# Offline adapter for existing C3 common-field exports. C4f must review boundaries
+# and replace component IDs when assembling another topology.
+schema_version: 1
+calendar_report: calendar_energy_report.json
+collector_layout: combined
+# Gross simulation area is deliberately absent: aperture area is not gross area.
+# Set gross_collector_area_m2 only from the actual simulated collector design.
+metrics:
+  network_demand_mwh:
+    boundary: Requested network heat; no consumer-side distribution model.
+  delivered_heat_mwh:
+    boundary: Actual heat delivered at the network station.
+  unmet_heat_mwh:
+    boundary: Requested minus actually delivered network heat.
+  collector_field_yield_mwh:
+    report_key: routing_new_collector_mwh
+    boundary: Common collector field before supply and return pipe losses.
+  solar_heat_after_pipes_mwh:
+    report_key: solar_mwh
+    boundary: Solar direct delivery plus solar storage charging after pipes.
+  solar_pipe_losses_mwh:
+    sum:
+      supply_pipe_losses_mwh: 1
+      return_pipe_losses_mwh: 1
+    boundary: Signed heat transfer from the solar pipe pair to ambient.
+  supply_pipe_losses_mwh:
+    report_key: routing_solar_supply_pipe_loss_mwh
+    boundary: Solar supply pipe to ambient.
+  return_pipe_losses_mwh:
+    report_key: routing_solar_return_pipe_loss_mwh
+    boundary: Solar return pipe to ambient.
+  ptes_losses_mwh:
+    boundary: Water-side PTES losses, including heat stored in soil.
+    traces:
+      - {file: ptes.csv, channel: loss_energy_j}
+  buffer_losses_mwh:
+    boundary: Existing buffer water-side losses.
+    traces:
+      - {file: buffer.csv, channel: loss_energy_j}
+  storage_and_connection_losses_mwh:
+    sum: {ptes_losses_mwh: 1, buffer_losses_mwh: 1, solar_pipe_losses_mwh: 1}
+    boundary: PTES and buffer water losses plus solar pipe pair; external reference connection scope is not fully specified.
+  storage_inventory_change_mwh:
+    boundary: Combined PTES and buffer water inventory, excluding soil.
+  ptes_inventory_change_mwh:
+    label: PTES water inventory change
+    boundary: Final minus initial PTES water energy; excludes soil.
+    traces:
+      - {file: ptes.csv, channel: stored_energy_j, kind: inventory}
+  buffer_inventory_change_mwh:
+    label: Buffer water inventory change
+    boundary: Final minus initial buffer water energy.
+    traces:
+      - {file: buffer.csv, channel: stored_energy_j, kind: inventory}
+  pellet_generation_mwh:
+    boundary: Actual boiler water heat, including heat subsequently stored.
+    sum: {boiler_generation_mwh: 1, boiler_2_generation_mwh: 1}
+  boiler_generation_mwh:
+    report_key: boiler_useful_mwh
+    traces:
+      - {file: boiler.csv, channel: useful_energy_j}
+  boiler_2_generation_mwh:
+    report_key: boiler_2_useful_mwh
+    traces:
+      - {file: boiler_2.csv, channel: useful_energy_j}
+  pellet_fuel_mwh:
+    boundary: Fuel energy including startup; not fuel mass.
+    sum: {boiler_fuel_mwh: 1, boiler_2_fuel_mwh: 1}
+  boiler_fuel_mwh:
+    report_key: boiler_fuel_mwh
+    traces:
+      - {file: boiler.csv, channel: fuel_energy_j}
+  boiler_2_fuel_mwh:
+    report_key: boiler_2_fuel_mwh
+    traces:
+      - {file: boiler_2.csv, channel: fuel_energy_j}
+  solar_heat_to_network_mwh:
+    boundary: Requires explicit solar provenance, including initial storage content; no tracer in C3 exports.
+  pellet_heat_mwh:
+    report_key: routing_pellet_mwh
+    source_attribution: C3 routed actual pellet heat added downstream of both stores at the network station; not boiler generation. For a storage-charging boiler topology, replace with an origin-resolved network ledger.
+    boundary: Actual pellet heat in network; external reference does not explicitly establish whether its pellet heat includes storage charging.
+  non_boiler_network_proxy_mwh:
+    label: Non-boiler network heat (untraced proxy)
+    report_key: non_boiler_network_heat_mwh
+    boundary: Delivered minus isolated boiler heat in C3; includes untraced initial inventory. Not a solar fraction.
+  solar_net_yield_mwh:
+    boundary: Requires source-specific loss allocation; unavailable for untraced or mixed-source inventory.
+  ptes_top_start_deg_c:
+    label: PTES top temperature start
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: top_temperature_k
+      kind: observation
+      stat: start
+    reference_path: temperatures.ptes.top_start_deg_c
+  ptes_top_end_deg_c:
+    label: PTES top temperature end
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: top_temperature_k
+      kind: observation
+      stat: end
+  ptes_top_max_deg_c:
+    label: PTES top temperature max
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: top_temperature_k
+      kind: observation
+      stat: max
+    reference_path: temperatures.ptes.top_peak_deg_c
+  ptes_top_time_mean_deg_c:
+    label: PTES top temperature time_mean
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: top_temperature_k
+      kind: observation
+      stat: time_mean
+  ptes_bottom_start_deg_c:
+    label: PTES bottom temperature start
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: bottom_temperature_k
+      kind: observation
+      stat: start
+    reference_path: temperatures.ptes.bottom_start_deg_c
+  ptes_bottom_end_deg_c:
+    label: PTES bottom temperature end
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: bottom_temperature_k
+      kind: observation
+      stat: end
+  ptes_bottom_max_deg_c:
+    label: PTES bottom temperature max
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: bottom_temperature_k
+      kind: observation
+      stat: max
+    reference_path: temperatures.ptes.bottom_peak_deg_c
+  ptes_bottom_time_mean_deg_c:
+    label: PTES bottom temperature time_mean
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: bottom_temperature_k
+      kind: observation
+      stat: time_mean
+  ptes_mean_start_deg_c:
+    label: PTES mean temperature start
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: mean_temperature_k
+      kind: observation
+      stat: start
+  ptes_mean_end_deg_c:
+    label: PTES mean temperature end
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: mean_temperature_k
+      kind: observation
+      stat: end
+  ptes_mean_max_deg_c:
+    label: PTES mean temperature max
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: mean_temperature_k
+      kind: observation
+      stat: max
+  ptes_mean_time_mean_deg_c:
+    label: PTES mean temperature time_mean
+    unit: °C
+    boundary: Native PTES water observation; time_mean uses trapezoidal accepted samples.
+    traces:
+    - file: ptes.csv
+      channel: mean_temperature_k
+      kind: observation
+      stat: time_mean
+  ptes_middle_start_deg_c:
+    label: PTES middle temperature start
+    unit: °C
+    boundary: Mean of central layers 4 and 5 for the C3 ten-layer PTES; C4f must review
+      layer mapping.
+    traces:
+    - file: ptes.csv
+      channel: layer_4_temperature_k
+      kind: observation
+      stat: start
+      factor: 0.5
+    - file: ptes.csv
+      channel: layer_5_temperature_k
+      kind: observation
+      stat: start
+      factor: 0.5
+  ptes_middle_end_deg_c:
+    label: PTES middle temperature end
+    unit: °C
+    boundary: Mean of central layers 4 and 5 for the C3 ten-layer PTES; C4f must review
+      layer mapping.
+    traces:
+    - file: ptes.csv
+      channel: layer_4_temperature_k
+      kind: observation
+      stat: end
+      factor: 0.5
+    - file: ptes.csv
+      channel: layer_5_temperature_k
+      kind: observation
+      stat: end
+      factor: 0.5
+  network_supply_temperature_deg_c:
+    label: Network supply temperature mean
+    unit: °C
+    boundary: Time mean of accepted interval-mean station observations.
+    traces:
+    - file: consumers.csv
+      channel: supply_temperature_k
+      kind: observation
+      stat: interval_time_mean
+  network_return_temperature_deg_c:
+    label: Network return temperature mean
+    unit: °C
+    boundary: Time mean of accepted interval-mean station observations.
+    traces:
+    - file: consumers.csv
+      channel: return_temperature_k
+      kind: observation
+      stat: interval_time_mean
+  supply_deficit_hours:
+    label: Hours below network supply target
+    unit: h
+    boundary: Duration of accepted intervals with positive mean supply deficit; not
+      subinterval crossing localization.
+    traces:
+    - file: consumers.csv
+      channel: supply_deficit_temperature_k
+      kind: observation
+      stat: hours_above
+      threshold: 0
+  ptes_inventory_start_mwh:
+    label: ptes water inventory start
+    unit: MWh
+    boundary: Stored water energy at saved endpoint, model datum; excludes soil.
+    traces:
+    - file: ptes.csv
+      channel: stored_energy_j
+      kind: observation
+      stat: start
+  ptes_inventory_end_mwh:
+    label: ptes water inventory end
+    unit: MWh
+    boundary: Stored water energy at saved endpoint, model datum; excludes soil.
+    traces:
+    - file: ptes.csv
+      channel: stored_energy_j
+      kind: observation
+      stat: end
+  buffer_inventory_start_mwh:
+    label: buffer water inventory start
+    unit: MWh
+    boundary: Stored water energy at saved endpoint, model datum; excludes soil.
+    traces:
+    - file: buffer.csv
+      channel: stored_energy_j
+      kind: observation
+      stat: start
+  buffer_inventory_end_mwh:
+    label: buffer water inventory end
+    unit: MWh
+    boundary: Stored water energy at saved endpoint, model datum; excludes soil.
+    traces:
+    - file: buffer.csv
+      channel: stored_energy_j
+      kind: observation
+      stat: end
