@@ -374,8 +374,8 @@ class RoutingSupervisor:
     ) -> RoutingCandidate:
         """Close actual station duty after preheat and a held cascade request.
 
-        requirements.return_temperature_k is only a prescribed-return reference
-        for route(); the station determines actual return here. dt_s is the
+        requirements.return_temperature_k supplies the optional return_signal
+        policy; the station always determines actual return. dt_s is the
         attempted physical interval, including on rejected/retried evaluations.
         """
         cascade = None
@@ -397,6 +397,14 @@ class RoutingSupervisor:
             requirements.supply_temperature_k,
             buffer_capacity_per_second=limits.buffer_capacity_per_second,
             pellet_supply=pellet_supply,
+            return_reference_temperature_k=(
+                requirements.return_temperature_k
+                if self._plant.components["consumers"].parameters.get(
+                    "flow_strategy"
+                )
+                == "return_signal"
+                else None
+            ),
             running=state._running(),
             **limits._options(),
         )

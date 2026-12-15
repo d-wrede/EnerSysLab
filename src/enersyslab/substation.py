@@ -101,3 +101,88 @@ def substation(component):
             )
         }
     )
+
+
+@dataclass(frozen=True)
+class CirculationCommand:
+    return_reference_temperature_k: float
+    requested_mass_flow_kg_per_s: float
+    mass_flow_kg_per_s: float
+    pump_limited: bool
+    invalid_temperature_lift: bool
+
+
+def circulation_command(
+    parameters,
+    supply,
+    cp,
+    demand,
+    low,
+    high,
+    *,
+    outdoor=None,
+    return_reference=None,
+):
+    """Pure flow selection; actual return still follows finite-UA physics."""
+    from bisect import bisect_right
+
+    if not all(isfinite(v) for v in (supply, cp, demand, low, high)) or not (
+        cp > 0 and demand >= 0 and 0 <= low <= high
+    ):
+        raise ValueError("Invalid circulation inputs")
+    strategy = parameters.get("flow_strategy", "minimum_flow")
+    reference = parameters["secondary_return_temperature_k"]
+    if strategy == "return_curve":
+        if (
+            outdoor is None
+            or not isfinite(outdoor)
+            or return_reference is not None
+        ):
+            raise ValueError(
+                "Curve requires outdoor temperature and no return signal"
+            )
+        x, y = (
+            parameters["outdoor_temperatures_k"],
+            parameters["return_temperatures_k"],
+        )
+        i = bisect_right(x, outdoor)
+        reference = y[0] if i == 0 else y[-1]
+        if 0 < i < len(x):
+            reference = y[i - 1] + (y[i] - y[i - 1]) * (outdoor - x[i - 1]) / (
+                x[i] - x[i - 1]
+            )
+    elif strategy == "return_signal":
+        if (
+            return_reference is None
+            or not isfinite(return_reference)
+            or return_reference <= 0
+        ):
+            raise ValueError(
+                "Return signal requires finite positive reference"
+            )
+        reference = return_reference
+    elif strategy != "minimum_flow" or return_reference is not None:
+        raise ValueError("Invalid strategy or competing return signal")
+    invalid = supply <= reference
+    if strategy == "minimum_flow":
+        model = AggregateSubstation(
+            **{
+                k: parameters[k]
+                for k in (
+                    "ua_w_per_k",
+                    "secondary_return_temperature_k",
+                    "secondary_capacity_rate_w_per_k",
+                )
+            }
+        )
+        requested = model.operating_flow(supply, cp, demand, low, high)
+    else:
+        requested = (
+            (demand / (cp * (supply - reference)) if not invalid else high)
+            if demand
+            else 0.0
+        )
+    actual = min(high, max(low, requested)) if demand else 0.0
+    return CirculationCommand(
+        reference, requested, actual, requested > high, invalid and demand > 0
+    )

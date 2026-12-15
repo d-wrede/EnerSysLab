@@ -35,6 +35,8 @@ for _name in (
     "maximum_temperature_deg_c",
     "temperature_deg_c",
     "temperatures_deg_c",
+    "outdoor_temperatures_deg_c",
+    "return_temperatures_deg_c",
     "ambient_temperature_deg_c",
     "ground_temperature_deg_c",
     "ground_temperatures_deg_c",
@@ -390,6 +392,36 @@ class DemandParameters(Contract):
 
 
 class SubstationParameters(DemandParameters):
+    # Omit inactive policy fields to preserve archived C3 configuration hashes.
+    flow_strategy: Literal["minimum_flow", "return_curve", "return_signal"] = (
+        Field(
+            default="minimum_flow",
+            exclude_if=lambda value: value == "minimum_flow",
+        )
+    )
+    outdoor_temperatures_k: list[Positive] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
+    return_temperatures_k: list[Positive] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
+
+    @model_validator(mode="after")
+    def return_curve(self) -> Self:
+        x, y = self.outdoor_temperatures_k, self.return_temperatures_k
+        if self.flow_strategy == "return_curve":
+            if (
+                len(x) < 2
+                or len(x) != len(y)
+                or any(b <= a for a, b in zip(x, x[1:], strict=False))
+            ):
+                raise ValueError(
+                    "Require matching strictly ordered curve points"
+                )
+        elif x or y:
+            raise ValueError("Curve points require return_curve strategy")
+        return self
+
     ua_w_per_k: Positive
     secondary_return_temperature_k: Positive
     secondary_capacity_rate_w_per_k: Positive

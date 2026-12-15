@@ -916,6 +916,7 @@ def route_substation_network(
     *,
     buffer_capacity_per_second,
     pellet_supply=None,
+    return_reference_temperature_k=None,
     buffer_discharge_limit=float("inf"),
     ptes_discharge_limit=float("inf"),
     **options,
@@ -927,7 +928,7 @@ def route_substation_network(
     A scalar return-temperature solve couples finite exchanger duty to actual
     available heat. This is a stationary balance, not a time integrator.
     """
-    from enersyslab.substation import substation
+    from enersyslab.substation import circulation_command, substation
 
     numerics = getattr(plant, "numerics", None)
     tolerance = numerics.network_power_tolerance_w if numerics else 1e-6
@@ -941,13 +942,39 @@ def route_substation_network(
         else 0.0
     )
     pump = role_component(plant, "load_pump").parameters
+    command = None
+    parameters = plant.components["consumers"].parameters
+    empirical = (
+        parameters.get("flow_strategy", "minimum_flow") != "minimum_flow"
+    )
+    if not empirical and return_reference_temperature_k is not None:
+        raise ValueError(
+            "Minimum-flow strategy does not consume return signal"
+        )
     if pump.get("minimum_mass_flow_kg_per_s") is not None:
-        flow = station.operating_flow(
-            supply,
-            cp,
-            demand,
-            pump["minimum_mass_flow_kg_per_s"],
-            pump["maximum_mass_flow_kg_per_s"],
+        if empirical:
+            command = circulation_command(
+                parameters,
+                supply,
+                cp,
+                demand,
+                pump["minimum_mass_flow_kg_per_s"],
+                pump["maximum_mass_flow_kg_per_s"],
+                outdoor=ambient,
+                return_reference=return_reference_temperature_k,
+            )
+            flow = command.mass_flow_kg_per_s
+        else:
+            flow = station.operating_flow(
+                supply,
+                cp,
+                demand,
+                pump["minimum_mass_flow_kg_per_s"],
+                pump["maximum_mass_flow_kg_per_s"],
+            )
+    elif empirical:
+        raise ValueError(
+            "Return strategy requires bounded variable circulation"
         )
     primary = flow * cp
     secondary = station.secondary_return_temperature_k
@@ -1028,6 +1055,19 @@ def route_substation_network(
                 max(0.0, supply - actual) if flow else 0.0
             ),
         )
+        if (
+            command is not None
+            and parameters.get("flow_strategy", "minimum_flow")
+            != "minimum_flow"
+        ):
+            rates.update(
+                network_return_reference_temperature_k=command.return_reference_temperature_k,
+                network_requested_mass_flow_kg_per_s=command.requested_mass_flow_kg_per_s,
+                network_pump_limited=float(command.pump_limited),
+                network_invalid_temperature_lift=float(
+                    command.invalid_temperature_lift
+                ),
+            )
         return result[1] - delivered, rates, streams
 
     def finish(residual, rates, streams):
