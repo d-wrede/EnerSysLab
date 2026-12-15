@@ -406,3 +406,44 @@ final callback disables an exhausted list through `off()` to avoid 0.32.1's stal
 last-time estimate; native reset reactivates it. No independent scheduler or
 mutable provider cursor is introduced. See [performance](performance.md#native-input-event-scaling-c3h3a)
 for measured invariance, explicit future-graph regression and limitations.
+
+### Replay presentation components
+
+The React/SVG viewer remains an offline consumer of accepted result exports.
+`Environment.tsx` owns deterministic scenery; `plant-components.tsx` owns local
+collector, boiler and building silhouettes. `storage-components.tsx` shares native
+water-profile bands between storage shapes. `Flow.tsx` renders signed flow
+animations, and `PlantConnections.tsx` binds the bounded routed plant's saved
+exchanges to presentation paths. Physical model selection remains independent of
+storage silhouette: a mixed buffer uses one uniform band; TES-1D uses only saved
+layer temperatures. Layer thickness metadata, when present, is exported in the
+same top-to-bottom order as the channels. Missing geometry uses equal schematic
+bands; missing temperatures use the shared missing-data hatch. No model changes
+or solver work are introduced by replay.
+
+`tempelhof-layout.ts` owns manual positions, dimensions and waypoints.
+`geometry.port` transforms normalized local ports; `geometry.route` inserts
+orthogonal bends between manual anchors. It does not avoid obstacles or route
+crossings automatically. For example, position another cylinder with
+`const tank = {x: 900, y: 380, width: 52, height: 130}`, obtain its upper left
+connection using `port(tank, [0, 0.15])`, and connect it with
+`route(sourcePort, port(tank, [0, 0.15]), [[880, 350]])`.
+Render `CylinderStorage` with that box and channels/temperatures read through
+`value(replay, componentId, channel, time)`. Add a binding in the bounded
+connection adapter using the exported physical exchange; layout alone must not
+create a physical connection.
+
+The Tempelhof scene still supports one pit, one buffer and aggregated fields,
+boilers and consumers. Its connection adapter uses exported roles, routing mode
+and buffer charge ownership, rather than recompiling ideal-exchanger connection
+records into a pressure network. It is not a general topology renderer. Other
+assemblies require an explicit presentation adapter. Current scenery and labels
+remain Tempelhof-specific; automatic layout and routing are outside this scope.
+
+The optional `solar_coverage_fraction` replay metric is calculated offline from
+saved solar-to-network allocation, divided by delivered plus unmet heat since
+the first exported sample. It uses the allocation convention of that saved run
+(pooled origins in the C4f baseline); it is unavailable without an explicit valid
+allocation or positive demand. The browser does not infer coverage from solar
+production or storage charging. Integrating a changed plant-assignment convention
+must update the exporter together with its underlying saved accounting contract.

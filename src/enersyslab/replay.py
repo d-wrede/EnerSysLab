@@ -113,6 +113,31 @@ def _routing_metrics(directory, storage, grid):
             values=_numbers(np.r_[rates, rates[-1]]),
             derived_from=target,
         )
+    # Reuse the saved source allocation; production/charging is not coverage.
+    if "solar_network_energy_j" in metrics:
+        solar = np.asarray(
+            metrics["solar_network_energy_j"]["values"], dtype=float
+        )
+        demand = np.asarray(
+            metrics["delivered_energy_j"]["values"], dtype=float
+        )
+        demand += np.asarray(metrics["unmet_energy_j"]["values"], dtype=float)
+        solar = solar - solar[0]
+        demand = demand - demand[0]
+        coverage = np.full(len(grid), np.nan)
+        valid = np.isfinite(solar) & np.isfinite(demand) & (demand > 0)
+        valid &= (solar >= 0) & (solar <= demand + 1e-3)
+        np.divide(solar, demand, out=coverage, where=valid)
+        metrics["solar_coverage_fraction"] = dict(
+            unit="1",
+            kind="continuous",
+            values=_numbers(coverage),
+            sources=[
+                "solar_network_energy_j",
+                "delivered_energy_j",
+                "unmet_energy_j",
+            ],
+        )
     return metrics
 
 
@@ -265,6 +290,18 @@ def build_replay(
             channels=channels,
             layers=names,
             layer_metadata=layers,
+            layer_thicknesses_m=[
+                dict(
+                    zip(
+                        layers.get("channels", names),
+                        layers["thicknesses_m"],
+                        strict=True,
+                    )
+                )[c]
+                for c in names
+            ]
+            if layers.get("thicknesses_m") and names
+            else None,
             ground=trace.metadata.get("ground")
             or ground_metadata(
                 components.get(trace.name, {}).get("parameters", {}), channels
