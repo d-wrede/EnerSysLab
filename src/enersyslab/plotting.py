@@ -92,6 +92,14 @@ def load_run(directory):
         traces.append(Trace(name, data, metadata))
     if not traces:
         raise ValueError("No saved result CSV files found")
+    from enersyslab.heat_origin import assign_routing
+
+    for layout in manifest.get("plant", {}).get("assemblies", {}).values():
+        if "buffer_charge_source" not in layout:
+            continue
+        for trace in traces:
+            if trace.name == layout.get("storage"):
+                assign_routing(trace.data, layout["buffer_charge_source"])
     return manifest, balances, traces
 
 

@@ -90,24 +90,21 @@ metrics:
     - file: boiler_2.csv
       channel: fuel_energy_j
   solar_heat_to_network_mwh:
-    report_key: routing_solar_network_mwh
-    source_attribution: C4f passive pooled energy labels per store, relative to 0 deg C; initial
-      inventory and environmental gains are unknown. This allocation does not resolve source
-      distributions in stratified water. See docs/c4f_system_integration.md.
-    boundary: Actual network delivery under the documented pooled source allocation.
+    source_attribution: Plant assignment; PTES exclusively solar, including initial heat.
+    boundary: Solar direct plus PTES discharge; interpret with water inventory change.
     traces:
     - file: ptes.csv
-      channel: routing_solar_network_energy_j
+      channel: routing_new_direct_energy_j
+    - file: ptes.csv
+      channel: routing_ptes_discharge_energy_j
   pellet_heat_mwh:
-    report_key: routing_pellet_network_mwh
-    source_attribution: C4f passive pooled energy labels per store, relative to 0 deg C; initial
-      inventory and environmental gains are unknown. This allocation does not resolve source
-      distributions in stratified water. See docs/c4f_system_integration.md.
-    boundary: Actual network delivery under the pooled source allocation. The external
-      pellet reference does not establish whether storage charging is included.
+    source_attribution: Plant assignment; buffer exclusively pellet, including initial heat.
+    boundary: Pellet direct plus buffer discharge; excludes buffer charging.
     traces:
     - file: ptes.csv
-      channel: routing_pellet_network_energy_j
+      channel: routing_pellet_direct_energy_j
+    - file: ptes.csv
+      channel: routing_buffer_discharge_energy_j
   solar_net_yield_mwh:
     source_attribution: C4f passive pooled energy labels per store, relative to 0 deg C; initial
       inventory and environmental gains are unknown. This allocation does not resolve source
@@ -328,9 +325,9 @@ metrics:
       kind: observation
       stat: end
   unknown_heat_to_network_mwh:
-    label: Unknown-origin network heat
+    label: Pooled unknown-origin network heat (diagnostic)
     unit: MWh
-    boundary: Initial inventory and environmental gains, excluded from solar and pellet coverage.
+    boundary: Secondary pooled labels; not additive to primary plant-assigned delivery.
     traces:
     - file: ptes.csv
       channel: routing_unknown_network_energy_j

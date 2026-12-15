@@ -169,6 +169,9 @@ def test_saved_comparison_replay_and_physical_restart(tmp_path):
 
     runtime = build_modular(configuration(duration=1800))
     runtime.export(tmp_path)
+    from enersyslab.refresh_heat_attribution import refresh
+
+    refresh(tmp_path)
     project = ENTRY.parents[1]
     with pytest.raises(ValueError, match="incompatible"):
         load_comparison(
@@ -188,7 +191,10 @@ def test_saved_comparison_replay_and_physical_restart(tmp_path):
         "collector_field_yield_mwh",
     ):
         assert annual[key]["simulation"] is not None
-    assert annual["solar_heat_to_network_mwh"]["simulation"] == 0
+    assert annual["solar_heat_to_network_mwh"]["simulation"] == pytest.approx(
+        annual["solar_direct_mwh"]["simulation"]
+        + annual["ptes_discharge_mwh"]["simulation"]
+    )
     assert not any("missing" in warning.lower() for warning in warnings)
     replay = build_replay(tmp_path, step_s=75)
     assert replay["buffer"]["charge_source"] == "pellet"

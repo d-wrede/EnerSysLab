@@ -85,6 +85,13 @@ def calendar_report(
             final["stored_energy_relative_0_deg_c_mwh"]
             - initial["stored_energy_relative_0_deg_c_mwh"]
         )
+        for role in ("ptes", "buffer"):
+            channel = f"{role}_inventory_energy_j"
+            if channel in values:
+                endpoints = np.interp([start, end], times, values[channel])
+                energies[f"{role}_inventory_change_mwh"] = (
+                    float(endpoints[1] - endpoints[0]) / MWH_J
+                )
         energies["system_residual_mwh"] = (
             energies["stored_energy_change_mwh"]
             - energies["solar_mwh"]
@@ -97,6 +104,14 @@ def calendar_report(
                 "delivered_mwh"
             ] - energies.get(
                 "routing_pellet_network_mwh", energies["boiler_mwh"]
+            )
+        if "routing_solar_network_mwh" in energies:
+            energies["solar_thermal_demand_coverage_percent"] = (
+                100
+                * energies["routing_solar_network_mwh"]
+                / energies["demand_mwh"]
+                if energies["demand_mwh"]
+                else None
             )
         return dict(
             start_s=start,
@@ -115,12 +130,16 @@ def calendar_report(
         if end > start:
             months.append(dict(month=month, **period(start, end)))
             start = end
+    from enersyslab.heat_origin import ATTRIBUTION
+
     return {
         "time_reference": "non-leap TRY calendar, fixed MEZ, no DST",
         "temperature_order": temperatures,
         "source_time_offset_s": time_offset_s,
         "source_attribution": (
-            "Non-boiler network heat = delivered minus isolated boiler heat; "
+            ATTRIBUTION
+            if "routing_solar_network_energy_j" in values
+            else "Non-boiler network heat = delivered minus boiler heat; "
             "includes initial PTES inventory; no solar-origin tracer."
             if house
             else "Network source attribution unavailable."

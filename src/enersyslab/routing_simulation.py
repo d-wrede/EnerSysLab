@@ -225,13 +225,16 @@ class RoutingRuntime:
             buffer_final_deg_c=value("buffer_temperature_k") - 273.15,
             solar_share_percent=100
             * (energy("delivered") - energy("pellet"))
-            / energy("delivered")
-            if energy("delivered")
+            / energy("demand")
+            if energy("demand")
             else 0,
             energy_unit="MWh",
             accepted_intervals=len(times) - 1,
             final_time_s=float(times[-1]),
         )
+        from enersyslab.heat_origin import ATTRIBUTION
+
+        summary["origin_accounting"] = ATTRIBUTION
         # Explicit receiver/function names alongside legacy result keys.
         summary.update(
             solar_network=summary["non_boiler_network"],

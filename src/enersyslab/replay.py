@@ -58,7 +58,7 @@ def _forcing(manifest, grid, warnings):
     )
 
 
-def _routing_metrics(directory, storage, grid):
+def _routing_metrics(directory, storage, grid, buffer_source=None):
     """Keep both fields, direct delivery and storage exchanges distinct."""
     sources = {
         "solar_energy_j": (
@@ -80,7 +80,15 @@ def _routing_metrics(directory, storage, grid):
         sources["solar_energy_j"] = ("new_direct", "new_charge")
         sources["solar_network_energy_j"] = ("solar_network",)
         sources["pellet_network_energy_j"] = ("pellet_network",)
-        sources["unknown_network_energy_j"] = ("unknown_network",)
+        if buffer_source == "pellet":
+            sources["solar_network_energy_j"] = (
+                "new_direct",
+                "ptes_discharge",
+            )
+            sources["pellet_network_energy_j"] = (
+                "pellet_direct",
+                "buffer_discharge",
+            )
     summary_path = Path(directory) / "routing_summary.json"
     summary = (
         json.loads(summary_path.read_text()) if summary_path.exists() else {}
@@ -369,7 +377,21 @@ def build_replay(
             if density is not None and cp is not None
             else None,
         )
-    metrics = _routing_metrics(directory, storage, grid) if routing else {}
+    layout = next(
+        (
+            a
+            for a in plant.get("assemblies", {}).values()
+            if a.get("storage") == storage.name
+        ),
+        {},
+    )
+    metrics = (
+        _routing_metrics(
+            directory, storage, grid, layout.get("buffer_charge_source")
+        )
+        if routing
+        else {}
+    )
     return dict(
         replay_version=REPLAY_VERSION,
         title=Path(directory).name,

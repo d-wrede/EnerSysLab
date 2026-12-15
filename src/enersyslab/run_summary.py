@@ -42,6 +42,8 @@ def summary_lines(balances, directory):
 
     if "pellet_network" in totals:
         totals["pellet"] = totals["pellet_network"]
+    if "solar_network" in totals:
+        totals.pop("non_boiler_network", None)
     lines = []
     for key, label in (
         ("demand", "Heat demand"),
@@ -52,7 +54,7 @@ def summary_lines(balances, directory):
             "Solar network heat (incl. initial storage heat)",
         ),
         ("pellet", "Pellet heat"),
-        ("solar_network", "Solar network heat (pooled origin accounting)"),
+        ("solar_network", "Solar network heat (plant source assignment)"),
         (
             "unknown_network",
             "Network heat from unknown initial/environmental inventory",
@@ -85,6 +87,11 @@ def summary_lines(balances, directory):
         ):
             coverage = 100 * totals[numerator] / totals[denominator]
             lines.append(f"{label}: {coverage:.1f} %")
+    for key in ("ptes_inventory_change", "buffer_inventory_change"):
+        if available(key):
+            lines.append(f"{key}: {totals[key]:.3f} MWh")
+    if "origin_accounting" in totals:
+        lines.append(totals["origin_accounting"])
     failures = failed_checks(balances)
     status = "FAILED (" + ", ".join(failures) + ")" if failures else "OK"
     lines.extend((f"Balance checks: {status}", f"Results: {directory}"))

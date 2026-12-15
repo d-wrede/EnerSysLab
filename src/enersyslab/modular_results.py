@@ -176,6 +176,12 @@ def export_routed(runtime, result, directory):
             ptes[f"routing_{key}_energy_j"] = np.r_[
                 0, np.cumsum(powers * steps[1:])
             ]
+        from enersyslab.heat_origin import assign_routing
+
+        assign_routing(ptes, layout.buffer_charge_source or "solar")
+        routing_keys = list(
+            dict.fromkeys([*routing_keys, "solar_network", "pellet_network"])
+        )
         energy_sources = {
             "solar": (
                 "existing_direct",
@@ -295,12 +301,29 @@ def export_routed(runtime, result, directory):
             key: float(ptes[f"routing_{key}_energy_j"][-1]) / 3.6e9
             for key in routing_keys
         }
-        if b.assembly.buffered:
-            totals["origin_accounting"] = (
-                "pooled energy labels; initial inventories and "
-                "environmental gains unknown"
+        from enersyslab.heat_origin import ATTRIBUTION
+
+        for key in ptes:
+            if key.startswith("routing_pooled_"):
+                totals[
+                    key.removeprefix("routing_").removesuffix("_energy_j")
+                ] = float(ptes[key][-1]) / 3.6e9
+        totals.pop("unknown_network", None)
+        totals["origin_accounting"] = ATTRIBUTION
+        totals["solar_thermal_demand_coverage_percent"] = (
+            100 * totals["solar_network"] / totals["demand"]
+            if totals["demand"]
+            else None
+        )
+        for identity, key in (
+            (layout.storage, "ptes"),
+            (layout.buffer, "buffer"),
+        ):
+            inventory = traces[identity][2]["stored_energy_j"]
+            totals[f"{key}_inventory_change"] = (
+                float(inventory[-1] - inventory[0]) / 3.6e9
             )
-        else:
+        if not b.assembly.buffered:
             totals["non_boiler_network"] = (
                 totals["delivered"] - totals["pellet"]
             )
@@ -308,6 +331,13 @@ def export_routed(runtime, result, directory):
         prefix = "" if len(runtime.assemblies) == 1 else f"{name}_"
         write_result_json(directory / f"{prefix}routing_summary.json", totals)
         report_values = dict(ptes)
+        for identity, role in (
+            (layout.storage, "ptes"),
+            (layout.buffer, "buffer"),
+        ):
+            report_values[f"{role}_inventory_energy_j"] = traces[identity][2][
+                "stored_energy_j"
+            ]
         report_values["stored_energy_j"] = sum(
             traces[n][2]["stored_energy_j"] for n in layout.stores
         )

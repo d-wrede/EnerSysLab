@@ -131,10 +131,19 @@ losses enter as unknown environmental gains. This leaves every physical model,
 exchange and temperature unchanged and closes independently against actual final
 water inventory. Direct solar and direct pellet heat bypass these pools.
 
-Solar coverage is therefore direct solar plus solar-labelled PTES delivery;
-solar-labelled buffer delivery is zero. Pellet coverage is direct pellet plus
-pellet-labelled buffer delivery. Unknown delivery is separate, and all three
-sum to actual network heat. Solar-labelled loss and inventory channels support
+Primary coverage uses plant assignment from the validated routed layout:
+`buffer_charge_source: pellet` means solar direct plus all PTES discharge is
+solar network heat, and pellet direct plus all buffer discharge is pellet
+network heat. Divide solar network heat by total demand, including unmet demand.
+Charging is not delivery. This convention includes initial stored heat and does
+not depend on pool initialization. Report PTES and buffer water inventory changes
+separately; substantial depletion can make period coverage unrepresentative of
+sustainable annual supply. Mixed-source stores must use an existing tracer or
+leave source coverage unavailable; this assignment must not be extrapolated to
+them. Primary JSON channels and comparison/replay use this same convention.
+The retained pools below are secondary diagnostics only.
+
+Solar-labelled loss and inventory channels support
 net-yield and stock-change diagnostics. Boiler CSVs also preserve cumulative
 starts, running seconds, useful/fuel energy and separate startup/combustion losses. **Pooled origin allocation is not spatial
 source tracing through stratified PTES layers.** Its allocation convention is a
@@ -299,3 +308,15 @@ retains the solar-buffer path for C3. Physical restart resets boiler/control
 history and source labels while retaining water/soil state, as documented above.
 No annual run, automatic equipment resizing, retrospective balance repair or
 parameter search was performed.
+
+Saved runs with an explicit single-source routed layout can update their summary
+and monthly/annual JSON without simulation:
+
+```sh
+uv run --locked python -m enersyslab.refresh_heat_attribution RUN_DIRECTORY
+```
+
+Native CSVs and physical balances remain unchanged. Replay and the C4f comparison
+mapping can evaluate the saved receiver exchanges directly. The annual receiver
+regression (1289 MWh demand) gives 832.473 MWh solar, 456.521 MWh pellet and
+64.58% demand coverage; the rounded inputs leave 0.006 MWh unallocated.

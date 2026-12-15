@@ -171,6 +171,14 @@ Conservative interval capabilities, native startup-completion events and the
 common acceptance barrier own source feasibility and state installation. Passive
 pooled origin inventories distinguish solar, pellet and unknown initial or
 environmental heat; they do not resolve source distributions in stratified water.
+These pools are secondary diagnostics. Primary routed source accounting uses
+validated source ownership: PTES solar and buffer from `buffer_charge_source`
+(default solar in the archived solar-only layout). Count direct delivery plus
+assigned store discharge, never charge; divide by total demand including unmet
+heat. Report storage inventory changes separately and flag the inclusion of
+initial stored heat in interpretation. Mixed-source ownership does not permit
+this assignment. Saved result tools derive it without solver work; see the
+[offline refresh command](c4f_system_integration.md#exchanges-origins-and-saved-tools).
 Physical restart resets those origin labels and controller memory. Use the
 explicit C4f comparison adapter for this topology; the archived C3 adapter's
 source assertions do not apply. See [C4f integration](c4f_system_integration.md)
