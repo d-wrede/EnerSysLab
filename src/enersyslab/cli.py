@@ -81,6 +81,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     solar.add_argument("weather_csv", type=Path)
     solar.add_argument("--output", type=Path, required=True)
+    solar.add_argument(
+        "--model",
+        choices=("legacy", "isotropic", "haydavies", "perez"),
+        default="legacy",
+    )
+    solar.add_argument(
+        "--solar-position", choices=("spa", "noaa"), default="spa"
+    )
+    solar.add_argument(
+        "--dni-policy",
+        choices=("extraterrestrial_cap", "cosine_floor"),
+        default="extraterrestrial_cap",
+    )
+    solar.add_argument("--samples-per-hour", type=int, default=12)
     for name in (
         "latitude-deg",
         "longitude-deg",
@@ -211,7 +225,15 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 }
             )
-            prepare_solar(args.weather_csv, args.output, geometry)
+            prepare_solar(
+                args.weather_csv,
+                args.output,
+                geometry,
+                model=args.model,
+                solar_position=args.solar_position,
+                dni_policy=args.dni_policy,
+                samples_per_hour=args.samples_per_hour,
+            )
             return 0
         if args.command == "import-try":
             from enersyslab.weather import import_try

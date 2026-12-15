@@ -1,0 +1,16 @@
+# Offline candidate only. Historical weather/solar files are never overwritten.
+weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+plant: ../plants/solar_70_reference.yaml
+collector: collectors
+output: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b
+geometry:
+  latitude_deg: 49.12812418
+  longitude_deg: 10.20565679
+  tilt_deg: 30
+  azimuth_deg: 180
+  albedo: 0.20
+preferred:
+  model: perez
+  solar_position: spa
+  dni_policy: extraterrestrial_cap
+  samples_per_hour: 12

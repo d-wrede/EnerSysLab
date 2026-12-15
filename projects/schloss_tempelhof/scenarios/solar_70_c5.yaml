@@ -1,0 +1,46 @@
+# C5 irradiance candidate for C5c; plant and controls inherited from C4.
+# Prepare with scripts/compare_solar_irradiance.py before execution.
+modular_version: plant-1
+plant: ../plants/solar_70_reference.yaml
+controls: ../controls/solar_70_reference.yaml
+scenario:
+  schema_version: '0.2'
+  duration_s: 31536000.0
+  numerical_profile: engineering
+  max_dt_s: 300
+  # Inherited initialization, not a calibrated periodic annual state.
+  initial_state:
+    ptes:
+      temperatures_deg_c:
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.4
+      - 48.3
+      - 48.4
+      - 47.8
+      - 47.8
+      ground_temperature_deg_c: 30.0
+    buffer:
+      temperature_deg_c: 50.0
+    boiler: {}
+    boiler_2: {}
+  # Constant indoor buffer boundary; PTES air follows the unchanged TRY.
+  storage_inputs:
+    ptes:
+      ambient_temperature_source: weather
+      far_ground_temperature_deg_c: 10.0
+    buffer:
+      ambient_temperature_deg_c: 20.0
+  inputs:
+    thermal:
+    - time_s: 0
+  # Prepared TRY2015 and demand; preserve timestamps and hourly irradiation.
+  sources:
+    thermal:
+      weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+      solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv
+      demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
+      time_offset_s: 0

@@ -297,6 +297,26 @@ interpolation; do not silently rebase a summer excerpt to January. Held boundary
 inputs and actual accepted times are part of the numerical contract. Private site
 data and unreviewed third-party files remain outside the public repository.
 
+Solar preparation defaults to the unchanged NOAA-midpoint/isotropic legacy
+method. The optional `solar-preprocessing` extra provides pvlib SPA and isotropic,
+Hay-Davies and Perez transposition, selected with `prepare-solar --model`.
+New variants reconstruct constant hourly DNI from the mean positive geometric
+solar-elevation factor, with an extraterrestrial cap and an explicit unresolved
+horizontal-direct diagnostic. Five-minute quadrature is the candidate default;
+the output remains an hourly interval mean. Fixed MEZ and a non-leap 2001 proxy
+calendar are explicit. Source horizontal irradiation is never rescaled.
+
+Extended prepared CSVs retain sky diffuse and ground reflection separately,
+alongside the existing beam, combined diffuse and one incidence angle per hour.
+The runtime validates those additional columns and uses the existing immutable
+`PlaneIrradiance` contract. The angle is beam-weighted geometry, independent of
+collector optics; all IAM remains in the collector, applied once. Sky and ground
+share the configured diffuse IAM, including anisotropic circumsolar radiation.
+This and the single-angle approximation are declared application limits, measured
+against sampled IAM in [C5b](c5b_solar_irradiance.md). pvlib is never imported or
+executed by simulation queries or integration steps. Historical C3/C4 scenarios
+and prepared files retain their original forcing; C5 is a separate candidate.
+
 Record native accepted `time_s`, `dt_s`, typed channels, actual state and interval
 exchange. Store initial dt=0 separately. Rejected trials are diagnostics, not
 physical samples. Use integrated energies or the method's consistent quadrature,

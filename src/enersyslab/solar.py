@@ -1,4 +1,4 @@
-"""Offline hourly isotropic transposition; no geometry in runtime queries."""
+"""Offline solar preparation and immutable runtime irradiance values."""
 
 import csv
 import hashlib
@@ -109,7 +109,45 @@ def plane_irradiance(hour, geometry):
     )
 
 
-def prepare_solar(weather_csv: Path, output: Path, geometry: Geometry):
+def prepare_solar(
+    weather_csv: Path,
+    output: Path,
+    geometry: Geometry,
+    *,
+    model="legacy",
+    solar_position="spa",
+    dni_policy="extraterrestrial_cap",
+    samples_per_hour=12,
+):
+    if model != "legacy":
+        # Optional dependency stays outside simulation imports and steps.
+        from enersyslab.solar_preprocessing import Transposition, transpose
+
+        options = Transposition(
+            model=model,
+            solar_position=solar_position,
+            dni_policy=dni_policy,
+            samples_per_hour=samples_per_hour,
+        )
+        weather = WeatherProvider.from_csv(weather_csv)
+        result = transpose(weather, geometry, options)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(result.columns)
+            writer.writerows(zip(*result.columns.values(), strict=True))
+        metadata = {
+            "method": "pvlib-hourly-v1",
+            **result.metadata,
+            "geometry": geometry.model_dump(),
+            "weather_sha256": sha256(weather_csv),
+            "solar_sha256": sha256(output),
+            "radiation_policy": "hourly interval mean held constant",
+        }
+        output.with_suffix(".metadata.json").write_text(
+            json.dumps(metadata, indent=2) + "\n"
+        )
+        return
     weather = WeatherProvider.from_csv(weather_csv)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as stream:
@@ -165,7 +203,14 @@ def load_solar(path: Path, weather: WeatherProvider, weather_path=None):
             "diffuse_w_per_m2",
             "incidence_angle_deg",
         ]
-        if reader.fieldnames not in (legacy, detailed):
+        extended = detailed + [
+            "sky_diffuse_w_per_m2",
+            "ground_reflected_w_per_m2",
+            "dni_w_per_m2",
+            "solar_elevation_deg",
+            "unresolved_direct_horizontal_w_per_m2",
+        ]
+        if reader.fieldnames not in (legacy, detailed, extended):
             raise ValueError("Invalid prepared solar columns")
         rows = list(reader)
     if len(rows) != len(weather.hours):
@@ -189,5 +234,19 @@ def load_solar(path: Path, weather: WeatherProvider, weather_path=None):
             ):
                 raise ValueError("Invalid prepared solar components/angle")
             value = PlaneIrradiance(beam, diffuse, angle)
+            if "sky_diffuse_w_per_m2" in row:
+                sky, ground, dni, elevation, residual = (
+                    float(row[key]) for key in extended[len(detailed) :]
+                )
+                if (
+                    not all(
+                        math.isfinite(x)
+                        for x in (sky, ground, dni, elevation, residual)
+                    )
+                    or min(sky, ground, dni, residual) < 0
+                    or not -90 <= elevation <= 90
+                    or not math.isclose(diffuse, sky + ground, abs_tol=1e-6)
+                ):
+                    raise ValueError("Invalid prepared solar diagnostics")
         values.append(value)
     return tuple(values)
