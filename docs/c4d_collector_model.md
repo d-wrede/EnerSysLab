@@ -15,7 +15,7 @@ That value must **not** replace beam-normal efficiency when applying separate
 beam/diffuse modifiers. The field uses gross-area coefficients and gross area.
 There is no evidence that the Solites reference simulation used this collector.
 
-The reusable [parameter mapping](../projects/solar_70/parameters/htheatstore_3020m2.yaml)
+The reusable [parameter mapping](../projects/schloss_tempelhof/parameters/htheatstore_3020m2.yaml)
 is intended for the `parameters` of an existing `quadratic_collector` component.
 It describes an equivalent 3020 m² gross field (not an integer module layout).
 For C4f, prepare solar forcing with south azimuth 180° and tilt 30°, assume no

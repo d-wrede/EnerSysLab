@@ -19,9 +19,7 @@ from enersyslab.solar import sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SCENARIO = (
-    ROOT
-    / "projects/schloss_tempelhof/scenarios"
-    / "try_stratified_solar_pump.yaml"
+    ROOT / "tests/fixtures/tempelhof_legacy/scenarios" / "try_stratified.yaml"
 )
 
 

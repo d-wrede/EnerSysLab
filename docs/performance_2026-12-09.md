@@ -294,17 +294,17 @@ is covered by a synthetic plain/profile CSV-equivalence regression.
 
 ```bash
 uv run --locked python scripts/benchmark_simulation.py \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --output results/profile-repeat --repeats 3
 
 uv run --locked python scripts/benchmark_routing_costs.py \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --output results/july-repeat --start-day 181 --days 1 --repeats 3 \
   --variants current mixed-buffer fixed-network fixed-solar dt150 dt300 \
   wide-hysteresis warm-ptes
 
 uv run --locked python scripts/benchmark_routing_costs.py \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --output results/winter-prototypes --start-day 0 --days 1 --repeats 3 \
   --variants current cached-flow bulk-buffer
 

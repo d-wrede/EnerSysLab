@@ -1,7 +1,7 @@
 # Tempelhof: two solar fields, direct supply and existing buffer
 
 The second executable variant builds on [Task 1](tempelhof_solar_70.md):
-[`tempelhof_direct_buffer.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_direct_buffer.yaml).
+[`tempelhof_direct_buffer.yaml`](../tests/fixtures/tempelhof_legacy/scenarios/tempelhof_direct_buffer.yaml).
 It compares **direct solar supply and the existing buffer together**. It does
 not isolate the contribution of either change. The Solites comparison reference
 is **70.7%**, from fifth-year operation; these runs cover the first TRY year.
@@ -102,7 +102,7 @@ branch roles, not a pressure or general junction solver. Constant-property water
 zero exchanger approach temperature, no collector inertia, no pipe losses and
 no pump electricity remain idealizations. There is no heat pump.
 
-[`controls_tempelhof_direct_buffer.yaml`](../projects/schloss_tempelhof/controls_tempelhof_direct_buffer.yaml)
+[`controls_tempelhof_direct_buffer.yaml`](../tests/fixtures/tempelhof_legacy/controls_tempelhof_direct_buffer.yaml)
 owns the routing assumptions:
 
 | Assumption | Configured value |
@@ -166,8 +166,8 @@ Use the prepared Task-1 weather and load; preparation is shared:
 
 ```bash
 uv run --locked python scripts/prepare_tempelhof_solar_70.py
-uv run --locked enersyslab validate projects/schloss_tempelhof/scenarios/tempelhof_direct_buffer.yaml
-uv run --locked --extra tes-1d enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_direct_buffer.yaml --output results/tempelhof_direct_buffer/final-year-1
+uv run --locked enersyslab validate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_direct_buffer.yaml
+uv run --locked --extra tes-1d enersyslab simulate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_direct_buffer.yaml --output results/tempelhof_direct_buffer/final-year-1
 uv run --locked python scripts/compare_tempelhof_direct_buffer.py results/tempelhof_solar_70/year-1 results/tempelhof_direct_buffer/final-year-1
 ```
 

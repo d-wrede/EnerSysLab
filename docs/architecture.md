@@ -219,6 +219,13 @@ states and numerical options are separate. A benchmark/experiment defines which
 scenarios or numerical settings to compare, not additional physical plant state.
 Each run constructs a fresh validated configuration and independent state.
 
+Maintained application entry points are indexed in their project README. Keep
+only variants with a current physical or validation purpose under `projects/`.
+Historical configurations required by executable regressions live in shared
+test fixtures; other obsolete versions remain in Git. Disposable experiments
+keep configuration and output together under ignored `scratch/`. This is an
+organizational convention, not a new YAML inheritance or configuration layer.
+
 Use the existing schema/version and model registry; never arbitrary imports or
 eval expressions in YAML. Structural and physical validation precede execution.
 Reject missing ports, incompatible media, multiple actuator/state owners,
@@ -323,6 +330,18 @@ irradiation/demand interval energy, calendar offsets and declared temperature
 interpolation; do not silently rebase a summer excerpt to January. Held boundary
 inputs and actual accepted times are part of the numerical contract. Private site
 data and unreviewed third-party files remain outside the public repository.
+
+Full local result archives are retained for active work and explicitly selected
+references, protected with a `.keep` marker in the run or its enclosing directory.
+The inspection/cleanup script `scripts/manage_results.py` reports logical file
+sizes against a default 5 GiB budget and previews explicit run deletions; only
+`--apply` deletes them. It does not follow symlinks or delete protected runs.
+Unclassified files remain visible in the total and require manual review.
+Finished disposable experiments should retain only required compact provenance,
+metrics and conclusions in existing evidence/documentation before removal.
+Compact evidence cannot replace native traces for replay, restart or detailed
+numerical comparisons; keep full reference archives while those uses remain.
+This policy does not change exports or the accepted-step recording contract.
 
 Solar preparation defaults to the unchanged NOAA-midpoint/isotropic legacy
 method. The optional `solar-preprocessing` extra provides pvlib SPA and isotropic,

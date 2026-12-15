@@ -3,8 +3,8 @@ plant: ../plant.yaml
 controls: ../controls.yaml
 duration_s: 31536000.0
 weather:
-  weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
-  solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar.csv
+  weather_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  solar_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar.csv
 # Initial state, surrounding soil temperature and solver settings are assumptions.
 initial_state:
   ptes:

@@ -49,11 +49,9 @@ def run(**kwargs):
 
 
 def test_original_physical_parameters_controls_and_initial_states_preserved():
-    modular = read_yaml(
-        ROOT / "projects/schloss_tempelhof/plant_modular_solar_70.yaml"
-    )
+    modular = read_yaml(ROOT / "examples/modular_routing/plant.yaml")
     original = read_yaml(
-        ROOT / "projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml"
+        ROOT / "tests/fixtures/tempelhof_legacy/plant_tempelhof_solar_70.yaml"
     )
     assert modular["components"] == original["components"]
     assert modular["media"] == original["media"]
@@ -61,28 +59,30 @@ def test_original_physical_parameters_controls_and_initial_states_preserved():
         (x["from"], x["to"]) for x in original["connections"]
     ]
     original_controls = read_yaml(
-        ROOT / "projects/schloss_tempelhof/controls_tempelhof_solar_70.yaml"
+        ROOT
+        / "tests/fixtures/tempelhof_legacy"
+        / "controls_tempelhof_solar_70.yaml"
     )
     modular_controls = read_yaml(
-        ROOT / "projects/schloss_tempelhof/controls_modular_solar_70.yaml"
+        ROOT / "examples/modular_routing/controls.yaml"
     )
     assert modular_controls["assemblies"]["thermal"] == original_controls
     old = read_yaml(
-        ROOT / "projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml"
+        ROOT
+        / "tests/fixtures/tempelhof_legacy/scenarios"
+        / "tempelhof_solar_70.yaml"
     )
-    for season in ("summer", "winter"):
-        new = read_yaml(
-            ROOT
-            / "projects/schloss_tempelhof/scenarios"
-            / f"modular_solar_70_{season}.yaml"
-        )["scenario"]
-        assert new["storage_inputs"] == old["inputs"]
-        assert new["max_dt_s"] == old["solver"]["max_dt_s"]
-        for name in ("ptes", "buffer"):
-            assert new["initial_state"][name] == old["initial_state"][name]
-        for field in ("weather_csv", "solar_csv"):
-            assert new["sources"]["thermal"][field] == old["weather"][field]
-        assert new["sources"]["thermal"]["demand_csv"] == old["demand_csv"]
+    new = read_yaml(
+        ROOT
+        / "tests/fixtures/tempelhof_legacy/scenarios/modular_solar_70.yaml"
+    )["scenario"]
+    assert new["storage_inputs"] == old["inputs"]
+    assert new["max_dt_s"] == old["solver"]["max_dt_s"]
+    for name in ("ptes", "buffer"):
+        assert new["initial_state"][name] == old["initial_state"][name]
+    for field in ("weather_csv", "solar_csv"):
+        assert new["sources"]["thermal"][field] == old["weather"][field]
+    assert new["sources"]["thermal"]["demand_csv"] == old["demand_csv"]
 
 
 def test_solar_direct_and_joint_charging_close_independent_port_exchanges():

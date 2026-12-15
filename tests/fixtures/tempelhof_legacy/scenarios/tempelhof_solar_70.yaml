@@ -6,11 +6,11 @@ plant: ../plant_tempelhof_solar_70.yaml
 controls: ../controls_tempelhof_solar_70.yaml
 duration_s: 31536000.0
 weather:
-  weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
-  solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
+  weather_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  solar_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
 # Requested network heat, not collector production; coverage denominator.
 # No electricity consumption or PV allocation is configured.
-demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
+demand_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
 initial_state:
   ptes:
     temperatures_deg_c: [48.4, 48.4, 48.4, 48.4, 48.4, 48.4, 48.3, 48.4, 47.8, 47.8]

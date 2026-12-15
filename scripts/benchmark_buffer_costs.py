@@ -24,7 +24,7 @@ from enersyslab.config import Plant, read_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PLANT = (
-    ROOT / "projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml"
+    ROOT / "tests/fixtures/tempelhof_legacy/plant_tempelhof_solar_70.yaml"
 )
 
 

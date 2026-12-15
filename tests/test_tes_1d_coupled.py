@@ -19,7 +19,7 @@ from enersyslab.config import Water, load_configuration, read_yaml  # noqa: E402
 from enersyslab.simulation import AcceptedScope, build_simulation  # noqa: E402
 from tests.test_thermal_system import synthetic_case  # noqa: E402
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 @pytest.mark.parametrize("feedback", [False, True])

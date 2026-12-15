@@ -196,7 +196,7 @@ def test_ground_profile_reset_and_shared_production_construction():
 def test_solar70_storage_parameters_are_accepted_without_design_changes():
     data = load_modular(EXAMPLE).model_dump()
     plant = read_yaml(
-        ROOT / "projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml"
+        ROOT / "tests/fixtures/tempelhof_legacy/plant_tempelhof_solar_70.yaml"
     )
     for target, source in (("tes", "ptes"), ("buffer", "buffer")):
         parameters = plant["components"][source]["parameters"]
@@ -220,7 +220,7 @@ def test_large_ptes_short_explicit_comparison(loss):
     # admitted to explicit-single coupling.
     p = data["plant"]["components"]["tes"]["parameters"]
     original = read_yaml(
-        ROOT / "projects/schloss_tempelhof/plant_tempelhof_solar_70.yaml"
+        ROOT / "tests/fixtures/tempelhof_legacy/plant_tempelhof_solar_70.yaml"
     )
     p.update(original["components"]["ptes"]["parameters"])
     p.update(

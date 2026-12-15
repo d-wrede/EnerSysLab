@@ -25,7 +25,7 @@ from enersyslab.weather import WeatherProvider
 from tests.test_solar_routing import fixture_scenario
 from tests.test_storage_geometry import parameters
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def ground_parameters(layers=4):

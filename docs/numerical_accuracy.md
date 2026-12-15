@@ -536,9 +536,11 @@ this isolates step sensitivity rather than replaying full controller history.
 The window has the same number of boiler starts, with running-time differences
 of -225 s (300 versus 75 s) and +75 s (37.5 versus 75 s).
 
-300 s remains the regular entry for the validated annual-energy purpose;
-`modular_solar_70_detailed.yaml` provides the 75 s reference for more detailed
-transient work. Local supply-power and switching trajectories require finer
+300 s remains the regular entry for the validated annual-energy purpose.
+The historical `modular_solar_70_detailed.yaml` supplied the matched C3 75 s
+reference; that redundant scenario is now retained in Git history. Current
+entries are indexed in the [project README](../projects/schloss_tempelhof/README.md).
+Local supply-power and switching trajectories require finer
 assessment: maximum instantaneous delivered-power difference is about 101 kW
 and supply-deficit difference 14.6 K, despite time-weighted differences of
 31.9 W and 0.00477 K. Annual agreement is not a transient-control certificate.

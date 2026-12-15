@@ -312,3 +312,50 @@ Final verification: **1,539 tests passed** in 152.85 s (43 warnings,
 including existing plotting warnings and the upstream Pandas deprecation).
 `ruff check .` and `ruff format --check .` pass. Both the synthetic thermal-loop
 configuration and the prepared C5 scenario validate successfully.
+
+## Historical NOAA-midpoint transposition
+
+The original illustrative TRY example used south-facing collectors at 40° tilt.
+The description below preserves its method and assumptions, previously recorded
+in the project README. Current application geometry is declared in prepared
+input metadata; C5b's pvlib candidates above are separate methods.
+
+Transposition is an **offline** step (`prepare-solar`), producing hourly
+`solar.csv` plus `solar.metadata.json` with geometry, method and checksums.
+Runtime rejects a modified solar file or one prepared from different weather.
+DWD `B` is direct **horizontal** radiation; `D` is diffuse horizontal radiation.
+Both are preceding-hour means. The time origin is January 1 00:00 fixed MEZ
+(UTC+01:00, no DST), with no observed calendar year assigned to TRY2015.
+
+The implementation evaluates the approximate
+[NOAA solar-position equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)
+at each hour's midpoint of an abstract 365-day year. Equation of time and east
+longitude convert MEZ to apparent solar time. The solar unit vector is expressed
+as east/north/up; its dot product with the collector normal gives `cos(theta)`.
+Azimuth is clockwise from north: the assumed 180° is south; assumed tilt
+`beta=40°` is measured from horizontal.
+
+```text
+GHI = B + D
+G_beam = B * max(cos(theta), 0) / max(cos(zenith), 0.1)  [sun above horizon]
+G_beam = 0                                            [sun below horizon]
+G_sky = D * (1 + cos(beta)) / 2
+G_ground = GHI * albedo * (1 - cos(beta)) / 2
+G_POA = G_beam + G_sky + G_ground
+```
+
+The [isotropic sky model](https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.irradiance.isotropic.html)
+and [beam/sky/ground decomposition](https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.irradiance.get_total_irradiance.html)
+are used without a pvlib runtime dependency. Assumed albedo is 0.2. The
+`cos(zenith)` floor of 0.1 limits ill-conditioned low-sun reconstruction of DNI;
+it intentionally reduces low-sun beam estimates. Below-horizon midpoint beam
+is discarded even if the hourly mean includes sunrise/sunset radiation. Sky and
+ground components remain as given. Midpoint geometry, isotropic sky and the
+low-sun treatment are approximations, not measured collector-plane irradiance.
+
+Each derived POA value is treated as an hourly mean and held over the source
+hour. Horizontal input energy remains unchanged in `weather.csv`; transposition
+changes incident energy by the documented orientation factors. POA incident
+energy integrates exactly over irregular subhour steps, with no interpolation
+of radiation across hour boundaries. Temperature is still interpolated linearly
+between hourly centres, holding the first/last sample over the outer half hour.

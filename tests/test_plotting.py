@@ -205,7 +205,7 @@ def test_small_1d_run_exports_layers_and_held_signals(tmp_path):
 
     path = synthetic_case(tmp_path)
     scenario = load_configuration(path)[1].model_dump()
-    project = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+    project = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
     plant = Plant.model_validate(
         read_yaml(project / "plant_stratified.yaml")
     ).model_dump(by_alias=True)

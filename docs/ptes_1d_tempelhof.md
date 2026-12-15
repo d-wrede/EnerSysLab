@@ -11,9 +11,9 @@ UA 250 W/K and storage surroundings at 283.15 K.
 
 ```bash
 uv run --locked --extra tes-1d enersyslab validate \
-  projects/schloss_tempelhof/scenarios/try_stratified.yaml
+  tests/fixtures/tempelhof_legacy/scenarios/try_stratified.yaml
 uv run --locked --extra tes-1d enersyslab simulate \
-  projects/schloss_tempelhof/scenarios/try_stratified.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/try_stratified.yaml \
   --duration-s 259200 --output results/ptes-smoke
 uv run --locked --extra tes-1d python scripts/compare_ptes.py
 uv run --locked --extra tes-1d python scripts/compare_ptes.py \
@@ -302,8 +302,9 @@ and all per-run manifests remain available with the annual comparison artifact.
 ## Physical plausibility review (2026-12-06)
 
 The operational scenario now selects `controls.yaml`, so the solar pump is
-controlled. `try_stratified_solar_pump.yaml` remains an equivalent entry point.
-Both use five layers and the full TRY year. The four logical circuit ports
+controlled. The equivalent `try_stratified_solar_pump.yaml` was subsequently
+removed; use `tests/fixtures/tempelhof_legacy/scenarios/try_stratified.yaml`
+for this historical five-layer, full-TRY regression. The four logical circuit ports
 are now explicitly at two height levels: 0 m and 10 m. This expresses the
 requested flow directions, but does not add an external shared manifold or a
 hydraulic pressure calculation. Earlier run manifests retain their original

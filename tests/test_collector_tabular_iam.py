@@ -16,7 +16,7 @@ from enersyslab.solar_operating_point import NativeCollector
 from tests.test_quadratic_collector import PARAMETERS
 
 REFERENCE = Path(__file__).parents[1] / (
-    "projects/solar_70/parameters/htheatstore_3020m2.yaml"
+    "projects/schloss_tempelhof/parameters/htheatstore_3020m2.yaml"
 )
 
 

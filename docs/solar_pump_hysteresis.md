@@ -74,7 +74,7 @@ Run the controlled 1D example through its YAML entry point:
 
 ```bash
 uv run --locked --extra tes-1d enersyslab simulate \
-  projects/schloss_tempelhof/scenarios/try_stratified_solar_pump.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/try_stratified.yaml \
   --output results/solar-pump-controlled
 ```
 

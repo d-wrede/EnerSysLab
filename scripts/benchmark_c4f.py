@@ -37,13 +37,11 @@ def main():
     root = Path(__file__).resolve().parents[1]
     project = root / "projects/schloss_tempelhof"
     entry = (
-        project
-        / "scenarios"
-        / (
-            "modular_solar_70_engineering.yaml"
-            if args.baseline
-            else "solar_70_reference.yaml"
-        )
+        root
+        / "tests/fixtures/tempelhof_legacy/scenarios"
+        / "modular_solar_70_engineering.yaml"
+        if args.baseline
+        else project / "scenarios/solar_70_reference.yaml"
     )
     metadata = json.loads(args.windows.read_text())
     windows = metadata["windows"]

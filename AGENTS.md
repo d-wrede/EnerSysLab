@@ -90,6 +90,19 @@ to those contracts.
   of the mandatory unit-test run.
 - Use small synthetic fixtures for tests and public examples. Keep private site
   measurements and unreviewed third-party data out of the public repository.
+- Keep `projects/` limited to maintained applications. Each project README must
+  list its supported scenario entry points, plant/control files and variant
+  purpose. Update existing configurations; retain a new variant only for an
+  ongoing physical or validation question. No agent/task-specific projects.
+- Put disposable configurations and runs together under ignored `scratch/`;
+  remove them after extracting required evidence. Preserve obsolete configuration
+  in Git, or in shared test fixtures only where executable regressions need it.
+- Keep full results only for current work and explicitly retained references.
+  Protect reference runs with `.keep`; inspect `scripts/manage_results.py` before
+  large runs and at handoff. The local `results/` budget is 5 GiB by default;
+  disclose a required exception. Prune only explicitly selected disposable runs,
+  retaining compact provenance/metrics needed by maintained evidence. Never
+  reduce accepted-step recording or relax numerical settings to save disk space.
 
 ## Documentation
 

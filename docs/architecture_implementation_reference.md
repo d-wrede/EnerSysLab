@@ -612,7 +612,7 @@ accepted-step and held-interval observation semantics remain unchanged.
 isotropic sky/ground transposition **offline**. B remains direct horizontal,
 not DNI. Solar CSV and metadata record geometry, fixed-MEZ convention, low-sun
 regularization, method and input/output checksums. Runtime verifies their
-association. See [equations and assumptions](../projects/schloss_tempelhof/README.md#horizontal-radiation-to-the-collector-plane).
+association. See [equations and assumptions](c5b_solar_irradiance.md#historical-noaa-midpoint-transposition).
 
 `try_simulation` reduces the validated series topology around the single tank to
 inlet streams: zero-capacity devices apply their heat through `Q/(m_dot*cp)`.
@@ -645,7 +645,7 @@ are documented in [the run record](schloss_tempelhof_run.md).
 
 ### Implemented optional stratified weather runtime
 
-`projects/schloss_tempelhof/plant_stratified.yaml` selects the registered
+`tests/fixtures/tempelhof_legacy/plant_stratified.yaml` selects the registered
 `stratified_water_1d` contract with geometry, layer count, four port heights,
 conductivity, advection and ambient loss model. `geometry` defaults to
 `cylinder`, retaining volume/height behavior for existing YAMLs. The optional

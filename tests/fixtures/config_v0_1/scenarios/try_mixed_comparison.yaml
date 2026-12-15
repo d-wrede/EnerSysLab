@@ -4,8 +4,8 @@ plant: ../plant.yaml
 controls: ../controls_ptes_comparison.yaml
 duration_s: 31536000.0
 weather:
-  weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
-  solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar.csv
+  weather_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  solar_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar.csv
 initial_state:
   ptes:
     temperature_k: 333.15

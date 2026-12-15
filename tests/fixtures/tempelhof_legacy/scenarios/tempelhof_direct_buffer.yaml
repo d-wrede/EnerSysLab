@@ -5,9 +5,9 @@ plant: ../plant_tempelhof_direct_buffer.yaml
 controls: ../controls_tempelhof_direct_buffer.yaml
 duration_s: 31536000.0
 weather:
-  weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
-  solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
-demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
+  weather_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+  solar_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
+demand_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
 initial_state:
   ptes:
     temperatures_deg_c:

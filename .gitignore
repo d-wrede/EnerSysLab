@@ -232,6 +232,9 @@ __marimo__/
 # Generated local simulation traces and balances.
 /results/
 
+# Disposable experiments: configuration and output belong together.
+/scratch/
+
 # Viewer dependencies and local run data.
 /viewer/node_modules/
 /viewer/public/replay.json

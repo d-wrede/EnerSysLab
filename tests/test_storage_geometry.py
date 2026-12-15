@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from enersyslab.annual_report import calendar_report
 from enersyslab.config import StratifiedParameters, Water, read_yaml
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def parameters():

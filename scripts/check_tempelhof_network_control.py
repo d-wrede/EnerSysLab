@@ -15,7 +15,7 @@ from enersyslab.solar import Geometry, prepare_solar
 from enersyslab.weather import WeatherHour
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "projects/schloss_tempelhof"
+PROJECT = ROOT / "tests/fixtures/tempelhof_legacy"
 
 
 def run_case(output, demands, ptes_temperature, buffer_temperature):

@@ -18,7 +18,7 @@ from enersyslab.solar_routing import route_substation_network
 from enersyslab.weather import WeatherHour
 from tests.test_demand_profile import write_demand
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def configuration():

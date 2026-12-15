@@ -14,10 +14,10 @@ Use any validated scenario through the normal YAML entry point:
 uv run --locked enersyslab simulate examples/thermal_loop/scenarios/synthetic.yaml \
   --duration 30m --profile --output results/loop-profile
 uv run --locked --extra tes-1d enersyslab simulate \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --duration 7d --profile --output results/tempelhof-week
 uv run --locked --extra tes-1d --extra profiling enersyslab simulate \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --duration 7d --profile --profiler pyinstrument \
   --output results/tempelhof-week-stacks
 ```
@@ -124,7 +124,7 @@ solar-operation benchmark.
 ```bash
 uv run --locked --extra tes-1d --extra profiling python \
   scripts/benchmark_simulation.py \
-  projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --output /tmp/enersyslab-performance --repeats 3
 ```
 
@@ -392,7 +392,7 @@ not model changes introduced by the transfer optimization.
 The synthetic thermal-loop YAML validation passed. YAML CLI execution also
 passed for three-hour synthetic mixed and soil-coupled weather fixtures,
 both frozen seven-day configurations with `--profile`, and
-`projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml --duration 1d`
+`tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml --duration 1d`
 with `--extra tes-1d`. Every run passed its physical/energy gates. The synthetic
 fixture YAMLs and CLI outputs are local under
 `/tmp/enersyslab-transfer-production/cli-synthetic`, `mixed-cli` and `ground-cli`;
@@ -1065,7 +1065,7 @@ Use the optional POSIX worker for persistent progress during a bounded run:
 ```bash
 timeout -k 5s 660s uv run --locked --extra tes-1d python \
   scripts/accept_modular_release.py \
-  projects/schloss_tempelhof/scenarios/modular_solar_70_engineering.yaml \
+  tests/fixtures/tempelhof_legacy/scenarios/modular_solar_70_engineering.yaml \
   --output /tmp/solar70-release --integration-limit-s 540
 ```
 

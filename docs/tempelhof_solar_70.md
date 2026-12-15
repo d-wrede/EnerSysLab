@@ -2,7 +2,7 @@
 
 This is a provisional model comparison, not a reproduction of the Solites
 TRNSYS model or a calibration against measurements. Entry point:
-[`tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml).
+[`tempelhof_solar_70.yaml`](../tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml).
 The original operational scenarios and controls remain available unchanged.
 
 ## Pump roles and reduced heat paths
@@ -43,7 +43,7 @@ provides neither. Missing metrics and zero-denominator coverage are omitted.
 
 The `tempelhof_solar_70` entry point now uses the existing
 `direct_buffer_ptes` assembly and
-[`controls_tempelhof_solar_70.yaml`](../projects/schloss_tempelhof/controls_tempelhof_solar_70.yaml).
+[`controls_tempelhof_solar_70.yaml`](../tests/fixtures/tempelhof_legacy/controls_tempelhof_solar_70.yaml).
 The **2 × 7.5 m³ existing buffers** are represented by one **stratified
 15 m³ cylinder with five equal-height layers**. Provisional water height is
 3 m; the inner diameter derived from volume and height is 2.523 m. This
@@ -116,7 +116,7 @@ single-store exports with `calendar_energy_report.json`.
 A short run uses the ordinary scenario entry point without editing its duration:
 
 ```bash
-uv run --locked enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+uv run --locked enersyslab simulate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --duration 2d --output /tmp/enersyslab-quadratic-solar-70
 ```
 
@@ -221,7 +221,7 @@ temperatures, use the exported `restart_state.yaml` together with the original
 scenario:
 
 ```bash
-uv run --locked enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml \
+uv run --locked enersyslab simulate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml \
   --initial-state-from results/tempelhof_solar_70/year-1 \
   --output results/tempelhof_solar_70/year-2
 ```
@@ -342,8 +342,8 @@ From the repository root, with the local TRY2015 prepared weather available:
 
 ```bash
 uv run --locked python scripts/prepare_tempelhof_solar_70.py
-uv run --locked enersyslab validate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml
-uv run --locked --extra tes-1d enersyslab simulate projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml --output results/tempelhof_solar_70/year-1
+uv run --locked enersyslab validate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml
+uv run --locked --extra tes-1d enersyslab simulate tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml --output results/tempelhof_solar_70/year-1
 uv run --locked python scripts/report_tempelhof_solar_70.py results/tempelhof_solar_70/year-1
 uv run --locked enersyslab plot results/tempelhof_solar_70/year-1
 ```

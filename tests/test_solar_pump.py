@@ -26,7 +26,7 @@ from enersyslab.solar import (
 )
 from enersyslab.weather import WeatherHour
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def pump_case(

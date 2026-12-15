@@ -14,7 +14,7 @@ from enersyslab.simulation import build_simulation
 from enersyslab.solar import Geometry, plane_irradiance, prepare_solar
 from enersyslab.weather import WeatherHour
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def synthetic_case(tmp_path, source=PROJECT, *, house=False):

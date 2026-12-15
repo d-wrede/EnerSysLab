@@ -18,7 +18,7 @@ from enersyslab.config import load_configuration
 from enersyslab.results import read_result_json, read_trace, write_result_json
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "projects/schloss_tempelhof"
+PROJECT = ROOT / "tests/fixtures/tempelhof_legacy"
 ENERGIES = [
     "solar_energy_j",
     "boiler_energy_j",

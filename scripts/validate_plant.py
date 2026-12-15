@@ -20,7 +20,7 @@ from enersyslab.validation import physical_checks
 from enersyslab.weather import WeatherHour
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "projects/schloss_tempelhof"
+PROJECT = ROOT / "tests/fixtures/tempelhof_legacy"
 SCENARIO = PROJECT / "scenarios/try_stratified.yaml"
 ENERGIES = (
     "solar_energy_j",

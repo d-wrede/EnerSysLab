@@ -401,8 +401,11 @@ def test_capped_lossy_branch_finds_largest_interior_operating_point():
 
 
 def test_c5c_configuration_preserves_c4_and_checks_pump_capacity():
+    from pathlib import Path
+
     from enersyslab.modular_config import ModularConfiguration, load_modular
-    from tests.test_solar_routing import PROJECT
+
+    PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
 
     c4 = load_modular(PROJECT / "scenarios/solar_70_reference.yaml")
     c5 = load_modular(PROJECT / "scenarios/solar_70_c5c.yaml")

@@ -1,7 +1,7 @@
-# Full-period configuration; use the short seasonal entries for validation.
+# Historical full-period migration fixture; shorten explicit comparison runs.
 modular_version: plant-1
-plant: ../plant_modular_solar_70.yaml
-controls: ../controls_modular_solar_70.yaml
+plant: ../../../../examples/modular_routing/plant.yaml
+controls: ../../../../examples/modular_routing/controls.yaml
 scenario:
   schema_version: '0.2'
   duration_s: 31536000.0
@@ -40,7 +40,7 @@ scenario:
     - time_s: 0
   sources:
     thermal:
-      weather_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
-      solar_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
-      demand_csv: ../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
+      weather_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv
+      solar_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/solar_south_30.csv
+      demand_csv: ../../../../data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv
       time_offset_s: 0

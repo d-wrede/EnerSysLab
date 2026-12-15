@@ -751,14 +751,14 @@ def main():
         "--scenario",
         type=Path,
         default=Path(
-            "projects/schloss_tempelhof/scenarios/tempelhof_solar_70.yaml"
+            "tests/fixtures/tempelhof_legacy/scenarios/tempelhof_solar_70.yaml"
         ),
     )
     parser.add_argument(
         "--modular-scenario",
         type=Path,
         default=Path(
-            "projects/schloss_tempelhof/scenarios/modular_solar_70.yaml"
+            "tests/fixtures/tempelhof_legacy/scenarios/modular_solar_70.yaml"
         ),
     )
     parser.add_argument(

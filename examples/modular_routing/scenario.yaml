@@ -1,6 +1,6 @@
 modular_version: plant-1
-plant: ../../projects/schloss_tempelhof/plant_modular_solar_70.yaml
-controls: ../../projects/schloss_tempelhof/controls_modular_solar_70.yaml
+plant: plant.yaml
+controls: controls.yaml
 scenario:
   schema_version: '0.2'
   duration_s: 1800

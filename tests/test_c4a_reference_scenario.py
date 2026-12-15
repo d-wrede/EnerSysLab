@@ -13,7 +13,11 @@ from enersyslab.pellet import BoilerState, boiler_interval
 
 ROOT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
 ENTRY = ROOT / "scenarios/solar_70_reference.yaml"
-BASELINE = ROOT / "scenarios/modular_solar_70_engineering.yaml"
+BASELINE = (
+    Path(__file__).parents[1]
+    / "tests/fixtures/tempelhof_legacy/scenarios"
+    / "modular_solar_70_engineering.yaml"
+)
 
 
 def test_reference_integrates_c4_without_changing_c3_design():

@@ -12,7 +12,7 @@ from enersyslab.solar_routing import route_heat
 from tests.test_demand_profile import write_demand
 from tests.test_thermal_system import synthetic_case
 
-PROJECT = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+PROJECT = Path(__file__).parents[1] / "tests/fixtures/tempelhof_legacy"
 
 
 def configuration():
@@ -250,7 +250,7 @@ def test_two_saved_variants_compare_with_identical_synthetic_forcing(tmp_path):
     baseline = tmp_path / "baseline"
     build_simulation(*load_configuration(path)).run().export(baseline)
     compare = runpy.run_path(
-        PROJECT.parents[1] / "scripts/compare_tempelhof_direct_buffer.py"
+        PROJECT.parents[2] / "scripts/compare_tempelhof_direct_buffer.py"
     )["compare"]
     report = compare(baseline, variant, tmp_path / "comparison")
     assert all(report["forcing_checks"].values())

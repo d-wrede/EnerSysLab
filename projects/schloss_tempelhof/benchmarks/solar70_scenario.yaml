@@ -1,4 +1,4 @@
-controls: ../controls_modular_solar_70.yaml
+controls: ../../../examples/modular_routing/controls.yaml
 modular_version: plant-1
 plant: solar70_variant_e.yaml
 scenario:
