@@ -16,6 +16,40 @@ from enersyslab.results import (
 )
 
 
+def solar_operating_summary(rows):
+    """Duration-weighted metrics from accepted interval diagnostics."""
+    flow = np.array([r["routing"]["new_mass_flow_kg_per_s"] for r in rows])
+    dt = np.array([r["dt_s"] for r in rows])
+    active = flow > 0
+    order = np.argsort(flow[active], kind="stable")
+    values, weights = flow[active][order], dt[active][order]
+    cumulative = np.cumsum(weights)
+
+    def percentile(fraction):
+        return (
+            float(
+                values[np.searchsorted(cumulative, fraction * cumulative[-1])]
+            )
+            if len(values)
+            else 0.0
+        )
+
+    def hours(key):
+        return sum(r["dt_s"] * r["routing"].get(key, 0) for r in rows) / 3600
+
+    return dict(
+        maximum_mass_flow_kg_per_s=float(max(flow, default=0)),
+        operating_p95_mass_flow_kg_per_s=percentile(0.95),
+        operating_p99_mass_flow_kg_per_s=percentile(0.99),
+        maximum_mass_flow_hours=hours("new_mass_flow_limited"),
+        thermal_curtailment_hours=hours("new_thermal_curtailment_active"),
+        thermal_curtailed_energy_mwh=hours("new_thermal_curtailment_power_w")
+        / 1e6,
+        sink_curtailed_energy_mwh=hours("new_sink_curtailment_power_w") / 1e6,
+        pump_starts=int(np.count_nonzero(active & ~np.r_[False, active[:-1]])),
+    )
+
+
 def storage_observations(member, *, candidate=None):
     """Observe an actual TES state; never substitute withdrawal means."""
     model = candidate.model if candidate else member.model
@@ -263,6 +297,26 @@ def export_routed(runtime, result, directory):
                     outlet_temperature_k=rate["new_outlet_temperature_k"],
                     mass_flow_kg_per_s=rate["new_mass_flow_kg_per_s"],
                     irradiance_w_per_m2=row["irradiance_w_per_m2"],
+                    **{
+                        key.removeprefix("new_"): value
+                        for key, value in rate.items()
+                        if key.startswith("new_")
+                        and key.removeprefix("new_")
+                        in (
+                            "charge_target_temperature_k",
+                            "charge_actual_temperature_k",
+                            "collector_outlet_temperature_k",
+                            "charge_top_difference_k",
+                            "unbounded_outlet_temperature_k",
+                            "thermal_curtailment_power_w",
+                            "sink_curtailment_power_w",
+                            "thermal_curtailment_active",
+                            "mass_flow_limited",
+                            "operating_mode",
+                            "no_heat_sink",
+                            "temperature_unreachable",
+                        )
+                    },
                 )
             )
         save(layout.solar_collector, solar, interval=solar[0].keys())
@@ -308,6 +362,7 @@ def export_routed(runtime, result, directory):
                 totals[
                     key.removeprefix("routing_").removesuffix("_energy_j")
                 ] = float(ptes[key][-1]) / 3.6e9
+        totals["solar_operation"] = solar_operating_summary(rows)
         totals.pop("unknown_network", None)
         totals["origin_accounting"] = ATTRIBUTION
         totals["solar_thermal_demand_coverage_percent"] = (

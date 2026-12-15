@@ -107,6 +107,14 @@ def validate_routed(config, name):
             raise ValueError(
                 "Initial pellet buffer exceeds maximum temperature"
             )
+    storage_limit = control.routing.maximum_storage_temperature_k
+    initial_temperatures = s.initial_state[a.storage].temperatures_k
+    if (
+        storage_limit is not None
+        and initial_temperatures is not None
+        and max(initial_temperatures) > storage_limit
+    ):
+        raise ValueError("Initial storage exceeds maximum temperature")
     RoutingSupervisor(
         routing_components(config, name), control.routing, cascade[0]
     )

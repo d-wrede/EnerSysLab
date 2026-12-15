@@ -308,6 +308,13 @@ class RoutingSupervisor:
     ):
         from enersyslab.numerical_options import RoutedNumerics
 
+        if components.supply_pipe is None and (
+            routing.maximum_charge_temperature_k is not None
+            or routing.maximum_storage_temperature_k is not None
+        ):
+            raise ValueError(
+                "Separate solar thermal limits require the piped field"
+            )
         self._plant = components._production_view()
         self._plant.numerics = (numerics or RoutedNumerics()).model_copy(
             deep=True

@@ -33,6 +33,9 @@ for _name in (
     "design_supply_temperature_deg_c",
     "minimum_supply_temperature_deg_c",
     "maximum_temperature_deg_c",
+    "charge_target_limit_temperature_deg_c",
+    "maximum_charge_temperature_deg_c",
+    "maximum_storage_temperature_deg_c",
     "charge_temperature_deg_c",
     "maximum_buffer_temperature_deg_c",
     "temperature_deg_c",
@@ -554,9 +557,28 @@ class SolarRoutingControl(Contract):
     discharge_margin_k: NonNegative = 2.0
     maximum_temperature_k: Positive = 363.15
     startup_difference_k: NonNegative = 2.0
+    charge_target_limit_temperature_k: Positive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    maximum_charge_temperature_k: Positive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    maximum_storage_temperature_k: Positive | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     field_flows: dict[Literal["existing", "new"], SolarFieldFlowControl] = (
         Field(default_factory=dict)
     )
+
+    def charge_target(self, top: float, running: bool) -> float:
+        """Minimum inlet temperature with capped startup lift."""
+        target = top + self.charge_difference_k
+        if not running:
+            target += self.startup_difference_k
+        if self.charge_target_limit_temperature_k is not None:
+            target = min(target, self.charge_target_limit_temperature_k)
+        return target
 
 
 class Controls(VersionedContract):
