@@ -461,6 +461,15 @@ class RoutedCoordinator(IntervalCoordinator):
         route, streams, headers = self.routing_pending
         physical = super().prepare_sample(t, dt)
         o, cascade, r = route.network, route.cascade, route.rates
+        storage_limit = (
+            self.assembly.controls.routing.maximum_storage_temperature_k
+        )
+        if (
+            storage_limit is not None
+            and max(candidate.members[0].result.state.temperatures + 273.15)
+            > storage_limit + 1e-8
+        ):
+            raise ValueError("Thermal storage exceeds maximum temperature")
         _gate(
             dt * (o.demand_power_w - o.delivered_power_w - o.unmet_power_w),
             dt * o.demand_power_w,

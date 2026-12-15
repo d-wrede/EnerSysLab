@@ -148,6 +148,7 @@ def piped_operating_point(
     flow,
     limits,
     forced_flow=None,
+    maximum_delivery_temperature_k=None,
 ):
     """Full-field branch point; admission observes delivered temperature."""
     numerics = getattr(plant, "numerics", None)
@@ -160,11 +161,34 @@ def piped_operating_point(
     )
     parameters = plant.components[name].parameters
 
-    def evaluate(mass):
+    def evaluate(mass, *, unbounded=False):
         work["solar_evaluations"] = work.get("solar_evaluations", 0) + 1
         inlet, back_loss = back.evaluate(returned, mass, cp)
         outlet, _ = collector_outlet(parameters, poa, inlet, ambient, mass, cp)
-        outlet = min(control.maximum_temperature_k, outlet)
+        maximum = control.maximum_temperature_k
+        if maximum_delivery_temperature_k is not None and (
+            maximum_delivery_temperature_k < maximum
+            or maximum_delivery_temperature_k < supply.ambient_temperature_k
+        ):
+            from math import exp
+
+            maximum = min(
+                maximum,
+                supply.ambient_temperature_k
+                + (
+                    maximum_delivery_temperature_k
+                    - supply.ambient_temperature_k
+                )
+                * exp(
+                    supply.length_m
+                    * supply.linear_loss_w_per_m_k
+                    / (mass * cp)
+                ),
+            )
+        # Ideal thermal power modulation; the difference from the unbounded
+        # collector point is accounted for in the final routing diagnostics.
+        if not unbounded:
+            outlet = min(maximum, outlet)
         delivered, supply_loss = supply.evaluate(outlet, mass, cp)
         net = mass * cp * (delivered - returned)
         return (
@@ -183,6 +207,35 @@ def piped_operating_point(
         else limits.minimum_mass_flow_kg_per_s
     )
     point = evaluate(upper)
+    # A capped collector and a lossy supply pipe impose a *minimum* flow
+    # for admission. Restrict the bracket analytically before solving the
+    # decreasing, unbounded heating branch. Otherwise both endpoints can fail
+    # even though an interior flow is feasible.
+    if (
+        maximum_delivery_temperature_k is not None
+        and required > maximum_delivery_temperature_k
+    ):
+        return 0.0, returned, 0.0, (returned,) * 4 + (0.0, 0.0)
+    ua = supply.length_m * supply.linear_loss_w_per_m_k
+    air = supply.ambient_temperature_k
+    if (
+        getattr(control, "charge_target_limit_temperature_k", None) is not None
+        and point[1] < required
+        and ua > 0
+        and required > air
+    ):
+        from math import log, nextafter
+
+        maximum = control.maximum_temperature_k
+        if required >= maximum:
+            return 0.0, returned, 0.0, (returned,) * 4 + (0.0, 0.0)
+        target = min(required + 1e-9, (required + maximum) / 2)
+        minimum_delivery_flow = ua / (
+            cp * log((maximum - air) / (target - air))
+        )
+        if minimum_delivery_flow > upper:
+            return 0.0, returned, 0.0, (returned,) * 4 + (0.0, 0.0)
+        lower = max(lower, nextafter(minimum_delivery_flow, upper))
     if (
         point[1] < required
         and lower < upper
@@ -203,9 +256,22 @@ def piped_operating_point(
         )
         if continuous:
             target = required + 1e-10  # round toward the feasible side, K
-            if feasible[1] > target:
+            # A request equal to an inlet limit creates a flat clipped
+            # temperature. Solve its unbounded heating branch to locate the
+            # largest feasible flow rather than returning the first plateau.
+            unbounded_root = (
+                getattr(control, "charge_target_limit_temperature_k", None)
+                is not None
+                and feasible[1] <= target
+            )
+            root_feasible = (
+                evaluate(lower, unbounded=True) if unbounded_root else feasible
+            )
+            if root_feasible[1] > target:
                 root = brentq(
-                    lambda mass: evaluate(mass)[1] - target,
+                    lambda mass: (
+                        evaluate(mass, unbounded=unbounded_root)[1] - target
+                    ),
                     lower,
                     upper,
                     xtol=(
@@ -276,13 +342,22 @@ def route_piped_field(
     flow = plant.components["solar_pump"].parameters["mass_flow_kg_per_s"]
     limits = control.field_flows.get("new")
     direct_required = supply + control.direct_margin_k
-    charge_required = receiving + control.charge_difference_k
+    charge_required = control.charge_target(
+        receiving, running.get("new_charge", False)
+    )
     if not running.get("new_direct", False):
         direct_required += control.startup_difference_k
-    if not running.get("new_charge", False):
-        charge_required += control.startup_difference_k
 
-    def point(return_temperature, required, forced=None):
+    storage_maximum = (
+        control.maximum_storage_temperature_k or control.maximum_temperature_k
+    )
+
+    storage_available = receiving < storage_maximum or (
+        control.charge_target_limit_temperature_k is not None
+        and receiving <= storage_maximum
+    )
+
+    def point(return_temperature, required, forced=None, *, charging=False):
         return piped_operating_point(
             plant,
             control,
@@ -294,6 +369,9 @@ def route_piped_field(
             flow,
             limits,
             forced_flow=forced,
+            maximum_delivery_temperature_k=(
+                control.maximum_charge_temperature_k if charging else None
+            ),
         )
 
     direct_point = point(returned, direct_required)
@@ -306,7 +384,7 @@ def route_piped_field(
         and poa > 0
         and demand > 0
         and charge_enabled
-        and receiving < control.maximum_temperature_k
+        and storage_available
     ):
         required = max(direct_required, charge_required)
         maximum = limits.maximum_mass_flow_kg_per_s if limits else flow
@@ -319,7 +397,7 @@ def route_piped_field(
         # enthalpy solve, not the colder pure-network operating point.
         def split(share):
             mixed = share * returned + (1 - share) * receiver
-            result = point(mixed, 1.0, maximum)
+            result = point(mixed, 1.0, maximum, charging=True)
             duty = share * maximum * cp * (result[1] - returned)
             return result, duty
 
@@ -355,7 +433,7 @@ def route_piped_field(
             def at_flow(common_flow):
                 share = network_flow / common_flow
                 mixed = share * returned + (1 - share) * receiver
-                return point(mixed, 1.0, common_flow)
+                return point(mixed, 1.0, common_flow, charging=True)
 
             if lower < maximum:
                 low_point, high_point = at_flow(lower), at_flow(maximum)
@@ -394,17 +472,16 @@ def route_piped_field(
     if not shared and demand > 0 and mass:
         mixed_return = returned
         # First try splitting the full stream between network and storage.
-        if (
-            charge_enabled
-            and outlet >= charge_required
-            and receiving < control.maximum_temperature_k
-        ):
+        if charge_enabled and outlet >= charge_required and storage_available:
             lower, upper = 0.0, 1.0
             for _ in range(45):
                 fraction = (lower + upper) / 2
                 mixed = fraction * returned + (1 - fraction) * receiver
                 candidate = point(
-                    mixed, max(direct_required, charge_required), mass
+                    mixed,
+                    max(direct_required, charge_required),
+                    mass,
+                    charging=True,
                 )
                 candidate_direct = (
                     fraction * mass * cp * (candidate[1] - returned)
@@ -424,7 +501,10 @@ def route_piped_field(
             fraction = upper
             mixed = fraction * returned + (1 - fraction) * receiver
             candidate = point(
-                mixed, max(direct_required, charge_required), mass
+                mixed,
+                max(direct_required, charge_required),
+                mass,
+                charging=True,
             )
             if candidate[0] and candidate[1] > receiver:
                 mixed_return = mixed
@@ -470,9 +550,11 @@ def route_piped_field(
             else:
                 mass = 0.0
     if not direct and not charge and charge_enabled:
-        mass, outlet, net, observations = point(receiver, charge_required)
+        mass, outlet, net, observations = point(
+            receiver, charge_required, charging=True
+        )
         mixed_return = receiver
-        if mass and receiving < control.maximum_temperature_k:
+        if mass and storage_available:
             charge = net
         else:
             mass = 0.0
@@ -510,16 +592,67 @@ def route_piped_field(
     name = (
         "collectors" if "collectors" in plant.components else "new_collectors"
     )
-    _, potential = collector_outlet(
-        plant.components[name].parameters,
-        poa,
-        observations[3],
-        ambient,
-        mass
-        or plant.components["solar_pump"].parameters["mass_flow_kg_per_s"],
-        cp,
+    unbounded_outlet, potential = outlet, 0.0
+    if mass:
+        unbounded_outlet, potential = collector_outlet(
+            plant.components[name].parameters,
+            poa,
+            observations[3],
+            ambient,
+            mass,
+            cp,
+        )
+    # No-flow potential is not an exchanged or recoverable energy loss.
+    curtailed = max(0.0, potential - collector) if mass else 0.0
+    maximum_flow = limits.maximum_mass_flow_kg_per_s if limits else flow
+    thermal_limit = control.maximum_temperature_k
+    if (
+        charge
+        and control.maximum_charge_temperature_k is not None
+        and (
+            control.maximum_charge_temperature_k < thermal_limit
+            or control.maximum_charge_temperature_k
+            < plant.components[PIPE_NAMES[0]].parameters[
+                "ambient_temperature_k"
+            ]
+        )
+    ):
+        pipe = thermal_pipe(**plant.components[PIPE_NAMES[0]].parameters)
+        thermal_limit = min(
+            thermal_limit,
+            pipe.ambient_temperature_k
+            + (
+                control.maximum_charge_temperature_k
+                - pipe.ambient_temperature_k
+            )
+            * exp(pipe.length_m * pipe.linear_loss_w_per_m_k / (mass * cp)),
+        )
+    thermal_curtailed = mass * cp * max(0.0, unbounded_outlet - thermal_limit)
+    rates.update(
+        new_curtailed=curtailed,
+        new_charge_target_temperature_k=charge_required,
+        new_charge_actual_temperature_k=outlet,
+        new_collector_outlet_temperature_k=observations[0],
+        new_charge_top_difference_k=outlet - receiving,
+        new_unbounded_outlet_temperature_k=(
+            unbounded_outlet if mass else outlet
+        ),
+        new_thermal_curtailment_power_w=thermal_curtailed,
+        new_sink_curtailment_power_w=max(0.0, curtailed - thermal_curtailed),
+        new_thermal_curtailment_active=float(thermal_curtailed > 1e-6),
+        new_mass_flow_limited=float(mass > 0 and mass >= maximum_flow - 1e-10),
+        new_operating_mode=float(bool(direct)) + 2.0 * bool(charge),
+        new_no_heat_sink=float(
+            not mass
+            and (not charge_enabled or not storage_available)
+            and demand <= 0
+        ),
+        new_temperature_unreachable=float(
+            not mass
+            and poa > 0
+            and (demand > 0 or (charge_enabled and storage_available))
+        ),
     )
-    rates["new_curtailed"] = max(0.0, potential - collector)
     return rates
 
 
@@ -527,6 +660,13 @@ def validate_routing(plant, controls):
     """Reject configurations the reduced physical assembly cannot execute."""
     if controls.routing is None:
         raise ValueError("Solar routing requires routing controls")
+    if "solar_supply_pipe" not in plant.components and (
+        controls.routing.maximum_charge_temperature_k is not None
+        or controls.routing.maximum_storage_temperature_k is not None
+    ):
+        raise ValueError(
+            "Separate solar thermal limits require the piped field"
+        )
     roles = dict(ROLES)
     if plant.components["buffer"].model == "stratified_water_1d":
         roles["buffer"] = "stratified_water_1d"
@@ -868,9 +1008,9 @@ def route_heat(
         charge_available = max(0.0, flow * cp * (charge_outlet - receiver))
         charge_flow = flow
         if limits:
-            required = receiving + control.charge_difference_k
-            if not running.get(f"{field}_charge", False):
-                required += control.startup_difference_k
+            required = control.charge_target(
+                receiving, running.get(f"{field}_charge", False)
+            )
             charge_flow, charge_outlet, charge_available = (
                 field_operating_point(
                     p,
@@ -901,7 +1041,7 @@ def route_heat(
         charge = (
             min((1 - fraction) * charge_available, ceiling)
             if (
-                charge_outlet >= receiving + control.charge_difference_k
+                charge_outlet >= control.charge_target(receiving, True)
                 and receiving < control.maximum_temperature_k
                 and (field != "new" or ptes_charge_enabled)
             )

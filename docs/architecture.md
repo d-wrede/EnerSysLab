@@ -185,6 +185,33 @@ source assertions do not apply. See [C4f integration](c4f_system_integration.md)
 for physical parameters, ownership, assumptions, supply limits and bounded tests.
 C3 annual acceptance remains historical; C4 annual acceptance is deferred to C4g.
 
+### C5c optional solar charging policy
+
+`SolarRoutingControl.charge_target_limit_temperature_k` optionally caps the
+storage inlet minimum `T_top + charge_difference_k`, including the existing
+startup lift before capping. Admission uses delivered temperature after pipe
+losses and requires positive actual receiver enthalpy gain; a hotter upper layer
+alone does not prohibit useful charging. Direct network requirements retain
+priority and remain independent of this request limit. No additional storage
+trial, global coupling loop or time scheduler is introduced.
+
+Separate optional `maximum_charge_temperature_k` (delivered inlet) and
+`maximum_storage_temperature_k` (PTES water) distinguish physical limits from
+the policy target. The existing `maximum_temperature_k` still limits collector
+outlet temperature. Unset optional fields are omitted from canonical dumps to
+preserve uncapped configuration identity. The piped-field solver reuses its
+scalar operating-point calculation, with an analytical delivery-flow bracket
+for the capped policy. Thermal power modulation is explicitly diagnosed apart
+from limited heat acceptance and failed temperature admission. Stopped-pump
+potential is not booked as lost useful heat.
+
+Only accepted intervals supply exported collector diagnostics and the duration-
+weighted `solar_operation` summary in the existing routing summary. No-flow
+receiver temperatures remain nontransporting proxies. The independent C5c YAML
+variant expands pump capacity and control bounds to 1–30 kg/s; C3/C4 entries
+remain unchanged. See [policy, limits and validation](c5c_solar_operating_strategy.md)
+for equations, assumptions, result semantics and C5b integration guidance.
+
 ## 3. Configuration and units
 
 Plant design/topology, controller settings, exogenous scenario inputs, initial
