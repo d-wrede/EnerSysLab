@@ -14,6 +14,8 @@ RESULT_VERSION = "2.0"
 
 def channel_metadata(name):
     """SI suffix conventions also support legacy, unversioned CSV files."""
+    if name.endswith("_w_per_m2"):
+        return {"unit": "W/m²", "kind": "continuous"}
     if name == "temperature_inversions":
         return {"unit": "1", "kind": "discrete"}
     if name == "solar_operating_state":
@@ -70,6 +72,14 @@ def channel_metadata(name):
         if name.endswith(suffix):
             return {"unit": unit, "kind": kind}
     return {"unit": "1", "kind": "continuous"}
+
+
+def signal_metadata(name, declared=None):
+    """Normalize legacy declarations without changing result archives."""
+    spec = {**channel_metadata(name), **(declared or {})}
+    if name.endswith("_w_per_m2") and spec["unit"] == "1":
+        spec["unit"] = "W/m²"
+    return spec
 
 
 def ground_metadata(parameters, channels):

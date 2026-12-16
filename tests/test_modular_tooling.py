@@ -437,13 +437,34 @@ def test_thermal_diagnostics_without_csv_and_shared_replay(saved):
     )
 
 
-def test_all_eight_combined_diagnostic_plots(saved):
+def test_thermal_diagnostics_integrated_in_shared_profiles(saved):
     directory, _, _ = saved
-    paths = plot_run(directory, max_points=30)
-    names = {p.stem for p in paths}
-    from enersyslab.thermal_plots import GROUPS
-
-    assert {f"diagnostics_{key}" for key in GROUPS} <= names
+    manifests = []
+    for renderer in ("plotly", "matplotlib"):
+        output = directory / renderer
+        paths = plot_run(
+            directory,
+            output=output,
+            renderer=renderer,
+            profile="detailed",
+            max_points=30,
+        )
+        assert paths
+        report = json.loads((output / "plot_manifest.json").read_text())
+        manifests.append(report)
+        names = {d["name"] for d in report["diagrams"]}
+        assert {
+            "solar",
+            "storage_energy",
+            "storage_exergy",
+            "storage_thresholds",
+            "storage_stratification",
+            "storage_exchanges",
+            "solar_operation",
+        } <= names
+        assert not any(p.name.startswith("diagnostics_") for p in paths)
+    assert manifests[0]["diagrams"] == manifests[1]["diagrams"]
+    assert manifests[0]["curves"] == manifests[1]["curves"]
 
 
 def test_thermal_calendar_available_without_any_file_export(monkeypatch):

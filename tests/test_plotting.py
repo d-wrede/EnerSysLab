@@ -151,7 +151,7 @@ def test_all_thermal_loop_models_export_and_plot(tmp_path):
     assert manifest["result_version"] == "2.0"
     assert set(manifest["results"]) == set(plant.components)
     assert {t.name for t in traces} == set(plant.components)
-    outputs = plot_run(run, format="png")
+    outputs = plot_run(run, format="png", raw_channels=True)
     for component in plant.components:
         assert any(p.name.startswith(component + "_") for p in outputs)
 
@@ -239,7 +239,7 @@ def test_small_1d_run_exports_layers_and_held_signals(tmp_path):
     )
     # The first completed interval used the initial upper withdrawal layer.
     assert boiler.data["inlet_temperature_k"][1] == pytest.approx(343.15)
-    outputs = plot_run(tmp_path / "run", format="png")
+    outputs = plot_run(tmp_path / "run", format="png", raw_channels=True)
     assert tmp_path / "run/plots/ptes_layers.png" in outputs
 
 

@@ -8,7 +8,7 @@ MWh. Temperature differences remain K without a Celsius offset.
 
 `uv run --locked enersyslab plot results/my-run` renders saved results without
 loading scenario inputs, importing simulation engines, or rerunning a model.
-One interactive HTML per component and `plot_manifest.json` go to
+One interactive HTML per selected diagram and `plot_manifest.json` go to
 `results/my-run/plots/`; use `--output` to choose a different directory.
 Plotly.js is written once as `plotly.min.js` in that directory. Copy the HTMLs
 **together with this file** for offline viewing; no server or CDN is needed.
@@ -34,6 +34,141 @@ Without either flag, Plotly HTML remains the default. `--format png` and
 PNG export uses Matplotlib/Agg; `--show --format png` displays its figures.
 Both formats use the same prepared curves and reduction options. The CSVs,
 simulation manifest and energy balances remain unchanged.
+
+## Output profiles and semantic diagrams (P1)
+
+The default `overview` selects energy supply and demand, storage inventory and
+usable heat/SOC, water temperatures, solar yield/irradiance/efficiency, heat
+supply and total losses. Existing native calendar reports add monthly and yearly
+energy summaries and energetically weighted collector efficiency. Missing
+channels omit evidence; no complete Tempelhof plant is required.
+
+`detailed` adds component temperatures/flows, charge and discharge, exergy,
+thresholds, stratification, operating states and detailed loss paths. `debug`
+adds accepted steps, residuals, coupling errors, internal routing/control and
+counterfactual quantities. The eight thermal diagnostic groups are integrated
+rather than exported again. Actual temperatures upstream and downstream of pipes
+remain distinct, as do diagnostic temperatures that mask idle samples.
+
+```bash
+enersyslab plot RUN --profile overview
+enersyslab plot RUN --profile detailed --component collectors --component ptes
+enersyslab plot RUN --profile debug --group numerics
+# An explicit channel selection includes an original alias even in overview.
+enersyslab plot RUN --component collectors --channel charge_actual_temperature_k
+# Complete original component views, including aliases and technical channels.
+enersyslab plot RUN --profile debug --raw-channels
+```
+
+`--component`, `--group` and `--channel` can be repeated. Channels accept either
+a plain channel ID or `COMPONENT.CHANNEL`. Explicit channels bypass profile
+exclusion and alias collapsing; component/group filters still apply. Group IDs
+include `energy_balance`, `storage_energy`, `storage_temperatures`, `solar`,
+`heat_supply`, `losses`, `storage_thresholds`, `storage_exergy`,
+`storage_stratification`, `storage_exchanges`, `solar_operation`,
+`component_signals`, `control_diagnostics` and `numerics`. Component-only groups
+have component-prefixed output filenames. Unknown components retain generic
+views, including their available raw channels, in every profile.
+
+Both renderers receive the same diagram definitions and `PreparedCurve` values.
+Plotly saves one HTML per diagram with semantic panels; Matplotlib saves one PNG
+per panel. Units remain separated. Dimensionless efficiency, SOC and operating
+state have distinct panels. For unsupported legacy components and explicit raw
+views, the historical component grouping remains available.
+
+The plot manifest records profile/filters, selected diagram signals, source IDs,
+role, temporal meaning, priority, related group, event-preservation intent and
+presentation aliases. `native_minimum_si` / `native_maximum_si` are full-coverage
+native extrema before reduction, not extrema of the displayed window. Native
+calendar summaries and balances remain available in the manifest even if their
+curves are hidden. Monthly/yearly plots omit periods crossing the selected
+window boundaries; their stored reports retain exact period coverage.
+
+Proven routed collector outlet aliases (`charge_actual`, `direct_outlet`,
+`charge_outlet`) share one curve when the canonical outlet and timing are
+available. The collector outlet itself is upstream of the supply pipe and is
+kept. Masked diagnostic outlets are kept. Unbranched stationary-pipe/collector
+strands share a mass-flow curve only with common medium, direction, timing and
+native grid; parallel or uncertain connections remain separate. Mixed-tank top, bottom and single-layer temperatures share the mean-temperature
+curve when it exists; this alias rule does not apply to stratified storage.
+Native step
+grids are fingerprinted together with dt, so different histories remain visible.
+No raw channel or saved result is removed or rewritten.
+
+### Using native arrays without an archive
+
+The Python preparation API accepts `ResultSource` providers. `TraceSource`
+adapts component arrays or a generator of native SI `Trace` objects:
+
+```python
+from enersyslab.plot_definitions import TraceSource
+from enersyslab.plotting import plot_run
+
+source = TraceSource(
+    manifest={
+        "duration_s": duration_s,
+        "plant": plant_metadata,
+        "thermal_metrics": native_thermal_reports,
+    },
+    balances=native_balances,
+    traces=iter(native_component_traces),
+)
+plot_run(
+    None, source=source, output="scratch/direct-plots", profile="overview"
+)
+```
+
+No CSV export is required. Native arrays must carry actual accepted times/dt and
+SI channel metadata; provider iteration may release each component after its
+curves have been prepared. Recreate a generator for another render invocation. The modular runtime's
+`thermal_diagnostic_traces` already exposes selective `(times, dt, data,
+interval_channels)` tuples after `run()`; these can be wrapped as `Trace` objects,
+with `timing: interval_end` for their interval channels, and paired with
+`result["thermal_metrics"]`. Missing channels remain omitted.
+All statistics and exchanges must be evaluated on native intervals before plot
+reduction. Solar coverage uses the shared single-source network assignment,
+including initial stored heat; it stays unavailable without that evidence.
+The source interface does not require keeping all raw data in RAM. The current
+saved-run adapter still loads complete CSV archives; selective loading and
+online/reduced providers belong to P3. Coordinated event-preserving reduction
+belongs to P2, and current budget warnings still apply.
+
+### P1 saved-year validation
+
+Checked against `results/solar_70_c5/reference/year-1`, with a 500-point
+presentation budget, without rerunning the year. Baseline preparation was loaded
+from revision `b009826`; all profiles use the same native saved results.
+
+| Selection | HTML files | HTML curves | PNG files | PNG curves |
+| --- | ---: | ---: | ---: | ---: |
+| Before P1 | 17 | 513 | 68 | 442 |
+| Overview | 12 | 94 | 25 | 94 |
+| Detailed | 25 | 373 | 74 | 373 |
+| Debug | 28 | 430 | 85 | 430 |
+
+Before P1, HTML appended eight diagnostic families, while PNG did not; PNG
+also repeated layer curves in its general temperature figure. After P1, both
+renderers share the same logical curves, including native calendar summaries.
+More files in Detailed/Debug reflect finer semantic separation, rather than a
+requirement to open every diagram. The new profiles resolve 5/12/20 presentation
+aliases respectively. Storage charge/discharge/loss powers explicitly declared
+as native derivatives of cumulative exchanges replace duplicate derived power
+curves; cumulative energies themselves remain visible. Explicit channel/raw
+selection restores these derived curves too. Legacy irradiance declarations of
+`unit: 1` are normalized to `W/m²` while retaining their interval semantics.
+
+Overview examples were exported as offline Plotly HTML and Matplotlib PNG.
+The existing synthetic thermal-loop YAML also ran through the simulation CLI
+with successful balance checks and a Detailed HTML export. No physical model,
+controller, hydraulic configuration or accepted-step recording changed.
+
+Limitations: the current archive reader remains eager, generic legacy components
+retain their raw fallback, and colours remain unchanged. Current downsampling can
+omit switching events when its budget is exceeded; the warnings and native
+full-resolution option remain. P2 owns coordinated/event-preserving reduction;
+P3 owns selective loading, export and online aggregation. The local result
+inventory already exceeds its 5 GiB budget (7.638 GiB of protected references at
+validation); examples were written outside `results/`, and references were kept.
 
 ## Interactive component views
 
@@ -293,14 +428,15 @@ Zooming/panning changes the time window for the entire component view; hiding
 one curve affects that curve only. All panels show time ticks to avoid needing
 to scroll to the bottom to read time. Native sample times and interval provenance
 remain in tooltips, and hidden curves are omitted by Plotly's hover engine.
-These changes affect only HTML presentation, not Matplotlib or saved run data.
+This historical layout still applies to generic/raw component HTML views.
+P1 semantic views use the common panel definitions for both renderers.
 
-### Proposed next stage: views organised around operating questions
+### Operating-question views and further interaction work
 
 A component page remains useful for complete inspection. For daily analysis,
 complement it with curated views that combine components **only when needed to
-answer the same question**. These cross-component views are a proposal, not
-implemented functionality:
+answer the same question**. P1 now implements profile-based cross-component groups and native calendar
+summaries. The richer interaction workflow below remains a proposal:
 
 | View | Curves that should be together | Question |
 | --- | --- | --- |

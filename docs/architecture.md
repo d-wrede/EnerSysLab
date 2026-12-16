@@ -385,6 +385,44 @@ should distinguish invalid configuration errors, permitted model-fidelity
 warnings and informational capability details. A full automatic readiness report
 is an architectural goal, not asserted to exist for all model capabilities.
 
+### Semantic plotting and result-source boundary (P1)
+
+`plot_definitions.py` owns renderer-independent signal semantics and diagram
+selection; `plotting.py` retains the existing `Trace` / `PreparedCurve` conversion,
+windowing and reduction path. `overview` is the CLI default; `detailed` and
+`debug` add operational and numerical evidence. Both renderers consume the same
+selected diagrams. The former eight thermal diagnostic families are integrated
+into these selections, rather than appended as duplicate Plotly-only exports.
+
+Component kinds/models own signal overrides and proven aliases through
+`COMPONENT_PLOTS`; channel metadata may override the `plot` definition. Signal
+contracts describe group, priority, role, temporal category, related group and
+whether events/limits need preservation. Unknown components retain a generic
+view. Selection must not depend on installation IDs or numeric coincidence.
+Hydraulic flow equivalence requires explicitly connected, unbranched, directed
+ports of known mass-conserving models, a shared medium and matching native grids
+and timing. Ambiguous branches remain separate. Only identical native grids and
+step histories share an accepted-step curve. Presentation aliases retain source
+channel IDs in the plot manifest, and explicit channel selection bypasses them.
+
+`ResultSource` supplies context, native accounting and an iterator of SI traces;
+`TraceSource` adapts arrays or generators without CSV export. Preparing a component
+retains only its reduced display curves, native extrema and compact grid hashes;
+providers may release native arrays after iteration. Direct `plot_run` sources
+also declare `manifest.duration_s` and an explicit output directory. This is a
+source boundary, not a streaming export implementation: saved-run `load_run`
+still loads its archive eagerly. P3 owns selective loading/export optimization.
+
+Balances, calendar energy ratios and state extrema must come from native accepted
+intervals, independently of plot reduction. Existing native calendar reports are
+passed through and rendered for covered months/years. A provider with previously
+reduced traces must supply native accounting/extrema with its metadata; display
+samples alone cannot recover them. Native extrema in current diagrams describe
+full component coverage, even when a narrower plot window is selected. Reduced
+input providers and online aggregation are future contracts to implement in P3;
+P1 implements direct native traces. Event metadata prepares P2; the existing
+independent per-curve reduction and its transition-budget warnings are unchanged.
+
 ### Validated saved-result tools (C3h.2)
 
 Animation, replay, both plot renderers, portable exports and physical restarts
@@ -612,8 +650,9 @@ selects replay channel lists per component; an empty list hides a group and
 `soc_bar` adds an optional SOC meter. Browser controls also toggle individual
 metrics, groups and all diagnostics. Existing configurations retain defaults.
 
-The eight combined Plotly figure families share the existing native curve
-preparation and reduction machinery, with synchronized axes separated by unit.
+The eight thermal diagnostic families now feed the P1 shared diagram selection
+for both renderers, with separate semantic panels and physical units.
+The historical Plotly diagnostic API remains available for compatibility.
 State-statistic objects declare `statistic_kind: state_summary`, allowing the
 portable unit boundary to convert their named numeric statistics consistently.
 See [formulas, configuration, validation and application limits](c5d_solar70_reference_comparison.md#thermal-diagnostic-extension).

@@ -44,6 +44,19 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--end-s", type=float)
     plot.add_argument("--show", action="store_true")
     plot.add_argument(
+        "--profile",
+        choices=("overview", "detailed", "debug"),
+        default="overview",
+    )
+    plot.add_argument("--component", action="append", dest="components")
+    plot.add_argument("--group", action="append", dest="groups")
+    plot.add_argument("--channel", action="append", dest="channels")
+    plot.add_argument(
+        "--raw-channels",
+        action="store_true",
+        help="Include every original channel, including aliases",
+    )
+    plot.add_argument(
         "--renderer",
         choices=("plotly", "matplotlib"),
         help="Plotly HTML (default) or traditional Matplotlib PNG figures",
@@ -205,10 +218,18 @@ def main(argv: list[str] | None = None) -> int:
                 show=args.show,
                 format=args.format,
                 renderer=args.renderer,
+                profile=args.profile,
+                components=args.components,
+                groups=args.groups,
+                channels=args.channels,
+                raw_channels=args.raw_channels,
                 max_points=args.max_points,
                 full_resolution=args.full_resolution,
             )
-            print(f"Wrote {len(paths)} plots to {paths[0].parent}")
+            print(
+                f"Wrote {len(paths)} plots"
+                + (f" to {paths[0].parent}" if paths else "")
+            )
             return 0
         if args.command == "prepare-solar":
             from enersyslab.solar import Geometry, prepare_solar

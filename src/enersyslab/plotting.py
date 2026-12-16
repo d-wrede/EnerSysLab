@@ -17,7 +17,11 @@ from enersyslab.plot_downsampling import (
     window_slice,
 )
 from enersyslab.plot_labels import channel_label
-from enersyslab.results import RESULT_VERSION, channel_metadata
+from enersyslab.results import (
+    RESULT_VERSION,
+    channel_metadata,
+    signal_metadata,
+)
 from enersyslab.units import convert_document, display_values
 
 
@@ -138,9 +142,24 @@ def load_run(directory):
         manifest["thermal_metrics"] = summaries
         for trace in traces:
             for key in trace.data:
-                trace.metadata.setdefault("channels", {}).setdefault(
+                spec = trace.metadata.setdefault("channels", {}).setdefault(
                     key, channel_metadata(key)
                 )
+                if key in raw[trace.name][3]:
+                    spec["timing"] = "interval_end"
+                if (
+                    plant["components"].get(trace.name, {}).get("kind")
+                    == "thermal_storage"
+                ):
+                    for direction in ("charge", "discharge", "loss"):
+                        if (
+                            key == f"{direction}_power_w"
+                            and f"{direction}_energy_j" in trace.data
+                        ):
+                            spec.update(
+                                derived_from=f"{direction}_energy_j",
+                                derivation="native_interval_rate",
+                            )
     return manifest, balances, traces
 
 
@@ -242,7 +261,7 @@ def prepare_curves(
     for name, values in data.items():
         if name in ("time_s", "dt_s"):
             continue
-        spec = specs.get(name, channel_metadata(name))
+        spec = signal_metadata(name, specs.get(name))
         kind, unit = spec["kind"], spec["unit"]
         group = "energies" if kind == "cumulative" else "signals"
         key = group + "_" + unit.replace("/", "_per_").replace("²", "2")
@@ -424,7 +443,12 @@ def build_html_figure(trace, curves, *, reduced=False):
         if c.group == "layers" or c.channel not in layer_channels
     ]
 
-    panels = sorted({_html_panel(c) for c in curves})
+    def panel(curve):
+        if trace.metadata.get("semantic_panels"):
+            return 0, curve.group
+        return _html_panel(curve)
+
+    panels = sorted({panel(c) for c in curves})
     fig = make_subplots(
         rows=len(panels),
         cols=1,
@@ -457,7 +481,7 @@ def build_html_figure(trace, curves, *, reduced=False):
             )
         else:
             custom = native[:, None]
-        row = panels.index(_html_panel(c)) + 1
+        row = panels.index(panel(c)) + 1
         fig.add_trace(
             go.Scatter(
                 x=x,
@@ -530,6 +554,12 @@ def plot_run(
     full_resolution=False,
     format=None,
     renderer=None,
+    profile="overview",
+    components=None,
+    groups=None,
+    channels=None,
+    raw_channels=False,
+    source=None,
 ):
     formats = {"plotly": "html", "matplotlib": "png"}
     if renderer is not None and renderer not in formats:
@@ -560,9 +590,22 @@ def plot_run(
     for bound in (start_s, end_s):
         if bound is not None and not math.isfinite(bound):
             raise ValueError("Time bounds must be finite")
-    manifest, balances, traces = load_run(directory)
+    from enersyslab.plot_definitions import TraceSource, prepare_diagrams
+
+    if source is None:
+        manifest, balances, traces = load_run(directory)
+        source = TraceSource(manifest, balances, traces)
+    else:
+        manifest, balances = source.manifest, source.balances
+        traces = None
+    if directory is None and output is None:
+        raise ValueError("Direct result sources require an output directory")
     output = Path(output) if output is not None else Path(directory) / "plots"
-    duration = max(t.times[-1] for t in traces)
+    duration = (
+        max(t.times[-1] for t in traces)
+        if traces is not None
+        else manifest["duration_s"]
+    )
     start = 0 if start_s is None else start_s
     end = duration if end_s is None else end_s
     if not 0 <= start < end <= duration:
@@ -574,23 +617,33 @@ def plot_run(
     reductions = []
     if format == "html":
         (output / "plotly.min.js").write_text(get_plotlyjs(), encoding="utf-8")
-    for trace in traces:
-        before = len(reductions)
-        curves = prepare_curves(
-            trace,
-            start_s=start,
-            end_s=end,
-            max_points=max_points,
-            full_resolution=full_resolution,
-            reduction_log=reductions,
-        )
+    diagrams, aliases = prepare_diagrams(
+        source,
+        profile=profile,
+        components=components,
+        groups=groups,
+        channels=channels,
+        raw_channels=raw_channels,
+        start_s=start,
+        end_s=end,
+        max_points=max_points,
+        full_resolution=full_resolution,
+        reduction_log=reductions,
+    )
+    for diagram in diagrams:
+        curves = diagram.curves
+        trace = Trace(diagram.name, {}, {"semantic_panels": diagram.semantic})
         if format == "html":
             fig = build_html_figure(
                 trace,
                 curves,
                 reduced=any(
                     r["displayed_points"] < r["original_points"]
-                    for r in reductions[before:]
+                    for r in reductions
+                    if (r["component"], r["channel"])
+                    in {
+                        (s["component"], s["channel"]) for s in diagram.signals
+                    }
                 ),
             )
             fig.update_xaxes(range=[start / 3600, end / 3600])
@@ -612,7 +665,8 @@ def plot_run(
                 try:
                     for name, fig in figures.items():
                         fig.axes[0].set_xlim(start / 3600, end / 3600)
-                        path = output / f"{trace.name}_{name}.png"
+                        safe_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", name)
+                        path = output / f"{trace.name}_{safe_name}.png"
                         fig.savefig(
                             path, dpi=150, metadata={"Software": "EnerSysLab"}
                         )
@@ -622,20 +676,6 @@ def plot_run(
                 finally:
                     for fig in figures.values():
                         plt.close(fig)
-    if format == "html":
-        from enersyslab.thermal_plots import write_diagnostic_figures
-
-        written.extend(
-            write_diagnostic_figures(
-                traces,
-                output,
-                start_s=start,
-                end_s=end,
-                max_points=max_points,
-                full_resolution=full_resolution,
-                reduction_log=reductions,
-            )
-        )
     # Record the saved-run context and exact view, without consulting sources.
     (output / "plot_manifest.json").write_text(
         json.dumps(
@@ -645,6 +685,7 @@ def plot_run(
                 "start_s": start,
                 "end_s": end,
                 "energy_balance": balances,
+                "thermal_metrics": manifest.get("thermal_metrics", {}),
                 "full_resolution": full_resolution,
                 "max_points": None
                 if full_resolution
@@ -653,22 +694,44 @@ def plot_run(
                     if max_points is None
                     else max_points
                 ),
-                "curves": reductions,
+                "profile": profile,
+                "components": components,
+                "groups": groups,
+                "channels": channels,
+                "raw_channels": raw_channels,
+                "aliases": aliases,
+                "diagrams": [
+                    {"name": d.name, "signals": d.signals} for d in diagrams
+                ],
+                "curves": [
+                    r
+                    for r in reductions
+                    if any(
+                        r["component"] == signal["component"]
+                        and r["channel"] == signal["channel"]
+                        for d in diagrams
+                        for signal in d.signals
+                    )
+                ],
                 "format": format,
                 "renderer": renderer,
                 "renderer_version": version,
                 renderer + "_version": version,
                 "sha256": {
                     p.name: _file_sha256(p)
-                    for p in [
-                        Path(directory) / "manifest.json",
-                        Path(directory) / "energy_balance.json",
-                        *[
-                            Path(directory)
-                            / t.metadata.get("file", f"{t.name}.csv")
-                            for t in traces
-                        ],
-                    ]
+                    for p in (
+                        [
+                            Path(directory) / "manifest.json",
+                            Path(directory) / "energy_balance.json",
+                            *[
+                                Path(directory)
+                                / t.metadata.get("file", f"{t.name}.csv")
+                                for t in (traces or [])
+                            ],
+                        ]
+                        if traces is not None
+                        else []
+                    )
                 },
                 "files": [p.name for p in written],
                 "assets": ["plotly.min.js"] if format == "html" else [],
