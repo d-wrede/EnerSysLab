@@ -211,6 +211,11 @@ receiver temperatures remain nontransporting proxies. The independent C5c YAML
 variant expands pump capacity and control bounds to 1–30 kg/s; C3/C4 entries
 remain unchanged. See [policy, limits and validation](c5c_solar_operating_strategy.md)
 for equations, assumptions, result semantics and C5b integration guidance.
+The consolidated `solar_70_c5.yaml` entry combines that plant/control pair with
+the offline Perez source. Repeated TRY years use the existing physical restart,
+including all soil cells, while resetting control/boiler history and ledgers.
+This remains an offline experiment, not a new runtime spin-up scheduler; see
+[C5 annual comparison](c5d_solar70_reference_comparison.md).
 
 ## 3. Configuration and units
 

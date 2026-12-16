@@ -1,8 +1,8 @@
-# C5 irradiance candidate for C5c; plant and controls inherited from C4.
+# Consolidated C5: offline Perez irradiation and capped C5c solar operation.
 # Prepare with scripts/compare_solar_irradiance.py before execution.
 modular_version: plant-1
-plant: ../plants/solar_70_reference.yaml
-controls: ../controls/solar_70_reference.yaml
+plant: ../plants/solar_70_c5c.yaml
+controls: ../controls/solar_70_c5c.yaml
 scenario:
   schema_version: '0.2'
   duration_s: 31536000.0

@@ -255,7 +255,8 @@ is the sample mean; DNI is reconstructed for the sunlit part of the hour.
 The loader validates nonnegative finite components, their sum and geometry,
 while supporting both historical two-column and five-column formats.
 
-The prepared C5 scenario references the same plant and controls as C4, with only
+In the original C5b investigation, the prepared C5 scenario referenced the
+same plant and controls as C4, with only
 a new solar source and an explicit existing 300 s maximum. Existing reference
 scenarios/files and C3/C4 baselines were not regenerated or switched. The
 pre-existing user edit `max_dt_s: 300` in `solar_70_reference.yaml` was retained.
@@ -359,3 +360,7 @@ changes incident energy by the documented orientation factors. POA incident
 energy integrates exactly over irregular subhour steps, with no interpolation
 of radiation across hour boundaries. Temperature is still interpolated linearly
 between hourly centres, holding the first/last sample over the outer half hour.
+
+C5d subsequently consolidates `solar_70_c5.yaml` with the C5c plant/control
+pair; see [the annual comparison](c5d_solar70_reference_comparison.md).
+The C5b-only settings above describe the original isolated investigation.

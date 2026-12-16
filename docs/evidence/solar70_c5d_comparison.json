@@ -1,0 +1,3616 @@
+{
+  "provenance": {
+    "revision": "6b3175c3c56cdb0af791b370d608be41caf26f18",
+    "branch": "main",
+    "dirty_status": " M docs/architecture.md\n M docs/c5b_solar_irradiance.md\n M projects/schloss_tempelhof/README.md\n M projects/schloss_tempelhof/scenarios/solar_70_c5.yaml\n M tests/test_solar_charge_strategy.py\n?? docs/c5d_solar70_reference_comparison.md\n?? scripts/analyze_c5d.py\n?? scripts/compare_c5d.py\n",
+    "python": "3.13.18",
+    "dependencies": {
+      "enersyslab": "0.1.0",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pathsim": "0.32.1",
+      "pydantic": "2.14.4",
+      "PyYAML": "6.0.4",
+      "thermal-energy-storage-1d": "2.1.0",
+      "plotly": "6.9.0"
+    },
+    "sha256": {
+      "/home/danie/git/EnerSysLab/projects/schloss_tempelhof/scenarios/solar_70_c5.yaml": "74eade9fdf1adf5a8637be7e846151ae4eb538b28c00158434e6eaacfed91e7a",
+      "results/solar_70_reference/year-2/restart_state.yaml": "3253bfb7ad5e281dd2561a33bc8f294451678d3f43a2c17a2ee381eecd87c063",
+      "/home/danie/git/EnerSysLab/uv.lock": "92875a59ee213fa053458561346a3191ff55459ac713c64e39a7854551848eb0",
+      "/home/danie/git/EnerSysLab/scripts/compare_c5d.py": "30a00e43c62e0b5fb95ed7d01321d51d40081267108c33c12412c417134064fb",
+      "/home/danie/git/EnerSysLab/scripts/analyze_c5d.py": "f87161d900ced83996c15547aa767e9494f138c18b4a89e952ce080ec69b694c",
+      "/home/danie/git/EnerSysLab/scripts/accept_c4g.py": "f000fbba5fff4a882d2cffd438cb6b7323c113bbe4daca9ec09a77cd351422ed",
+      "/home/danie/git/EnerSysLab/projects/schloss_tempelhof/plants/solar_70_c5c.yaml": "63f58956ab90d2abb149f999eff68b920f616832e9e6f0aec873b662cc2560fb",
+      "/home/danie/git/EnerSysLab/projects/schloss_tempelhof/controls/solar_70_c5c.yaml": "63699e6e5938d3b01bfdb311954ce976700874aa5728fba7201a0efeaffc7e9e",
+      "/home/danie/git/EnerSysLab/projects/schloss_tempelhof/reference_data/solites_solar_70.yaml": "db7710ab93e23d63764efaca268f3fce5648423c469e8a26954320a81dc75970",
+      "/home/danie/git/EnerSysLab/projects/schloss_tempelhof/reference_data/solites_solar_70_c4f_mapping.yaml": "b9fa626bd500e5e9b249844efefde62e6b1659a28c1a7e4e0c34638a8d107d8b",
+      "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+      "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv": "8a331ed9a542a52c6528c1ab5ea5e0127f01dd7aa4e2cd09b11c0009704fe343",
+      "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a",
+      "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.metadata.json": "23ac665bdda8270c277466bd0d34e7e11e31845e545b3fd6478d2ece529e7e7f"
+    }
+  },
+  "spinup": [
+    {
+      "buffer_change_mwh": 0.1629562758848642,
+      "water_change_mwh": 35.12505236368964,
+      "ground_change_mwh": 26.27109465183532,
+      "loss_mwh": 498.5255387677419,
+      "water_max_change_k": 5.880055944528294,
+      "ground_max_change_k": 5.838979534188184,
+      "year": 1,
+      "initial_restart": "results/solar_70_reference/year-2/restart_state.yaml",
+      "initial_restart_sha256": "3253bfb7ad5e281dd2561a33bc8f294451678d3f43a2c17a2ee381eecd87c063",
+      "coverage_percent": 69.66064677515146,
+      "collector_mwh": 1458.4518318919536,
+      "pellet_mwh": 393.7245989586162,
+      "integration_s": 347.2573447089999,
+      "export_s": 54.90190175300086,
+      "bytes": 435935998,
+      "converged": false
+    },
+    {
+      "buffer_change_mwh": 0.01954190957022243,
+      "water_change_mwh": 0.504200302214898,
+      "ground_change_mwh": 0.9295027673830004,
+      "loss_mwh": 484.92004757235577,
+      "water_max_change_k": 0.0741599444664871,
+      "ground_max_change_k": 0.1297262675512343,
+      "year": 2,
+      "initial_restart": "/tmp/c5d-reference/year-1/restart_state.yaml",
+      "initial_restart_sha256": "6cb28e81c1dbf817f1e9f819d40714d45f93145c2d8c708cd21323772167b03d",
+      "coverage_percent": 72.94178514970406,
+      "collector_mwh": 1452.4571034156252,
+      "pellet_mwh": 351.39153444774666,
+      "integration_s": 208.4393388449971,
+      "export_s": 32.04300730500108,
+      "bytes": 436914535,
+      "previous_year_change_coverage_percent": 3.2811383745525973,
+      "previous_year_change_loss_mwh": -13.60549119538615,
+      "previous_year_change_collector_mwh": -5.994728476328419,
+      "previous_year_change_pellet_mwh": -42.33306451086952,
+      "converged": false
+    },
+    {
+      "buffer_change_mwh": -0.0016206806081427469,
+      "water_change_mwh": -0.0563735812495931,
+      "ground_change_mwh": 0.009836450838530963,
+      "loss_mwh": 484.4602285708834,
+      "water_max_change_k": 0.00937933618945408,
+      "ground_max_change_k": 0.008581662298297488,
+      "year": 3,
+      "initial_restart": "/tmp/c5d-reference/year-2/restart_state.yaml",
+      "initial_restart_sha256": "54bf070b208a9fcef1e73b56a734bf9db7992e2d0c0e026ea93fc54afe4312ae",
+      "coverage_percent": 72.99540305814126,
+      "collector_mwh": 1452.1402884439653,
+      "pellet_mwh": 350.66146904120586,
+      "integration_s": 186.28675472800023,
+      "export_s": 33.14869913499933,
+      "bytes": 436936389,
+      "previous_year_change_coverage_percent": 0.05361790843720371,
+      "previous_year_change_loss_mwh": -0.45981900147239685,
+      "previous_year_change_collector_mwh": -0.31681497165982364,
+      "previous_year_change_pellet_mwh": -0.7300654065408025,
+      "converged": true
+    }
+  ],
+  "final_analysis": {
+    "diagnostics": {
+      "thermal_curtailment": {
+        "hours": 90.91666666666667,
+        "days": 27,
+        "mwh": 23.341219865831363
+      },
+      "sink_curtailment": {
+        "hours": 165.41666666666666,
+        "days": 76,
+        "mwh": 14.418682293515769
+      },
+      "no_heat_sink": {
+        "hours": 0.0,
+        "days": 0
+      },
+      "unreachable": {
+        "hours": 2545.0,
+        "days": 365,
+        "first_day": 0.3333333333333333,
+        "last_day": 364.7083333333333,
+        "longest_event_hours": 16.0,
+        "longest_event_start_day": 207.16666666666666
+      },
+      "unreachable_at_200_w_m2": {
+        "hours": 182.08333333333334,
+        "days": 106,
+        "first_day": 16.375,
+        "last_day": 363.4166666666667,
+        "longest_event_hours": 11.0,
+        "longest_event_start_day": 218.29166666666666
+      },
+      "potential_stagnation_screen": {
+        "hours": 0.0,
+        "days": 0
+      },
+      "hot_store_without_charge": {
+        "hours": 163.33333333333334,
+        "days": 45,
+        "first_day": 211.70833333333334,
+        "last_day": 267.7083333333333,
+        "longest_event_hours": 11.0,
+        "longest_event_start_day": 218.29166666666666
+      },
+      "excess_heat_screen": {
+        "hours": 166.83333333333334,
+        "days": 79,
+        "first_day": 20.625,
+        "last_day": 342.4166666666667,
+        "longest_event_hours": 9.0,
+        "longest_event_start_day": 263.3333333333333
+      },
+      "capped_target": {
+        "hours": 79.41666666666667,
+        "days": 10,
+        "first_day": 215.71180555555554,
+        "last_day": 242.97569444444446,
+        "longest_event_hours": 29.25,
+        "longest_event_start_day": 232.71180555555554
+      },
+      "hard_temperature_conflict": {
+        "hours": 38.5,
+        "days": 9,
+        "first_day": 215.71180555555554,
+        "last_day": 242.79166666666666,
+        "longest_event_hours": 14.0,
+        "longest_event_start_day": 233.20833333333334
+      },
+      "operating_mean_flow_kg_s": 13.158936456862953,
+      "operating_hours": 2007.0,
+      "collector_outlet_max_deg_c": 90.0,
+      "ptes_inlet_deg_c": {
+        "min": 49.81189603706855,
+        "max": 89.92348159359346,
+        "mean": 74.2293258141808
+      },
+      "charge_inlet_minus_committed_top_k": {
+        "min": 2.0000000000997034,
+        "max": 15.215726688958284,
+        "mean": 3.6840009084119005
+      },
+      "stratification_k": {
+        "min": 1.8730755307067284,
+        "max": 26.642865430477173,
+        "mean": 10.910744360897864
+      },
+      "temperature_unreachable_below_200_hours": 2362.9166666666665,
+      "top_temperature_deg_c": {
+        "min": 47.7842733111417,
+        "max": 87.56000240607648,
+        "mean": 69.05365023754162
+      },
+      "bottom_temperature_deg_c": {
+        "min": 45.6820562173919,
+        "max": 82.12388352523288,
+        "mean": 58.142905876643745
+      },
+      "top_peak_day": 232.70833333333334,
+      "inventory_peak_day": 242.66666666666666,
+      "inventory_min_day": 35.46875,
+      "unmet_hours": 0.0,
+      "supply_shortfall_hours": 7.833333333333333,
+      "supply_shortfall_max_k": 12.1796875,
+      "return_temperature_deg_c": {
+        "min": 35.722135416666674,
+        "max": 52.0,
+        "mean": 48.98430170370962
+      },
+      "network_mass_flow_max_kg_s": 6.889372041412659,
+      "network_pump_limit_hours": 0.0,
+      "buffer_inventory_change_mwh": -0.0016206806081427469,
+      "buffer_loss_mwh": 2.573835141675453,
+      "flow_irradiance_bins": [
+        {
+          "lower_poa_w_m2": 0,
+          "upper_poa_w_m2": 200,
+          "operating_hours": 38.083333333333336,
+          "operating_flow_kg_s": {
+            "min": 1.0014769175252298,
+            "max": 4.747271738984164,
+            "mean": 1.4967556949333634
+          },
+          "charging_inlet_deg_c": {
+            "min": 49.81189603706855,
+            "max": 67.55817876667163,
+            "mean": 55.1896150194105
+          }
+        },
+        {
+          "lower_poa_w_m2": 200,
+          "upper_poa_w_m2": 400,
+          "operating_hours": 642.9166666666666,
+          "operating_flow_kg_s": {
+            "min": 1.00072600178614,
+            "max": 10.356042118882158,
+            "mean": 3.438993606756085
+          },
+          "charging_inlet_deg_c": {
+            "min": 49.81451027303933,
+            "max": 89.29811657737127,
+            "mean": 72.97754555486827
+          }
+        },
+        {
+          "lower_poa_w_m2": 400,
+          "upper_poa_w_m2": 600,
+          "operating_hours": 542.0,
+          "operating_flow_kg_s": {
+            "min": 1.1297040146695556,
+            "max": 24.154313467676307,
+            "mean": 10.726591787070602
+          },
+          "charging_inlet_deg_c": {
+            "min": 62.00000000009993,
+            "max": 89.63715679066809,
+            "mean": 74.44480678138036
+          }
+        },
+        {
+          "lower_poa_w_m2": 600,
+          "upper_poa_w_m2": null,
+          "operating_hours": 784.0,
+          "operating_flow_kg_s": {
+            "min": 1.1765513517789645,
+            "max": 30.0,
+            "mean": 23.37778694890225
+          },
+          "charging_inlet_deg_c": {
+            "min": 62.00000000009993,
+            "max": 89.92348159359346,
+            "mean": 75.07968285680079
+          }
+        }
+      ],
+      "incident_kwh_m2": 1316.4552642073224,
+      "effective_kwh_m2": 1215.7197605501074,
+      "ptes_air_loss_mwh": 241.13430758734762,
+      "ptes_ground_transfer_mwh": 243.32592098353578,
+      "ptes_ground_far_mwh": 243.31608453269646,
+      "ptes_ground_stored_mwh": 0.009836450838530963,
+      "boilers": {
+        "boiler": {
+          "starts": 161.0,
+          "running_time_s": 7888200.0,
+          "useful_energy_j": 1165341155875.616,
+          "fuel_energy_j": 1297721506528.5005,
+          "start_loss_energy_j": 2898000000.0,
+          "combustion_loss_energy_j": 129482350652.84373
+        },
+        "boiler_2": {
+          "starts": 10.0,
+          "running_time_s": 1278000.0,
+          "useful_energy_j": 97040132672.72232,
+          "fuel_energy_j": 108002369636.35837,
+          "start_loss_energy_j": 180000000.0,
+          "combustion_loss_energy_j": 10782236963.635822
+        }
+      }
+    },
+    "monthly": [
+      {
+        "month": 1,
+        "new_charge_mwh": 26.436698705802453,
+        "ptes_discharge_mwh": 57.0975296148275,
+        "new_collector_mwh": 43.55350191916288,
+        "demand_mwh": 183.14208074534415,
+        "pellet_mwh": 110.13727131739391,
+        "ptes_loss_change_mwh": 13.219640778124617,
+        "ptes_stored_change_mwh": -43.88047168715766,
+        "inventory_end_mwh": 579.3454119958288,
+        "top_end_deg_c": 48.451579974559934,
+        "top_min_deg_c": 48.451579974559934,
+        "top_max_deg_c": 55.51489396745444,
+        "top_mean_deg_c": 51.39680151815904,
+        "bottom_end_deg_c": 45.839885831491415,
+        "bottom_min_deg_c": 45.839885831491415,
+        "bottom_max_deg_c": 47.42721814220164,
+        "bottom_mean_deg_c": 46.714208660671844,
+        "mean_end_deg_c": 47.51978772351299,
+        "mean_min_deg_c": 47.51978772351299,
+        "mean_max_deg_c": 51.11900618042267,
+        "mean_mean_deg_c": 48.9950391718759
+      },
+      {
+        "month": 2,
+        "new_charge_mwh": 29.059853674941458,
+        "ptes_discharge_mwh": 11.147399453610653,
+        "new_collector_mwh": 43.1362365709238,
+        "demand_mwh": 171.132763975151,
+        "pellet_mwh": 146.83969957636643,
+        "ptes_loss_change_mwh": 17.301351705639618,
+        "ptes_stored_change_mwh": 0.6111025156845432,
+        "inventory_end_mwh": 579.9565145115134,
+        "top_end_deg_c": 48.90556344197421,
+        "top_min_deg_c": 47.7842733111417,
+        "top_max_deg_c": 50.97571819844711,
+        "top_mean_deg_c": 48.89335981219811,
+        "bottom_end_deg_c": 46.026694882785705,
+        "bottom_min_deg_c": 45.6820562173919,
+        "bottom_max_deg_c": 46.68917868807796,
+        "bottom_mean_deg_c": 46.18439305367764,
+        "mean_end_deg_c": 47.569912331771434,
+        "mean_min_deg_c": 47.20162368320632,
+        "mean_max_deg_c": 47.99570233616703,
+        "mean_mean_deg_c": 47.56628192863364
+      },
+      {
+        "month": 3,
+        "new_charge_mwh": 132.88159703258083,
+        "ptes_discharge_mwh": 53.644906841762825,
+        "new_collector_mwh": 160.24720168882303,
+        "demand_mwh": 145.11257763974285,
+        "pellet_mwh": 66.96337289476492,
+        "ptes_loss_change_mwh": 27.156064633069324,
+        "ptes_stored_change_mwh": 52.0806255577398,
+        "inventory_end_mwh": 632.0371400692532,
+        "top_end_deg_c": 57.17401131578242,
+        "top_min_deg_c": 48.809341025212234,
+        "top_max_deg_c": 57.44050737668135,
+        "top_mean_deg_c": 53.335600543130866,
+        "bottom_end_deg_c": 47.672880493875994,
+        "bottom_min_deg_c": 45.99933790972358,
+        "bottom_max_deg_c": 47.672880493875994,
+        "bottom_mean_deg_c": 46.95209308486719,
+        "mean_end_deg_c": 51.84173397697225,
+        "mean_min_deg_c": 47.55194271804055,
+        "mean_max_deg_c": 51.924585273462526,
+        "mean_mean_deg_c": 49.53427604788137
+      },
+      {
+        "month": 4,
+        "new_charge_mwh": 163.88523251047806,
+        "ptes_discharge_mwh": 70.52173954520403,
+        "new_collector_mwh": 184.27512219586902,
+        "demand_mwh": 107.08307453412753,
+        "pellet_mwh": 18.888180039939034,
+        "ptes_loss_change_mwh": 34.32063478429919,
+        "ptes_stored_change_mwh": 59.04285818097181,
+        "inventory_end_mwh": 691.079998250225,
+        "top_end_deg_c": 60.58716244325831,
+        "top_min_deg_c": 55.04924646664239,
+        "top_max_deg_c": 60.744936984587184,
+        "top_mean_deg_c": 57.801320211793744,
+        "bottom_end_deg_c": 51.123080245742244,
+        "bottom_min_deg_c": 47.248797225641624,
+        "bottom_max_deg_c": 51.42137910642839,
+        "bottom_mean_deg_c": 48.48867046505737,
+        "mean_end_deg_c": 56.68462049899313,
+        "mean_min_deg_c": 51.70730558282253,
+        "mean_max_deg_c": 56.76962233976991,
+        "mean_mean_deg_c": 53.42095386178589
+      },
+      {
+        "month": 5,
+        "new_charge_mwh": 235.44642949276013,
+        "ptes_discharge_mwh": 54.90194868842784,
+        "new_collector_mwh": 259.2888514578501,
+        "demand_mwh": 75.05822981371826,
+        "pellet_mwh": 0.08125,
+        "ptes_loss_change_mwh": 54.61800099122409,
+        "ptes_stored_change_mwh": 125.92647981309923,
+        "inventory_end_mwh": 817.0064780633243,
+        "top_end_deg_c": 70.21902915803491,
+        "top_min_deg_c": 59.76316471693161,
+        "top_max_deg_c": 70.34929488834302,
+        "top_mean_deg_c": 65.73085939427226,
+        "bottom_end_deg_c": 60.83997320662064,
+        "bottom_min_deg_c": 48.570362485731835,
+        "bottom_max_deg_c": 61.68657033138294,
+        "bottom_mean_deg_c": 55.75033222285639,
+        "mean_end_deg_c": 67.01351836472924,
+        "mean_min_deg_c": 56.32879376150106,
+        "mean_max_deg_c": 67.1045840093077,
+        "mean_mean_deg_c": 62.01256049970906
+      },
+      {
+        "month": 6,
+        "new_charge_mwh": 197.17149347232876,
+        "ptes_discharge_mwh": 27.050505774496326,
+        "new_collector_mwh": 213.12746875230388,
+        "demand_mwh": 39.03027950328613,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 62.878965284709984,
+        "ptes_stored_change_mwh": 107.24202241313043,
+        "inventory_end_mwh": 924.2485004764546,
+        "top_end_deg_c": 78.96316444164614,
+        "top_min_deg_c": 70.07143830248697,
+        "top_max_deg_c": 79.0822166041927,
+        "top_mean_deg_c": 74.4020400532243,
+        "bottom_end_deg_c": 70.75621020134247,
+        "bottom_min_deg_c": 59.972926410060325,
+        "bottom_max_deg_c": 71.35853545788962,
+        "bottom_mean_deg_c": 65.26704342308746,
+        "mean_end_deg_c": 75.80985649841051,
+        "mean_min_deg_c": 66.91308221160585,
+        "mean_max_deg_c": 75.87813443147348,
+        "mean_mean_deg_c": 71.17612349475313
+      },
+      {
+        "month": 7,
+        "new_charge_mwh": 174.21893357715442,
+        "ptes_discharge_mwh": 23.348043617343446,
+        "new_collector_mwh": 186.77324047570772,
+        "demand_mwh": 32.02484472049967,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 70.88793729665568,
+        "ptes_stored_change_mwh": 79.98295266315972,
+        "inventory_end_mwh": 1004.2314531396144,
+        "top_end_deg_c": 85.10859458398511,
+        "top_min_deg_c": 78.82925784922071,
+        "top_max_deg_c": 85.25201776802112,
+        "top_mean_deg_c": 81.88102945026891,
+        "bottom_end_deg_c": 77.6781604083427,
+        "bottom_min_deg_c": 68.97641492716724,
+        "bottom_max_deg_c": 78.41451610528054,
+        "bottom_mean_deg_c": 73.32933688590249,
+        "mean_end_deg_c": 82.370317414049,
+        "mean_min_deg_c": 75.72917718419956,
+        "mean_max_deg_c": 82.45155974938717,
+        "mean_mean_deg_c": 79.05003258202683
+      },
+      {
+        "month": 8,
+        "new_charge_mwh": 136.71089566848633,
+        "ptes_discharge_mwh": 30.26800740577318,
+        "new_collector_mwh": 141.5235167257891,
+        "demand_mwh": 32.024844720769856,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 70.93389657455157,
+        "ptes_stored_change_mwh": 35.508991688002794,
+        "inventory_end_mwh": 1039.7404448276172,
+        "top_end_deg_c": 86.98828156097147,
+        "top_min_deg_c": 84.94159758748026,
+        "top_max_deg_c": 87.56000240607648,
+        "top_mean_deg_c": 86.51788795844186,
+        "bottom_end_deg_c": 81.31359604439325,
+        "bottom_min_deg_c": 74.31216431856456,
+        "bottom_max_deg_c": 82.12388352523288,
+        "bottom_mean_deg_c": 78.60262570375914,
+        "mean_end_deg_c": 85.28287995851957,
+        "mean_min_deg_c": 82.26873186976553,
+        "mean_max_deg_c": 85.36945494950743,
+        "mean_mean_deg_c": 84.31750299203112
+      },
+      {
+        "month": 9,
+        "new_charge_mwh": 78.37173686426432,
+        "ptes_discharge_mwh": 59.37260327628859,
+        "new_collector_mwh": 96.0050757879937,
+        "demand_mwh": 74.05745341620117,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 55.85016977102451,
+        "ptes_stored_change_mwh": -36.85103618303521,
+        "inventory_end_mwh": 1002.889408644582,
+        "top_end_deg_c": 83.65296869136813,
+        "top_min_deg_c": 83.65296869136813,
+        "top_max_deg_c": 86.98828156097147,
+        "top_mean_deg_c": 85.02240587821404,
+        "bottom_end_deg_c": 68.60708925041058,
+        "bottom_min_deg_c": 65.3555183693706,
+        "bottom_max_deg_c": 81.31359604439325,
+        "bottom_mean_deg_c": 73.90117721691581,
+        "mean_end_deg_c": 82.26023857645237,
+        "mean_min_deg_c": 82.25916544122305,
+        "mean_max_deg_c": 85.28287995851957,
+        "mean_mean_deg_c": 83.55294507289632
+      },
+      {
+        "month": 10,
+        "new_charge_mwh": 53.91362432894192,
+        "ptes_discharge_mwh": 93.92681745657525,
+        "new_collector_mwh": 66.79001718691163,
+        "demand_mwh": 105.08152173911458,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 42.0696491727906,
+        "ptes_stored_change_mwh": -82.08284230055149,
+        "inventory_end_mwh": 920.8065663440304,
+        "top_end_deg_c": 79.18458989942053,
+        "top_min_deg_c": 79.18458989942053,
+        "top_max_deg_c": 83.65296869136813,
+        "top_mean_deg_c": 81.4462188059429,
+        "bottom_end_deg_c": 53.31881411880772,
+        "bottom_min_deg_c": 53.31881411880772,
+        "bottom_max_deg_c": 68.60708925041058,
+        "bottom_mean_deg_c": 62.89552611116362,
+        "mean_end_deg_c": 75.52753790928483,
+        "mean_min_deg_c": 75.52753790928483,
+        "mean_max_deg_c": 82.26023857645237,
+        "mean_mean_deg_c": 79.36890927588543
+      },
+      {
+        "month": 11,
+        "new_charge_mwh": 22.960995610157337,
+        "ptes_discharge_mwh": 137.32049419260105,
+        "new_collector_mwh": 34.77479202443712,
+        "demand_mwh": 148.11490683228678,
+        "pellet_mwh": 0.0,
+        "ptes_loss_change_mwh": 23.179443718288304,
+        "ptes_stored_change_mwh": -137.53894230076023,
+        "inventory_end_mwh": 783.2676240432703,
+        "top_end_deg_c": 71.85614898336854,
+        "top_min_deg_c": 71.85614898336854,
+        "top_max_deg_c": 79.18458989942053,
+        "top_mean_deg_c": 76.13082935524461,
+        "bottom_end_deg_c": 48.299582373251155,
+        "bottom_min_deg_c": 47.72722041448617,
+        "bottom_max_deg_c": 55.96213972030256,
+        "bottom_mean_deg_c": 51.31744342520841,
+        "mean_end_deg_c": 64.24614824688479,
+        "mean_min_deg_c": 64.24614824688479,
+        "mean_max_deg_c": 75.52753790928483,
+        "mean_mean_deg_c": 70.799693606979
+      },
+      {
+        "month": 12,
+        "new_charge_mwh": 14.44984106339898,
+        "ptes_discharge_mwh": 162.50348114443074,
+        "new_collector_mwh": 22.64526365819336,
+        "demand_mwh": 177.1374223602946,
+        "pellet_mwh": 7.751695212740885,
+        "ptes_loss_change_mwh": 12.044473860505914,
+        "ptes_stored_change_mwh": -160.09811394153334,
+        "inventory_end_mwh": 623.1695101017369,
+        "top_end_deg_c": 55.50551463126499,
+        "top_min_deg_c": 55.50551463126499,
+        "top_max_deg_c": 71.85614898336854,
+        "top_mean_deg_c": 64.68742158806933,
+        "bottom_end_deg_c": 46.843273910229755,
+        "bottom_min_deg_c": 46.448762666751634,
+        "bottom_max_deg_c": 48.36627876060146,
+        "bottom_mean_deg_c": 47.36128389735743,
+        "mean_end_deg_c": 51.11438223664277,
+        "mean_min_deg_c": 51.11438223664277,
+        "mean_max_deg_c": 64.24614824688479,
+        "mean_mean_deg_c": 57.92407929882652
+      }
+    ]
+  },
+  "final_configuration": {
+    "plant": {
+      "schema_version": "0.1",
+      "components": {
+        "ptes": {
+          "kind": "thermal_storage",
+          "model": "stratified_water_1d",
+          "medium": "water",
+          "parameters": {
+            "geometry": "truncated_pyramid",
+            "volume_m3": 10500.0,
+            "height_m": 7.434505546377154,
+            "top_side_length_m": 52.0,
+            "bottom_side_length_m": 21.0,
+            "layers": 10,
+            "charge_in_height_m": 7.434505546377154,
+            "charge_out_height_m": 0.0,
+            "discharge_in_height_m": 0.0,
+            "discharge_out_height_m": 7.434505546377154,
+            "loss_model": "transient_ground",
+            "ua_w_per_k": null,
+            "u_lid_w_per_m2_k": 0.15,
+            "u_side_w_per_m2_k": null,
+            "u_floor_w_per_m2_k": null,
+            "ground": {
+              "conductivity_w_per_m_k": 2.0,
+              "density_kg_per_m3": 2000.0,
+              "specific_heat_j_per_kg_k": 800.0,
+              "thickness_m": 10.0,
+              "layers": 10
+            },
+            "upper_side_boundary": "air",
+            "effective_conductivity_w_per_m_k": 3.315,
+            "advection_scheme": "upwind"
+          }
+        },
+        "solar_pump": {
+          "kind": "pump",
+          "model": "prescribed_mass_flow",
+          "medium": "water",
+          "parameters": {
+            "mass_flow_kg_per_s": 30.0,
+            "mixing_bypass": false,
+            "minimum_mass_flow_kg_per_s": null,
+            "maximum_mass_flow_kg_per_s": null
+          }
+        },
+        "network_supply_pump": {
+          "kind": "pump",
+          "model": "prescribed_mass_flow",
+          "medium": "water",
+          "parameters": {
+            "mass_flow_kg_per_s": 8.0,
+            "mixing_bypass": true,
+            "minimum_mass_flow_kg_per_s": 0.5,
+            "maximum_mass_flow_kg_per_s": 8.0
+          }
+        },
+        "boiler": {
+          "kind": "heat_generator",
+          "model": "pellet_boiler_dynamic",
+          "medium": "water",
+          "parameters": {
+            "nominal_heat_power_w": 250000.0,
+            "minimum_heat_power_w": 75000.0,
+            "start_duration_s": 600.0,
+            "start_energy_j": 18000000.0,
+            "minimum_load_efficiency": 0.9,
+            "nominal_efficiency": 0.9
+          }
+        },
+        "boiler_2": {
+          "kind": "heat_generator",
+          "model": "pellet_boiler_dynamic",
+          "medium": "water",
+          "parameters": {
+            "nominal_heat_power_w": 250000.0,
+            "minimum_heat_power_w": 75000.0,
+            "start_duration_s": 600.0,
+            "start_energy_j": 18000000.0,
+            "minimum_load_efficiency": 0.9,
+            "nominal_efficiency": 0.9
+          }
+        },
+        "consumers": {
+          "kind": "thermal_load",
+          "model": "aggregate_heat_substation",
+          "medium": "water",
+          "parameters": {
+            "heat_loss_w_per_k": 20000.0,
+            "indoor_temperature_k": 293.15,
+            "heating_limit_k": 288.15,
+            "base_demand_w": 30000.0,
+            "return_temperature_k": 318.15,
+            "design_outdoor_temperature_k": 261.15,
+            "design_supply_temperature_k": 333.15,
+            "minimum_supply_temperature_k": 333.15,
+            "flow_strategy": "return_curve",
+            "outdoor_temperatures_k": [
+              261.15,
+              273.15,
+              283.15,
+              293.15
+            ],
+            "return_temperatures_k": [
+              318.15,
+              320.15,
+              322.15,
+              325.15
+            ],
+            "ua_w_per_k": 100000.0,
+            "secondary_return_temperature_k": 308.15,
+            "secondary_capacity_rate_w_per_k": 40000.0
+          }
+        },
+        "collectors": {
+          "kind": "solar_thermal",
+          "model": "quadratic_collector",
+          "medium": "water",
+          "parameters": {
+            "reference_area_m2": 3020.0,
+            "reference_area_basis": "gross",
+            "eta_0": 0.745,
+            "a1_w_per_m2_k": 2.067,
+            "a2_w_per_m2_k2": 0.009,
+            "iam_b0": null,
+            "iam_table": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                10.0,
+                1.0
+              ],
+              [
+                20.0,
+                0.99
+              ],
+              [
+                30.0,
+                0.97
+              ],
+              [
+                40.0,
+                0.94
+              ],
+              [
+                50.0,
+                0.9
+              ],
+              [
+                60.0,
+                0.82
+              ],
+              [
+                70.0,
+                0.65
+              ],
+              [
+                80.0,
+                0.32
+              ],
+              [
+                90.0,
+                0.0
+              ]
+            ],
+            "iam_diffuse": 0.93
+          }
+        },
+        "buffer_charge_pump": {
+          "kind": "pump",
+          "model": "prescribed_mass_flow",
+          "medium": "water",
+          "parameters": {
+            "mass_flow_kg_per_s": 1.0927152317880795,
+            "mixing_bypass": false,
+            "minimum_mass_flow_kg_per_s": null,
+            "maximum_mass_flow_kg_per_s": null
+          }
+        },
+        "buffer_discharge_pump": {
+          "kind": "pump",
+          "model": "prescribed_mass_flow",
+          "medium": "water",
+          "parameters": {
+            "mass_flow_kg_per_s": 8.0,
+            "mixing_bypass": false,
+            "minimum_mass_flow_kg_per_s": null,
+            "maximum_mass_flow_kg_per_s": null
+          }
+        },
+        "buffer": {
+          "kind": "thermal_storage",
+          "model": "mixed_water_tank",
+          "medium": "water",
+          "parameters": {
+            "volume_m3": 15.0,
+            "ua_w_per_k": 15.0
+          }
+        },
+        "solar_supply_pipe": {
+          "kind": "thermal_pipe",
+          "model": "stationary_thermal_pipe",
+          "medium": "water",
+          "parameters": {
+            "length_m": 400.0,
+            "linear_loss_w_per_m_k": 0.3,
+            "ambient_temperature_k": 283.15
+          }
+        },
+        "solar_return_pipe": {
+          "kind": "thermal_pipe",
+          "model": "stationary_thermal_pipe",
+          "medium": "water",
+          "parameters": {
+            "length_m": 400.0,
+            "linear_loss_w_per_m_k": 0.3,
+            "ambient_temperature_k": 283.15
+          }
+        }
+      },
+      "media": {
+        "water": {
+          "density_kg_per_m3": 1000.0,
+          "specific_heat_j_per_kg_k": 4180.0
+        }
+      },
+      "connections": [
+        {
+          "id": "link_0",
+          "source": "ptes.charge_out",
+          "target": "solar_pump.inlet"
+        },
+        {
+          "id": "link_1",
+          "source": "solar_pump.outlet",
+          "target": "solar_return_pipe.inlet"
+        },
+        {
+          "id": "link_2",
+          "source": "solar_return_pipe.outlet",
+          "target": "collectors.inlet"
+        },
+        {
+          "id": "link_3",
+          "source": "collectors.outlet",
+          "target": "solar_supply_pipe.inlet"
+        },
+        {
+          "id": "link_4",
+          "source": "solar_supply_pipe.outlet",
+          "target": "ptes.charge_in"
+        },
+        {
+          "id": "link_5",
+          "source": "buffer.charge_out",
+          "target": "buffer_charge_pump.inlet"
+        },
+        {
+          "id": "link_6",
+          "source": "buffer_charge_pump.outlet",
+          "target": "buffer.charge_in"
+        },
+        {
+          "id": "link_7",
+          "source": "ptes.discharge_out",
+          "target": "network_supply_pump.inlet"
+        },
+        {
+          "id": "link_8",
+          "source": "network_supply_pump.outlet",
+          "target": "boiler.inlet"
+        },
+        {
+          "id": "link_9",
+          "source": "boiler.outlet",
+          "target": "boiler_2.inlet"
+        },
+        {
+          "id": "link_10",
+          "source": "boiler_2.outlet",
+          "target": "consumers.inlet"
+        },
+        {
+          "id": "link_11",
+          "source": "consumers.outlet",
+          "target": "ptes.discharge_in"
+        },
+        {
+          "id": "link_12",
+          "source": "buffer.discharge_out",
+          "target": "buffer_discharge_pump.inlet"
+        },
+        {
+          "id": "link_13",
+          "source": "buffer_discharge_pump.outlet",
+          "target": "buffer.discharge_in"
+        }
+      ],
+      "assemblies": {
+        "thermal": {
+          "solar_collector": "collectors",
+          "solar_pump": "solar_pump",
+          "supply_pipe": "solar_supply_pipe",
+          "return_pipe": "solar_return_pipe",
+          "storage": "ptes",
+          "buffer": "buffer",
+          "buffer_charge_pump": "buffer_charge_pump",
+          "buffer_discharge_pump": "buffer_discharge_pump",
+          "network_pump": "network_supply_pump",
+          "boilers": [
+            "boiler",
+            "boiler_2"
+          ],
+          "load": "consumers",
+          "buffer_charge_source": "pellet"
+        }
+      },
+      "execution_groups": [
+        {
+          "id": "routing",
+          "kind": "algebraic",
+          "strategy": "root",
+          "members": [
+            "solar_pump",
+            "network_supply_pump",
+            "boiler",
+            "boiler_2",
+            "consumers",
+            "collectors",
+            "buffer_charge_pump",
+            "buffer_discharge_pump",
+            "solar_supply_pipe",
+            "solar_return_pipe"
+          ],
+          "temperature_tolerance_k": null,
+          "nonlinear_solver": "hybr"
+        },
+        {
+          "id": "stores",
+          "kind": "interval",
+          "strategy": "explicit",
+          "members": [
+            "ptes",
+            "buffer"
+          ],
+          "temperature_tolerance_k": 1e-10,
+          "nonlinear_solver": "production"
+        }
+      ]
+    },
+    "controls": {
+      "schema_version": "0.1",
+      "assemblies": {
+        "thermal": {
+          "schema_version": "0.1",
+          "routing": {
+            "direct_margin_k": 2.0,
+            "charge_difference_k": 2.0,
+            "discharge_margin_k": 2.0,
+            "maximum_temperature_k": 363.15,
+            "startup_difference_k": 1.0,
+            "charge_target_limit_temperature_k": 363.15,
+            "maximum_charge_temperature_k": 363.15,
+            "maximum_storage_temperature_k": 363.15,
+            "field_flows": {
+              "new": {
+                "minimum_mass_flow_kg_per_s": 1.0,
+                "maximum_mass_flow_kg_per_s": 30.0
+              }
+            }
+          },
+          "controllers": {
+            "solar": {
+              "model": "solar_proportional",
+              "actuator": "collectors",
+              "maximum_temperature_k": 363.15,
+              "proportional_band_k": 2.0
+            },
+            "pellet": {
+              "model": "buffer_cascade",
+              "actuator": "boiler",
+              "follower": "boiler_2",
+              "maximum_temperature_k": 353.15,
+              "enabled": true,
+              "restart_hysteresis_w": 5000.0,
+              "stage_on_hysteresis_w": 0.0,
+              "stage_off_hysteresis_w": 20000.0,
+              "buffer_on_delta_k": 3.0,
+              "buffer_off_delta_k": 10.0,
+              "charge_temperature_k": 353.15,
+              "maximum_buffer_temperature_k": 353.15,
+              "minimum_run_s": 1200.0,
+              "minimum_off_s": 600.0
+            }
+          }
+        }
+      }
+    },
+    "scenario": {
+      "schema_version": "0.1",
+      "routed_numerics": {
+        "network_power_tolerance_w": 1e-06,
+        "solar_mass_flow_tolerance_kg_per_s": 1e-13,
+        "interface_power_budget_w": 0.0
+      },
+      "numerical_profile": "engineering",
+      "duration_s": 31536000.0,
+      "max_dt_s": 300.0,
+      "initial_state": {
+        "ptes": {
+          "temperatures_k": [
+            328.6648939674544,
+            327.580937137209,
+            325.4220734517602,
+            323.3758609362665,
+            321.90409007209155,
+            321.03015619518027,
+            320.56007388186674,
+            320.28608715200454,
+            320.1055838705782,
+            319.99320007967304
+          ],
+          "ground_temperature_k": null,
+          "ground_temperatures_k": [
+            [
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15,
+              303.15
+            ],
+            [
+              330.61716057124113,
+              331.7092684960057,
+              329.4019378518958,
+              325.00116100244657,
+              319.3994133775877,
+              313.1556899397024,
+              306.6020521361801,
+              299.92383972287547,
+              293.21281876841635,
+              286.50302267514314
+            ],
+            [
+              328.50190528353903,
+              330.14232321653856,
+              328.3494952785384,
+              324.31117274979783,
+              318.93657356117905,
+              312.83126328476544,
+              306.36844711806634,
+              299.76087233491637,
+              293.1149242127683,
+              286.47021311890086
+            ],
+            [
+              326.1913310868552,
+              328.15131761150514,
+              326.87562501518323,
+              323.2951987546818,
+              318.256254339146,
+              312.37703981928007,
+              306.0645690953767,
+              299.5634130851179,
+              293.002217044139,
+              286.4333957628264
+            ],
+            [
+              324.1764794729261,
+              326.08103274053457,
+              325.17127674277776,
+              322.0356568919434,
+              317.3793373310462,
+              311.7862172466186,
+              305.67567071609255,
+              299.31815599144954,
+              292.86624210739024,
+              286.3897348942063
+            ],
+            [
+              322.64425952611674,
+              324.1584063050976,
+              323.4065634889949,
+              320.63306409965605,
+              316.3537209812858,
+              311.07567197332634,
+              305.20405816645695,
+              299.02255389062407,
+              292.70428545926694,
+              286.33817799170197
+            ],
+            [
+              321.57073416991733,
+              322.48964356314775,
+              321.69373557363633,
+              319.1617956936763,
+              315.2131755037505,
+              310.2513258186662,
+              304.6420741829264,
+              298.66571170806213,
+              292.50807430038833,
+              286.27572719605814
+            ],
+            [
+              320.8226836365631,
+              321.0753269552127,
+              320.0731490288269,
+              317.6512154050832,
+              313.96178734596316,
+              309.29680149921546,
+              303.96391389423803,
+              298.22258698405597,
+              292.26020284451516,
+              286.19621990125796
+            ],
+            [
+              320.2488796582604,
+              319.82558975803994,
+              318.4898442702081,
+              316.0473926909524,
+              312.5336540705815,
+              308.13702935116714,
+              303.0955917792636,
+              297.6315513238972,
+              291.9202111399877,
+              286.08560300953184
+            ],
+            [
+              319.70030118665335,
+              318.52232773397486,
+              316.7057023515673,
+              314.092755106132,
+              310.6583910469372,
+              306.5063693207064,
+              301.79911180804714,
+              296.70464077980256,
+              291.36793242069456,
+              285.9025799643982
+            ]
+          ]
+        },
+        "buffer": {
+          "temperature_k": 336.191492668231
+        },
+        "boiler": {
+          "mode": 0,
+          "start_remaining_s": 0.0
+        },
+        "boiler_2": {
+          "mode": 0,
+          "start_remaining_s": 0.0
+        }
+      },
+      "storage_inputs": {
+        "ptes": {
+          "ambient_temperature_source": "weather",
+          "ambient_temperature_k": null,
+          "far_ground_temperature_k": 283.15
+        },
+        "buffer": {
+          "ambient_temperature_source": "constant",
+          "ambient_temperature_k": 293.15,
+          "far_ground_temperature_k": null
+        }
+      },
+      "inputs": {
+        "thermal": [
+          {
+            "time_s": 0.0,
+            "irradiance_w_per_m2": 0.0,
+            "ambient_temperature_k": 293.15,
+            "heat_demand_w": 0.0,
+            "supply_temperature_k": 333.15,
+            "return_temperature_k": 318.15,
+            "charge_enabled": true
+          }
+        ]
+      },
+      "sources": {
+        "thermal": {
+          "weather_csv": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv",
+          "solar_csv": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv",
+          "demand_csv": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv",
+          "time_offset_s": 0.0
+        }
+      }
+    }
+  },
+  "analysis_source_sha256": {
+    "/home/danie/git/EnerSysLab/scripts/analyze_c5d.py": "1861a630f20b2dcff3a86b100a362bc831dd623ea2327dbc91178e87886608d8",
+    "/home/danie/git/EnerSysLab/scripts/compare_c5d.py": "1da837b76e4cfb593a570a6415bd9f8e6d84ade0b30a3452e8080d9ff96e508a"
+  },
+  "runs": {
+    "year-1": {
+      "measurement": {
+        "assembly_s": 0.6640104510006495,
+        "integration_s": 347.2573447089999,
+        "work": {
+          "thermal": {
+            "residual_evaluations_per_call": 2.100072268076528,
+            "failed_attempts": 44,
+            "solver_calls": 105164,
+            "convergence_checks": 107776,
+            "hybr_function_evaluations": null,
+            "newton_updates": 2612,
+            "jacobian_evaluations": 2656,
+            "residual_evaluations": 220852,
+            "internal_substeps": 105120,
+            "maximum_temperature_residual_k": 9.805489753489383e-11,
+            "convergence_failures": 44,
+            "active_set_retries": 44,
+            "storage_copies": 105120,
+            "storage_advances": 210240,
+            "members": [
+              {
+                "model": "ExternalTES",
+                "advances": 105120,
+                "copies": 105120,
+                "internal_substeps": 105120
+              },
+              {
+                "model": "AnalyticBuffer",
+                "advances": 105120,
+                "copies": 0,
+                "internal_substeps": 0
+              }
+            ],
+            "routing_evaluations": 208862,
+            "nested_solvers": {
+              "network_calls": 208862,
+              "network_evaluations": 216827,
+              "solar_calls": 1727655,
+              "solar_evaluations": 2941655,
+              "network_iterations": 7294,
+              "network_max_residual_w": 9.87434759736061e-07,
+              "solar_root_calls": 64772,
+              "solar_root_iterations": 641827,
+              "solar_root_function_evaluations": 706599,
+              "solar_max_root_temperature_residual_k": 1.7053025658242404e-13,
+              "solar_split_root_calls": 90932,
+              "solar_split_root_iterations": 713530,
+              "solar_split_root_function_evaluations": 804462
+            }
+          }
+        },
+        "numerical_settings": {
+          "profile": "engineering",
+          "max_dt_s": 300.0,
+          "pathsim_absolute_tolerance": 1e-08,
+          "pathsim_relative_tolerance": 1e-08,
+          "conservation_absolute_j": 0.001,
+          "conservation_relative": 1e-08,
+          "approximate_interface_budget": false,
+          "routed_numerics": {
+            "network_power_tolerance_w": 1e-06,
+            "solar_mass_flow_tolerance_kg_per_s": 1e-13,
+            "interface_power_budget_w": 0.0
+          },
+          "routed_numerics_applies_to": [
+            "thermal"
+          ],
+          "pathsim_algebraic_tolerance": 1e-10,
+          "recording": "every accepted interval, actual time and dt",
+          "execution_groups": [
+            {
+              "id": "routing",
+              "kind": "algebraic",
+              "strategy": "root",
+              "members": [
+                "solar_pump",
+                "network_supply_pump",
+                "boiler",
+                "boiler_2",
+                "consumers",
+                "collectors",
+                "buffer_charge_pump",
+                "buffer_discharge_pump",
+                "solar_supply_pipe",
+                "solar_return_pipe"
+              ],
+              "nonlinear_solver": "hybr",
+              "effective_temperature_tolerance_k": null
+            },
+            {
+              "id": "stores",
+              "kind": "interval",
+              "strategy": "explicit",
+              "members": [
+                "ptes",
+                "buffer"
+              ],
+              "temperature_tolerance_k": 1e-10,
+              "nonlinear_solver": "production",
+              "effective_temperature_tolerance_k": 1e-10
+            }
+          ]
+        },
+        "rejected_attempts": 0,
+        "diagnostics": {
+          "accepted_dt_s": {
+            "min": 300.0,
+            "mean": 300.0,
+            "max": 300.0
+          },
+          "accepted_control_intervals": 105120,
+          "interface_signed_j": -0.2036714301448228,
+          "interface_absolute_j": 0.23965940687230614,
+          "circuit_interface_absolute_j": [
+            0.22276472252968915,
+            0.007517478901775121,
+            0.0,
+            0.0
+          ],
+          "heat_throughput_j": 7311110416863.685,
+          "interface_absolute_fraction": 3.1497568536278593e-14,
+          "supply_below_setpoint_s": 40200.0,
+          "storage": {
+            "ptes": {
+              "substeps": 105120,
+              "max_substeps": 1,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 318.4303398043486,
+              "maximum_temperature_k": 360.66951425624995,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                63438250746164.92,
+                -61517108618090.05
+              ]
+            },
+            "buffer": {
+              "substeps": 0,
+              "max_substeps": 0,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 293.49699726618206,
+              "maximum_temperature_k": 343.1453822437336,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                43041829953.466515,
+                -33497638209.091972
+              ]
+            }
+          },
+          "shortage_signatures": {
+            "startup+cold_supply": {
+              "energy_kwh": 0.4121331333545725,
+              "hours": 0.08333333333333333
+            },
+            "cold_supply": {
+              "energy_kwh": 0.41634971160844725,
+              "hours": 0.08333333333333333
+            }
+          },
+          "maximum_supply_deficit_k": 12.768750000000011,
+          "pump_clipped_hours": 0.0
+        },
+        "summary": {
+          "passed": true,
+          "accepted_intervals": 105120,
+          "duration_s": 31536000.0,
+          "energies_j": {
+            "solar": 5153674781028.989,
+            "collector": 5250426594811.033,
+            "pipe_loss": 96751813781.9085,
+            "direct": 575818242641.8196,
+            "buffer_charge": 43041829953.466515,
+            "ptes_charge": 4577856538387.471,
+            "buffer_discharge": 33497638209.091972,
+            "ptes_discharge": 2656714410313.6553,
+            "delivered": 4640397017463.689,
+            "unmet": 2982538.2446046453,
+            "demand": 4640400000001.932,
+            "pellet": 1417408556251.0183,
+            "solar_network": 2291960225288.1885,
+            "pellet_network": 1406679624644.425,
+            "unknown_network": 941757167528.8317,
+            "pellet_direct": 1374366726297.5486,
+            "pellet_charge": 43041829953.466515,
+            "pellet_buffer_delivery": 33497638209.091972
+          },
+          "storages": {
+            "ptes": {
+              "initial_energy_j": 2115347871661.4956,
+              "final_energy_j": 2241798060170.7783,
+              "port_energy_j": 1921142128073.4949,
+              "loss_energy_j": 1794691939563.8708,
+              "water_residual_j": -0.34130859375,
+              "final_temperatures_k": [
+                328.59073402298793,
+                327.5136357079521,
+                325.3675892510812,
+                323.336640303222,
+                321.8789011188574,
+                321.0152675501827,
+                320.55141312381795,
+                320.28082627525134,
+                320.10223661531074,
+                319.9909994417164
+              ],
+              "time_s": 31536000.0,
+              "air_loss_energy_j": 863365905430.8309,
+              "ground_transfer_energy_j": 931326034133.0399,
+              "ground_stored_energy_j": 94575940746.60715,
+              "ground_far_energy_j": 836750093386.4253,
+              "ground_residual_j": 0.0074462890625,
+              "final_ground_temperatures_k": [
+                [
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15
+                ],
+                [
+                  330.53424113200396,
+                  331.6110239336591,
+                  329.29213906263345,
+                  324.8832735652713,
+                  319.2793598520258,
+                  313.0412788584653,
+                  306.5017543223051,
+                  299.84560578424583,
+                  293.1630854735001,
+                  286.4859635865367
+                ],
+                [
+                  328.42486121837277,
+                  330.04314517996795,
+                  328.23596537811534,
+                  324.1885261508242,
+                  318.81155343313856,
+                  312.71215722556894,
+                  306.26408325541826,
+                  299.6794964980268,
+                  293.063205192507,
+                  286.4524747428445
+                ],
+                [
+                  326.1244273731262,
+                  328.05481913861775,
+                  326.760840525374,
+                  323.16954688328065,
+                  318.1276517644727,
+                  312.25441716327583,
+                  305.95714099247743,
+                  299.4796795160841,
+                  292.9490165943172,
+                  286.41515245312473
+                ],
+                [
+                  324.12170646790344,
+                  325.9905719645238,
+                  325.0584329938667,
+                  321.90980729139017,
+                  317.24961106349497,
+                  311.66221086310475,
+                  305.56695256343215,
+                  299.23341164175343,
+                  292.8124055161213,
+                  286.3712751268749
+                ],
+                [
+                  322.60102637841834,
+                  324.07609969759574,
+                  323.2985301178528,
+                  320.50990988854437,
+                  316.22553627123995,
+                  310.9526137456186,
+                  305.0959734550404,
+                  298.9382414183284,
+                  292.6507091572771,
+                  286.3198060741903
+                ],
+                [
+                  321.5367957891463,
+                  322.41628054630786,
+                  321.5927243216709,
+                  319.0440106401487,
+                  315.08919004401287,
+                  310.1316133138711,
+                  304.5366177994376,
+                  298.58332622501035,
+                  292.4556843033267,
+                  286.2577567532237
+                ],
+                [
+                  320.79548681261906,
+                  321.01073345554687,
+                  319.9806250922112,
+                  317.54103724536645,
+                  313.84444279718,
+                  309.1827366015067,
+                  303.8630384248096,
+                  298.1436014940607,
+                  292.2099123555396,
+                  286.17896007715984
+                ],
+                [
+                  320.226247436761,
+                  319.7692328334575,
+                  318.40713516847603,
+                  315.9472731352213,
+                  312.4258685723117,
+                  308.0315219037218,
+                  303.00186118408016,
+                  297.5579488475472,
+                  291.8732680328896,
+                  286.06947919095944
+                ],
+                [
+                  319.6820181564356,
+                  318.4755610689682,
+                  316.6360546663508,
+                  314.00745312937073,
+                  310.56575458037753,
+                  306.4151250514801,
+                  301.71769846921705,
+                  296.6405215554459,
+                  291.32696258995975,
+                  285.8884954286938
+                ]
+              ]
+            },
+            "buffer": {
+              "initial_energy_j": 3295708122.6597714,
+              "final_energy_j": 3882350715.845282,
+              "port_energy_j": 9544191744.374575,
+              "loss_energy_j": 8957549151.189016,
+              "water_residual_j": -4.76837158203125e-05,
+              "final_temperatures_k": [
+                335.06946915223733
+              ],
+              "time_s": 31536000.0
+            }
+          },
+          "balances": {
+            "water_system": {
+              "residual_j": -1.205810546875,
+              "tolerance_j": 65710.83437280012
+            },
+            "fuel_system": {
+              "residual_j": -1.0177001953125,
+              "tolerance_j": 68285.65090645559
+            },
+            "pellet": {
+              "residual_j": 0.004638671875,
+              "tolerance_j": 14174.08656251023
+            },
+            "demand": {
+              "residual_j": -0.002417145296931267,
+              "tolerance_j": 46404.001000019314
+            },
+            "boiler.fuel": {
+              "residual_j": 0.051788330078125,
+              "tolerance_j": 14498.7581500057
+            },
+            "boiler_2.fuel": {
+              "residual_j": 0.0003108978271484375,
+              "tolerance_j": 1282.6278083395562
+            },
+            "ptes.circuits": {
+              "residual_j": -0.320556640625,
+              "tolerance_j": 45778.566383874706
+            },
+            "buffer.circuits": {
+              "residual_j": 3.24249267578125e-05,
+              "tolerance_j": 430.41929953466513
+            },
+            "ptes": {
+              "residual_j": -0.34130859375,
+              "tolerance_j": 37158.34167637365
+            },
+            "buffer": {
+              "residual_j": -4.76837158203125e-05,
+              "tolerance_j": 185.01840895563592
+            }
+          },
+          "interface_signed_j": -0.2036714301448228,
+          "interface_absolute_j": 0.23965940687230614,
+          "circuit_interface_signed_j": [
+            -0.20927617990338376,
+            0.005959240247932485,
+            0.0,
+            0.0
+          ],
+          "circuit_interface_absolute_j": [
+            0.22276472252968915,
+            0.007517478901775121,
+            0.0,
+            0.0
+          ],
+          "maximum_temperature_residual_k": 9.805489753489383e-11,
+          "evaluations": 220852,
+          "active_set_retries": 44,
+          "routing_evaluations": 208862,
+          "boilers": {
+            "boiler": {
+              "mode": 2,
+              "start_remaining_s": 0.0,
+              "starts": 161,
+              "running_time_s": 7982400.0,
+              "useful_energy_j": 1302279943500.4631,
+              "fuel_energy_j": 1449875715000.57,
+              "start_loss_energy_j": 2898000000.0,
+              "combustion_loss_energy_j": 144697771500.05515
+            },
+            "boiler_2": {
+              "mode": 0,
+              "start_remaining_s": 0.0,
+              "starts": 19,
+              "running_time_s": 1476600.0,
+              "useful_energy_j": 115128612750.55989,
+              "fuel_energy_j": 128262680833.95563,
+              "start_loss_energy_j": 342000000.0,
+              "combustion_loss_energy_j": 12792068083.395426
+            }
+          },
+          "timing": "interval_end; powers and withdrawals are interval means; modes and layers are endpoint states",
+          "units": "SI",
+          "source_time_offset_s": 0.0,
+          "source_timestamp_convention": "fixed MEZ; seconds since January 1; hourly interval mean irradiance, centre-linear air temperature",
+          "channel_semantics": {
+            "routing_power_unit": "W",
+            "temperature_unit": "K",
+            "mass_flow_unit": "kg/s",
+            "energy_unit": "J",
+            "time_unit": "s",
+            "port_energy_sign": "positive into water; upper then lower",
+            "circuit_energy_sign": "charge/discharge positive magnitudes",
+            "routing_power_channels": [
+              "pellet_direct",
+              "pellet_charge",
+              "pellet_buffer_delivery",
+              "solar_network",
+              "pellet_network",
+              "unknown_network",
+              "solar_storage_loss",
+              "existing_direct",
+              "new_direct",
+              "existing_charge",
+              "new_charge",
+              "buffer_discharge",
+              "ptes_discharge",
+              "pellet",
+              "demand",
+              "delivered",
+              "unmet",
+              "new_collector",
+              "solar_supply_pipe_loss",
+              "solar_return_pipe_loss"
+            ]
+          },
+          "initial_time_s": 0,
+          "provenance": {
+            "weather_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv",
+              "sha256": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626"
+            },
+            "solar_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv",
+              "sha256": "8a331ed9a542a52c6528c1ab5ea5e0127f01dd7aa4e2cd09b11c0009704fe343"
+            },
+            "demand_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv",
+              "sha256": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+            }
+          }
+        },
+        "export_s": 54.90190175300086
+      },
+      "routing_summary": {
+        "pellet_direct": 381.76853508265236,
+        "pellet_charge": 11.95606387596292,
+        "pellet_buffer_delivery": 9.304899502525547,
+        "solar_network": 897.9257369320762,
+        "pellet_network": 391.07343458517795,
+        "solar_storage_loss": 296.69059307427125,
+        "existing_direct": 0.0,
+        "new_direct": 159.94951184494988,
+        "existing_charge": 11.95606387596292,
+        "new_charge": 1271.6268162187419,
+        "buffer_discharge": 9.304899502525547,
+        "ptes_discharge": 737.9762250871264,
+        "pellet": 393.724598958618,
+        "demand": 1289.0000000005366,
+        "delivered": 1288.9991715176916,
+        "unmet": 0.0008284828457235126,
+        "new_collector": 1458.4518318919536,
+        "solar_supply_pipe_loss": 15.130580212428443,
+        "solar_return_pipe_loss": 11.74492361587909,
+        "pooled_solar_network": 636.6556181356079,
+        "pooled_pellet_network": 390.74434017900694,
+        "solar_operation": {
+          "maximum_mass_flow_kg_per_s": 30.0,
+          "operating_p95_mass_flow_kg_per_s": 30.0,
+          "operating_p99_mass_flow_kg_per_s": 30.0,
+          "maximum_mass_flow_hours": 245.08333333333334,
+          "thermal_curtailment_hours": 89.08333333333333,
+          "thermal_curtailed_energy_mwh": 22.478863248688338,
+          "sink_curtailed_energy_mwh": 14.347732560139585,
+          "pump_starts": 330
+        },
+        "origin_accounting": "Plant-assigned sources: PTES solar; buffer assigned by configured charge source. Includes initial storage heat; interpret coverage with inventory changes, especially for short periods or substantial depletion.",
+        "solar_thermal_demand_coverage_percent": 69.66064677515148,
+        "ptes_inventory_change": 35.12505236368964,
+        "buffer_inventory_change": 0.16295627588486405
+      },
+      "energy_balance": {
+        "thermal.water_system": {
+          "residual_kwh": -3.3494737413194446e-07,
+          "tolerance_kwh": 0.018253009548000035,
+          "within_tolerance": true
+        },
+        "thermal.fuel_system": {
+          "residual_kwh": -2.8269449869791667e-07,
+          "tolerance_kwh": 0.01896823636290433,
+          "within_tolerance": true
+        },
+        "thermal.pellet": {
+          "residual_kwh": 1.2885199652777778e-09,
+          "tolerance_kwh": 0.003937246267363953,
+          "within_tolerance": true
+        },
+        "thermal.demand": {
+          "residual_kwh": -6.714292491475741e-10,
+          "tolerance_kwh": 0.012890000277783142,
+          "within_tolerance": true
+        },
+        "thermal.boiler.fuel": {
+          "residual_kwh": 1.438564724392361e-08,
+          "tolerance_kwh": 0.004027432819446028,
+          "within_tolerance": true
+        },
+        "thermal.boiler_2.fuel": {
+          "residual_kwh": 8.636050754123264e-11,
+          "tolerance_kwh": 0.00035628550231654336,
+          "within_tolerance": true
+        },
+        "thermal.ptes.circuits": {
+          "residual_kwh": -8.904351128472222e-08,
+          "tolerance_kwh": 0.012716268439965196,
+          "within_tolerance": true
+        },
+        "thermal.buffer.circuits": {
+          "residual_kwh": 9.006924099392361e-12,
+          "tolerance_kwh": 0.00011956091653740698,
+          "within_tolerance": true
+        },
+        "thermal.ptes": {
+          "residual_kwh": -9.480794270833334e-08,
+          "tolerance_kwh": 0.01032176157677046,
+          "within_tolerance": true
+        },
+        "thermal.buffer": {
+          "residual_kwh": -1.3245476616753473e-11,
+          "tolerance_kwh": 5.1394002487676646e-05,
+          "within_tolerance": true
+        },
+        "ptes.ground": {
+          "residual_kwh": -2.0684136284722224e-09,
+          "tolerance_kwh": 0.002587017039258444,
+          "within_tolerance": true
+        }
+      },
+      "restart_sha256": "6cb28e81c1dbf817f1e9f819d40714d45f93145c2d8c708cd21323772167b03d"
+    },
+    "year-2": {
+      "measurement": {
+        "assembly_s": 0.5908149300012155,
+        "integration_s": 208.4393388449971,
+        "work": {
+          "thermal": {
+            "residual_evaluations_per_call": 2.089330378795804,
+            "failed_attempts": 29,
+            "solver_calls": 105149,
+            "convergence_checks": 107488,
+            "hybr_function_evaluations": null,
+            "newton_updates": 2339,
+            "jacobian_evaluations": 2368,
+            "residual_evaluations": 219691,
+            "internal_substeps": 105120,
+            "maximum_temperature_residual_k": 9.418954505235888e-11,
+            "convergence_failures": 29,
+            "active_set_retries": 29,
+            "storage_copies": 105120,
+            "storage_advances": 210240,
+            "members": [
+              {
+                "model": "ExternalTES",
+                "advances": 105120,
+                "copies": 105120,
+                "internal_substeps": 105120
+              },
+              {
+                "model": "AnalyticBuffer",
+                "advances": 105120,
+                "copies": 0,
+                "internal_substeps": 0
+              }
+            ],
+            "routing_evaluations": 212487,
+            "nested_solvers": {
+              "network_calls": 212487,
+              "network_evaluations": 217382,
+              "solar_calls": 1701243,
+              "solar_evaluations": 2886760,
+              "network_max_residual_w": 9.815266821533442e-07,
+              "solar_root_calls": 62496,
+              "solar_root_iterations": 618652,
+              "solar_root_function_evaluations": 681148,
+              "solar_max_root_temperature_residual_k": 1.7053025658242404e-13,
+              "solar_split_root_calls": 89789,
+              "solar_split_root_iterations": 701516,
+              "solar_split_root_function_evaluations": 791305,
+              "network_iterations": 4452
+            }
+          }
+        },
+        "numerical_settings": {
+          "profile": "engineering",
+          "max_dt_s": 300.0,
+          "pathsim_absolute_tolerance": 1e-08,
+          "pathsim_relative_tolerance": 1e-08,
+          "conservation_absolute_j": 0.001,
+          "conservation_relative": 1e-08,
+          "approximate_interface_budget": false,
+          "routed_numerics": {
+            "network_power_tolerance_w": 1e-06,
+            "solar_mass_flow_tolerance_kg_per_s": 1e-13,
+            "interface_power_budget_w": 0.0
+          },
+          "routed_numerics_applies_to": [
+            "thermal"
+          ],
+          "pathsim_algebraic_tolerance": 1e-10,
+          "recording": "every accepted interval, actual time and dt",
+          "execution_groups": [
+            {
+              "id": "routing",
+              "kind": "algebraic",
+              "strategy": "root",
+              "members": [
+                "solar_pump",
+                "network_supply_pump",
+                "boiler",
+                "boiler_2",
+                "consumers",
+                "collectors",
+                "buffer_charge_pump",
+                "buffer_discharge_pump",
+                "solar_supply_pipe",
+                "solar_return_pipe"
+              ],
+              "nonlinear_solver": "hybr",
+              "effective_temperature_tolerance_k": null
+            },
+            {
+              "id": "stores",
+              "kind": "interval",
+              "strategy": "explicit",
+              "members": [
+                "ptes",
+                "buffer"
+              ],
+              "temperature_tolerance_k": 1e-10,
+              "nonlinear_solver": "production",
+              "effective_temperature_tolerance_k": 1e-10
+            }
+          ]
+        },
+        "rejected_attempts": 0,
+        "diagnostics": {
+          "accepted_dt_s": {
+            "min": 300.0,
+            "mean": 300.0,
+            "max": 300.0
+          },
+          "accepted_control_intervals": 105120,
+          "interface_signed_j": -0.2270680809087935,
+          "interface_absolute_j": 0.25630781593645224,
+          "circuit_interface_absolute_j": [
+            0.24031515671083525,
+            0.006438216123427765,
+            0.0,
+            0.0
+          ],
+          "heat_throughput_j": 7445561544158.151,
+          "interface_absolute_fraction": 3.3141002377163576e-14,
+          "supply_below_setpoint_s": 29700.0,
+          "storage": {
+            "ptes": {
+              "substeps": 105120,
+              "max_substeps": 1,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 318.82020883206184,
+              "maximum_temperature_k": 360.70583934558954,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                55446863265395.086,
+                -53699335973044.914
+              ]
+            },
+            "buffer": {
+              "substeps": 0,
+              "max_substeps": 0,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 293.49733610969656,
+              "maximum_temperature_k": 343.14615778534414,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                44234140816.34976,
+                -34834018716.133
+              ]
+            }
+          },
+          "shortage_signatures": {},
+          "maximum_supply_deficit_k": 12.1796875,
+          "pump_clipped_hours": 0.0
+        },
+        "summary": {
+          "passed": true,
+          "accepted_intervals": 105120,
+          "duration_s": 31536000.0,
+          "energies_j": {
+            "solar": 5132317890437.515,
+            "collector": 5228845572296.251,
+            "pipe_loss": 96527681858.54858,
+            "direct": 575307551950.2188,
+            "buffer_charge": 44234140816.34976,
+            "ptes_charge": 4557010338487.611,
+            "buffer_discharge": 34834018716.133,
+            "ptes_discharge": 2809483046138.0576,
+            "delivered": 4640400000001.933,
+            "unmet": 0.0017518614185974002,
+            "demand": 4640400000001.932,
+            "pellet": 1265009524011.888,
+            "solar_network": 2290700844694.302,
+            "pellet_network": 1253963388137.0647,
+            "unknown_network": 1095735767168.7397,
+            "pellet_direct": 1220775383195.5378,
+            "pellet_charge": 44234140816.34976,
+            "pellet_buffer_delivery": 34834018716.133
+          },
+          "storages": {
+            "ptes": {
+              "initial_energy_j": 2241798060170.7783,
+              "final_energy_j": 2243613181258.752,
+              "port_energy_j": 1747527292348.829,
+              "loss_energy_j": 1745712171260.4807,
+              "water_residual_j": -0.374755859375,
+              "final_temperatures_k": [
+                328.6648939674544,
+                327.580937137209,
+                325.4220734517602,
+                323.3758609362665,
+                321.90409007209155,
+                321.03015619518027,
+                320.56007388186674,
+                320.28608715200454,
+                320.1055838705782,
+                319.99320007967304
+              ],
+              "time_s": 31536000.0,
+              "air_loss_energy_j": 868032523297.9435,
+              "ground_transfer_energy_j": 877679647962.5372,
+              "ground_stored_energy_j": 3346209962.5788016,
+              "ground_far_energy_j": 874333437999.9478,
+              "ground_residual_j": 0.0106201171875,
+              "final_ground_temperatures_k": [
+                [
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15
+                ],
+                [
+                  330.61716057124113,
+                  331.7092684960057,
+                  329.4019378518958,
+                  325.00116100244657,
+                  319.3994133775877,
+                  313.1556899397024,
+                  306.6020521361801,
+                  299.92383972287547,
+                  293.21281876841635,
+                  286.50302267514314
+                ],
+                [
+                  328.50190528353903,
+                  330.14232321653856,
+                  328.3494952785384,
+                  324.31117274979783,
+                  318.93657356117905,
+                  312.83126328476544,
+                  306.36844711806634,
+                  299.76087233491637,
+                  293.1149242127683,
+                  286.47021311890086
+                ],
+                [
+                  326.1913310868552,
+                  328.15131761150514,
+                  326.87562501518323,
+                  323.2951987546818,
+                  318.256254339146,
+                  312.37703981928007,
+                  306.0645690953767,
+                  299.5634130851179,
+                  293.002217044139,
+                  286.4333957628264
+                ],
+                [
+                  324.1764794729261,
+                  326.08103274053457,
+                  325.17127674277776,
+                  322.0356568919434,
+                  317.3793373310462,
+                  311.7862172466186,
+                  305.67567071609255,
+                  299.31815599144954,
+                  292.86624210739024,
+                  286.3897348942063
+                ],
+                [
+                  322.64425952611674,
+                  324.1584063050976,
+                  323.4065634889949,
+                  320.63306409965605,
+                  316.3537209812858,
+                  311.07567197332634,
+                  305.20405816645695,
+                  299.02255389062407,
+                  292.70428545926694,
+                  286.33817799170197
+                ],
+                [
+                  321.57073416991733,
+                  322.48964356314775,
+                  321.69373557363633,
+                  319.1617956936763,
+                  315.2131755037505,
+                  310.2513258186662,
+                  304.6420741829264,
+                  298.66571170806213,
+                  292.50807430038833,
+                  286.27572719605814
+                ],
+                [
+                  320.8226836365631,
+                  321.0753269552127,
+                  320.0731490288269,
+                  317.6512154050832,
+                  313.96178734596316,
+                  309.29680149921546,
+                  303.96391389423803,
+                  298.22258698405597,
+                  292.26020284451516,
+                  286.19621990125796
+                ],
+                [
+                  320.2488796582604,
+                  319.82558975803994,
+                  318.4898442702081,
+                  316.0473926909524,
+                  312.5336540705815,
+                  308.13702935116714,
+                  303.0955917792636,
+                  297.6315513238972,
+                  291.9202111399877,
+                  286.08560300953184
+                ],
+                [
+                  319.70030118665335,
+                  318.52232773397486,
+                  316.7057023515673,
+                  314.092755106132,
+                  310.6583910469372,
+                  306.5063693207064,
+                  301.79911180804714,
+                  296.70464077980256,
+                  291.36793242069456,
+                  285.9025799643982
+                ]
+              ]
+            },
+            "buffer": {
+              "initial_energy_j": 3882350715.845282,
+              "final_energy_j": 3952701590.298084,
+              "port_energy_j": 9400122100.21686,
+              "loss_energy_j": 9329771225.76442,
+              "water_residual_j": 0.000362396240234375,
+              "final_temperatures_k": [
+                336.191492668231
+              ],
+              "time_s": 31536000.0
+            }
+          },
+          "balances": {
+            "water_system": {
+              "residual_j": -1.203857421875,
+              "tolerance_j": 63973.275144494
+            },
+            "fuel_system": {
+              "residual_j": -0.982635498046875,
+              "tolerance_j": 66374.71810087268
+            },
+            "pellet": {
+              "residual_j": -0.002685546875,
+              "tolerance_j": 12650.096240118854
+            },
+            "demand": {
+              "residual_j": -0.0027284239185974,
+              "tolerance_j": 46404.001000019314
+            },
+            "boiler.fuel": {
+              "residual_j": 0.034210205078125,
+              "tolerance_j": 13005.91753328274
+            },
+            "boiler_2.fuel": {
+              "residual_j": 0.000213623046875,
+              "tolerance_j": 1080.3458446274185
+            },
+            "ptes.circuits": {
+              "residual_j": -0.724609375,
+              "tolerance_j": 45570.10438487611
+            },
+            "buffer.circuits": {
+              "residual_j": 0.0001010894775390625,
+              "tolerance_j": 442.3424081634976
+            },
+            "ptes": {
+              "residual_j": -0.374755859375,
+              "tolerance_j": 34932.39563609309
+            },
+            "buffer": {
+              "residual_j": 0.000362396240234375,
+              "tolerance_j": 187.29993325981278
+            }
+          },
+          "interface_signed_j": -0.2270680809087935,
+          "interface_absolute_j": 0.25630781593645224,
+          "circuit_interface_signed_j": [
+            -0.23014027714793883,
+            0.0033720017050598017,
+            0.0,
+            0.0
+          ],
+          "circuit_interface_absolute_j": [
+            0.24031515671083525,
+            0.006438216123427765,
+            0.0,
+            0.0
+          ],
+          "maximum_temperature_residual_k": 9.418954505235888e-11,
+          "evaluations": 219691,
+          "active_set_retries": 29,
+          "routing_evaluations": 212487,
+          "boilers": {
+            "boiler": {
+              "mode": 2,
+              "start_remaining_s": 0.0,
+              "starts": 160,
+              "running_time_s": 7891500.0,
+              "useful_energy_j": 1167940487995.4177,
+              "fuel_energy_j": 1300591653328.274,
+              "start_loss_energy_j": 2880000000.0,
+              "combustion_loss_energy_j": 129771165332.82199
+            },
+            "boiler_2": {
+              "mode": 0,
+              "start_remaining_s": 0.0,
+              "starts": 10,
+              "running_time_s": 1278300.0,
+              "useful_energy_j": 97069036016.46747,
+              "fuel_energy_j": 108034484462.74185,
+              "start_loss_energy_j": 180000000.0,
+              "combustion_loss_energy_j": 10785448446.27417
+            }
+          },
+          "timing": "interval_end; powers and withdrawals are interval means; modes and layers are endpoint states",
+          "units": "SI",
+          "source_time_offset_s": 0.0,
+          "source_timestamp_convention": "fixed MEZ; seconds since January 1; hourly interval mean irradiance, centre-linear air temperature",
+          "channel_semantics": {
+            "routing_power_unit": "W",
+            "temperature_unit": "K",
+            "mass_flow_unit": "kg/s",
+            "energy_unit": "J",
+            "time_unit": "s",
+            "port_energy_sign": "positive into water; upper then lower",
+            "circuit_energy_sign": "charge/discharge positive magnitudes",
+            "routing_power_channels": [
+              "pellet_direct",
+              "pellet_charge",
+              "pellet_buffer_delivery",
+              "solar_network",
+              "pellet_network",
+              "unknown_network",
+              "solar_storage_loss",
+              "existing_direct",
+              "new_direct",
+              "existing_charge",
+              "new_charge",
+              "buffer_discharge",
+              "ptes_discharge",
+              "pellet",
+              "demand",
+              "delivered",
+              "unmet",
+              "new_collector",
+              "solar_supply_pipe_loss",
+              "solar_return_pipe_loss"
+            ]
+          },
+          "initial_time_s": 0,
+          "provenance": {
+            "weather_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv",
+              "sha256": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626"
+            },
+            "solar_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv",
+              "sha256": "8a331ed9a542a52c6528c1ab5ea5e0127f01dd7aa4e2cd09b11c0009704fe343"
+            },
+            "demand_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv",
+              "sha256": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+            }
+          }
+        },
+        "export_s": 32.04300730500108
+      },
+      "routing_summary": {
+        "pellet_direct": 339.1042731098716,
+        "pellet_charge": 12.287261337874934,
+        "pellet_buffer_delivery": 9.676116310036946,
+        "solar_network": 940.2196105800767,
+        "pellet_network": 348.7803894199086,
+        "solar_storage_loss": 292.3342525622739,
+        "existing_direct": 0.0,
+        "new_direct": 159.80765331950522,
+        "existing_charge": 12.287261337874934,
+        "new_charge": 1265.8362051354477,
+        "buffer_discharge": 9.676116310036946,
+        "ptes_discharge": 780.4119572605715,
+        "pellet": 351.3915344477463,
+        "demand": 1289.0000000005366,
+        "delivered": 1289.0000000005368,
+        "unmet": 4.866281718326112e-13,
+        "new_collector": 1452.4571034156252,
+        "solar_supply_pipe_loss": 15.090063140592244,
+        "solar_return_pipe_loss": 11.723181820115505,
+        "pooled_solar_network": 636.3057901928617,
+        "pooled_pellet_network": 348.32316337140685,
+        "solar_operation": {
+          "maximum_mass_flow_kg_per_s": 30.0,
+          "operating_p95_mass_flow_kg_per_s": 30.0,
+          "operating_p99_mass_flow_kg_per_s": 30.0,
+          "maximum_mass_flow_hours": 245.33333333333334,
+          "thermal_curtailment_hours": 91.75,
+          "thermal_curtailed_energy_mwh": 23.15573559701108,
+          "sink_curtailed_energy_mwh": 14.532549951434815,
+          "pump_starts": 329
+        },
+        "origin_accounting": "Plant-assigned sources: PTES solar; buffer assigned by configured charge source. Includes initial storage heat; interpret coverage with inventory changes, especially for short periods or substantial depletion.",
+        "solar_thermal_demand_coverage_percent": 72.94178514970406,
+        "ptes_inventory_change": 0.504200302214898,
+        "buffer_inventory_change": 0.019541909570222695
+      },
+      "energy_balance": {
+        "thermal.water_system": {
+          "residual_kwh": -3.3440483940972223e-07,
+          "tolerance_kwh": 0.01777035420680389,
+          "within_tolerance": true
+        },
+        "thermal.fuel_system": {
+          "residual_kwh": -2.729543050130208e-07,
+          "tolerance_kwh": 0.018437421694686856,
+          "within_tolerance": true
+        },
+        "thermal.pellet": {
+          "residual_kwh": -7.459852430555556e-10,
+          "tolerance_kwh": 0.003513915622255237,
+          "within_tolerance": true
+        },
+        "thermal.demand": {
+          "residual_kwh": -7.578955329437223e-10,
+          "tolerance_kwh": 0.012890000277783142,
+          "within_tolerance": true
+        },
+        "thermal.boiler.fuel": {
+          "residual_kwh": 9.502834743923611e-09,
+          "tolerance_kwh": 0.0036127548703563167,
+          "within_tolerance": true
+        },
+        "thermal.boiler_2.fuel": {
+          "residual_kwh": 5.933973524305555e-11,
+          "tolerance_kwh": 0.0003000960679520607,
+          "within_tolerance": true
+        },
+        "thermal.ptes.circuits": {
+          "residual_kwh": -2.0128038194444445e-07,
+          "tolerance_kwh": 0.012658362329132254,
+          "within_tolerance": true
+        },
+        "thermal.buffer.circuits": {
+          "residual_kwh": 2.808041042751736e-11,
+          "tolerance_kwh": 0.00012287289115652712,
+          "within_tolerance": true
+        },
+        "thermal.ptes": {
+          "residual_kwh": -1.040988498263889e-07,
+          "tolerance_kwh": 0.009703443232248081,
+          "within_tolerance": true
+        },
+        "thermal.buffer": {
+          "residual_kwh": 1.0066562228732639e-10,
+          "tolerance_kwh": 5.202775923883688e-05,
+          "within_tolerance": true
+        },
+        "ptes.ground": {
+          "residual_kwh": -2.9500325520833334e-09,
+          "tolerance_kwh": 0.002437999299895937,
+          "within_tolerance": true
+        }
+      },
+      "restart_sha256": "54bf070b208a9fcef1e73b56a734bf9db7992e2d0c0e026ea93fc54afe4312ae"
+    },
+    "year-3": {
+      "measurement": {
+        "assembly_s": 0.3612843359987892,
+        "integration_s": 186.28675472800023,
+        "work": {
+          "thermal": {
+            "residual_evaluations_per_call": 2.0867708462131085,
+            "failed_attempts": 19,
+            "solver_calls": 105139,
+            "convergence_checks": 107444,
+            "hybr_function_evaluations": null,
+            "newton_updates": 2305,
+            "jacobian_evaluations": 2324,
+            "residual_evaluations": 219401,
+            "internal_substeps": 105120,
+            "maximum_temperature_residual_k": 9.521272659185342e-11,
+            "convergence_failures": 19,
+            "active_set_retries": 19,
+            "storage_copies": 105120,
+            "storage_advances": 210240,
+            "members": [
+              {
+                "model": "ExternalTES",
+                "advances": 105120,
+                "copies": 105120,
+                "internal_substeps": 105120
+              },
+              {
+                "model": "AnalyticBuffer",
+                "advances": 105120,
+                "copies": 0,
+                "internal_substeps": 0
+              }
+            ],
+            "routing_evaluations": 212245,
+            "nested_solvers": {
+              "network_calls": 212245,
+              "network_evaluations": 217144,
+              "solar_calls": 1697763,
+              "solar_evaluations": 2877873,
+              "network_max_residual_w": 9.741634130477905e-07,
+              "solar_root_calls": 62092,
+              "solar_root_iterations": 614923,
+              "solar_root_function_evaluations": 677015,
+              "solar_max_root_temperature_residual_k": 1.7053025658242404e-13,
+              "solar_split_root_calls": 89832,
+              "solar_split_root_iterations": 701915,
+              "solar_split_root_function_evaluations": 791747,
+              "network_iterations": 4468
+            }
+          }
+        },
+        "numerical_settings": {
+          "profile": "engineering",
+          "max_dt_s": 300.0,
+          "pathsim_absolute_tolerance": 1e-08,
+          "pathsim_relative_tolerance": 1e-08,
+          "conservation_absolute_j": 0.001,
+          "conservation_relative": 1e-08,
+          "approximate_interface_budget": false,
+          "routed_numerics": {
+            "network_power_tolerance_w": 1e-06,
+            "solar_mass_flow_tolerance_kg_per_s": 1e-13,
+            "interface_power_budget_w": 0.0
+          },
+          "routed_numerics_applies_to": [
+            "thermal"
+          ],
+          "pathsim_algebraic_tolerance": 1e-10,
+          "recording": "every accepted interval, actual time and dt",
+          "execution_groups": [
+            {
+              "id": "routing",
+              "kind": "algebraic",
+              "strategy": "root",
+              "members": [
+                "solar_pump",
+                "network_supply_pump",
+                "boiler",
+                "boiler_2",
+                "consumers",
+                "collectors",
+                "buffer_charge_pump",
+                "buffer_discharge_pump",
+                "solar_supply_pipe",
+                "solar_return_pipe"
+              ],
+              "nonlinear_solver": "hybr",
+              "effective_temperature_tolerance_k": null
+            },
+            {
+              "id": "stores",
+              "kind": "interval",
+              "strategy": "explicit",
+              "members": [
+                "ptes",
+                "buffer"
+              ],
+              "temperature_tolerance_k": 1e-10,
+              "nonlinear_solver": "production",
+              "effective_temperature_tolerance_k": 1e-10
+            }
+          ]
+        },
+        "rejected_attempts": 0,
+        "diagnostics": {
+          "accepted_dt_s": {
+            "min": 300.0,
+            "mean": 300.0,
+            "max": 300.0
+          },
+          "accepted_control_intervals": 105120,
+          "interface_signed_j": -0.22696193402043718,
+          "interface_absolute_j": 0.2564849213249545,
+          "circuit_interface_absolute_j": [
+            0.24238432643386432,
+            0.00479823698746884,
+            0.0,
+            0.0
+          ],
+          "heat_throughput_j": 7447202265602.871,
+          "interface_absolute_fraction": 3.3191332074196466e-14,
+          "supply_below_setpoint_s": 28200.0,
+          "storage": {
+            "ptes": {
+              "substeps": 105120,
+              "max_substeps": 1,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 318.8320562173919,
+              "maximum_temperature_k": 360.71000240607646,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                55346032539941.484,
+                -53602178661975.15
+              ]
+            },
+            "buffer": {
+              "substeps": 0,
+              "max_substeps": 0,
+              "max_withdrawal_difference_k": 0.0,
+              "minimum_temperature_k": 293.48851661391734,
+              "maximum_temperature_k": 343.14612517271553,
+              "above_routing_cap_s": 0,
+              "port_energies_j": [
+                44331662608.610985,
+                -35071690548.76858
+              ]
+            }
+          },
+          "shortage_signatures": {},
+          "maximum_supply_deficit_k": 12.1796875,
+          "pump_clipped_hours": 0.0
+        },
+        "summary": {
+          "passed": true,
+          "accepted_intervals": 105120,
+          "duration_s": 31536000.0,
+          "energies_j": {
+            "solar": 5131132561474.94,
+            "collector": 5227705038398.275,
+            "pipe_loss": 96572476923.23097,
+            "direct": 575306166270.5684,
+            "buffer_charge": 44331662608.610985,
+            "ptes_charge": 4555826395204.662,
+            "buffer_discharge": 35071690548.76858,
+            "ptes_discharge": 2811972517240.829,
+            "delivered": 4640400000001.933,
+            "unmet": 0.0017026723071467131,
+            "demand": 4640400000001.932,
+            "pellet": 1262381288548.341,
+            "solar_network": 2290544944305.576,
+            "pellet_network": 1251444891860.1724,
+            "unknown_network": 1098410163834.316,
+            "pellet_direct": 1218049625939.7317,
+            "pellet_charge": 44331662608.610985,
+            "pellet_buffer_delivery": 35071690548.76858
+          },
+          "storages": {
+            "ptes": {
+              "initial_energy_j": 2243613181258.7515,
+              "final_energy_j": 2243410236366.253,
+              "port_energy_j": 1743853877963.0454,
+              "loss_energy_j": 1744056822855.1802,
+              "water_residual_j": -0.36376953125,
+              "final_temperatures_k": [
+                328.65551463126496,
+                327.5727992077404,
+                325.41591825173225,
+                323.3718688003946,
+                321.90194635995834,
+                321.0292600737606,
+                320.5598293271274,
+                320.28609704641315,
+                320.10565952624813,
+                319.99327391022973
+              ],
+              "time_s": 31536000.0,
+              "air_loss_energy_j": 868083507314.4514,
+              "ground_transfer_energy_j": 875973315540.7288,
+              "ground_stored_energy_j": 35411223.01871147,
+              "ground_far_energy_j": 875937904317.7073,
+              "ground_residual_j": 0.0028076171875,
+              "final_ground_temperatures_k": [
+                [
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15,
+                  303.15
+                ],
+                [
+                  330.60857890894283,
+                  331.7025365916455,
+                  329.39753804313614,
+                  324.9988810951143,
+                  319.398831755708,
+                  313.1562876172174,
+                  306.60327222657986,
+                  299.92515446076214,
+                  293.2137963200121,
+                  286.5033811355751
+                ],
+                [
+                  328.49469162970854,
+                  330.1364190948699,
+                  328.3457476143055,
+                  324.30948114910456,
+                  318.93652886376344,
+                  312.8323311043613,
+                  306.37005199994763,
+                  299.7624716831592,
+                  293.11607622321463,
+                  286.4706303224369
+                ],
+                [
+                  326.18600028898555,
+                  328.14680302903196,
+                  326.87299724195657,
+                  323.29446201367017,
+                  318.2570211870867,
+                  312.37877036956684,
+                  306.0666825294174,
+                  299.5653683704908,
+                  293.0035784906391,
+                  286.4338819623647
+                ],
+                [
+                  324.17312344178873,
+                  326.078178323249,
+                  325.1700067077365,
+                  322.0360393518311,
+                  317.3810117411007,
+                  311.7886537305734,
+                  305.67830086307737,
+                  299.32045773678055,
+                  292.8678006460497,
+                  286.3902848086113
+                ],
+                [
+                  322.6425909049396,
+                  324.1571690191583,
+                  323.4066429163715,
+                  320.63452752489036,
+                  316.35623055998997,
+                  311.07872304100135,
+                  305.20711302761833,
+                  299.0251250931271,
+                  292.70599040359525,
+                  286.33877398362216
+                ],
+                [
+                  321.5702862127447,
+                  322.4898104993309,
+                  321.6950644082395,
+                  319.1642738928823,
+                  315.21645940565116,
+                  310.2549313484236,
+                  304.64549838061293,
+                  298.6685075954791,
+                  292.5098965649964,
+                  286.2763591874259
+                ],
+                [
+                  320.8229924489117,
+                  321.076586040166,
+                  320.0755427434594,
+                  317.6545955747752,
+                  313.96577071814505,
+                  309.3009082272931,
+                  303.9676685527493,
+                  298.2255802776697,
+                  292.2621260117056,
+                  286.19688238541687
+                ],
+                [
+                  320.2495405772849,
+                  319.8275060506133,
+                  318.4929356520031,
+                  316.0513704085315,
+                  312.5380861756027,
+                  308.14143669127554,
+                  303.09952454348917,
+                  297.63463573952174,
+                  291.9221726615307,
+                  286.0862753632924
+                ],
+                [
+                  319.7009866305124,
+                  318.52422683580846,
+                  316.7086414039841,
+                  314.09642104656547,
+                  310.6623906850632,
+                  306.5102922516769,
+                  301.8025814135561,
+                  296.70734681974653,
+                  291.36964771619034,
+                  285.9031670360619
+                ]
+              ]
+            },
+            "buffer": {
+              "initial_energy_j": 3952701590.298084,
+              "final_energy_j": 3946867140.10877,
+              "port_energy_j": 9259972059.842354,
+              "loss_energy_j": 9265806510.031631,
+              "water_residual_j": -3.62396240234375e-05,
+              "final_temperatures_k": [
+                336.0984392361845
+              ],
+              "time_s": 31536000.0
+            }
+          },
+          "balances": {
+            "water_system": {
+              "residual_j": -1.177490234375,
+              "tolerance_j": 63935.13950023279
+            },
+            "fuel_system": {
+              "residual_j": -1.03302001953125,
+              "tolerance_j": 66334.29014563136
+            },
+            "pellet": {
+              "residual_j": -0.002685546875,
+              "tolerance_j": 12623.813885483385
+            },
+            "demand": {
+              "residual_j": -0.002679234807146713,
+              "tolerance_j": 46404.001000019314
+            },
+            "boiler.fuel": {
+              "residual_j": 0.0407867431640625,
+              "tolerance_j": 12977.216065285005
+            },
+            "boiler_2.fuel": {
+              "residual_j": 0.000225067138671875,
+              "tolerance_j": 1080.0246963635836
+            },
+            "ptes.circuits": {
+              "residual_j": -0.78759765625,
+              "tolerance_j": 45558.26495204662
+            },
+            "buffer.circuits": {
+              "residual_j": -5.340576171875e-05,
+              "tolerance_j": 443.31762608610984
+            },
+            "ptes": {
+              "residual_j": -0.36376953125,
+              "tolerance_j": 34879.10800818225
+            },
+            "buffer": {
+              "residual_j": -3.62396240234375e-05,
+              "tolerance_j": 185.25878569873987
+            }
+          },
+          "interface_signed_j": -0.22696193402043718,
+          "interface_absolute_j": 0.2564849213249545,
+          "circuit_interface_signed_j": [
+            -0.23044724243419523,
+            0.0036555420972916863,
+            0.0,
+            0.0
+          ],
+          "circuit_interface_absolute_j": [
+            0.24238432643386432,
+            0.00479823698746884,
+            0.0,
+            0.0
+          ],
+          "maximum_temperature_residual_k": 9.521272659185342e-11,
+          "evaluations": 219401,
+          "active_set_retries": 19,
+          "routing_evaluations": 212245,
+          "boilers": {
+            "boiler": {
+              "mode": 2,
+              "start_remaining_s": 0.0,
+              "starts": 161,
+              "running_time_s": 7888200.0,
+              "useful_energy_j": 1165341155875.616,
+              "fuel_energy_j": 1297721506528.5005,
+              "start_loss_energy_j": 2898000000.0,
+              "combustion_loss_energy_j": 129482350652.84373
+            },
+            "boiler_2": {
+              "mode": 0,
+              "start_remaining_s": 0.0,
+              "starts": 10,
+              "running_time_s": 1278000.0,
+              "useful_energy_j": 97040132672.72232,
+              "fuel_energy_j": 108002369636.35837,
+              "start_loss_energy_j": 180000000.0,
+              "combustion_loss_energy_j": 10782236963.635822
+            }
+          },
+          "timing": "interval_end; powers and withdrawals are interval means; modes and layers are endpoint states",
+          "units": "SI",
+          "source_time_offset_s": 0.0,
+          "source_timestamp_convention": "fixed MEZ; seconds since January 1; hourly interval mean irradiance, centre-linear air temperature",
+          "channel_semantics": {
+            "routing_power_unit": "W",
+            "temperature_unit": "K",
+            "mass_flow_unit": "kg/s",
+            "energy_unit": "J",
+            "time_unit": "s",
+            "port_energy_sign": "positive into water; upper then lower",
+            "circuit_energy_sign": "charge/discharge positive magnitudes",
+            "routing_power_channels": [
+              "pellet_direct",
+              "pellet_charge",
+              "pellet_buffer_delivery",
+              "solar_network",
+              "pellet_network",
+              "unknown_network",
+              "solar_storage_loss",
+              "existing_direct",
+              "new_direct",
+              "existing_charge",
+              "new_charge",
+              "buffer_discharge",
+              "ptes_discharge",
+              "pellet",
+              "demand",
+              "delivered",
+              "unmet",
+              "new_collector",
+              "solar_supply_pipe_loss",
+              "solar_return_pipe_loss"
+            ]
+          },
+          "initial_time_s": 0,
+          "provenance": {
+            "weather_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/weather.csv",
+              "sha256": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626"
+            },
+            "solar_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/c5b/perez.csv",
+              "sha256": "8a331ed9a542a52c6528c1ab5ea5e0127f01dd7aa4e2cd09b11c0009704fe343"
+            },
+            "demand_csv": {
+              "path": "/home/danie/git/EnerSysLab/data/weather/schloss_tempelhof/dwd_try/prepared/TRY2015_Jahr/tempelhof_solar_70_demand.csv",
+              "sha256": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+            }
+          }
+        },
+        "export_s": 33.14869913499933
+      },
+      "routing_summary": {
+        "pellet_direct": 338.3471183165921,
+        "pellet_charge": 12.314350724614162,
+        "pellet_buffer_delivery": 9.742136263546827,
+        "solar_network": 940.9107454198327,
+        "pellet_network": 348.08925458013897,
+        "solar_storage_loss": 292.15985220209353,
+        "existing_direct": 0.0,
+        "new_direct": 159.8072684084912,
+        "existing_charge": 12.314350724614162,
+        "new_charge": 1265.507332001295,
+        "buffer_discharge": 9.742136263546827,
+        "ptes_discharge": 781.1034770113414,
+        "pellet": 350.6614690412052,
+        "demand": 1289.0000000005366,
+        "delivered": 1289.0000000005368,
+        "unmet": 4.729645297629759e-13,
+        "new_collector": 1452.1402884439653,
+        "solar_supply_pipe_loss": 15.096480941667137,
+        "solar_return_pipe_loss": 11.729207092563447,
+        "pooled_solar_network": 636.2624845293267,
+        "pooled_pellet_network": 347.6235810722701,
+        "solar_operation": {
+          "maximum_mass_flow_kg_per_s": 30.0,
+          "operating_p95_mass_flow_kg_per_s": 30.0,
+          "operating_p99_mass_flow_kg_per_s": 30.0,
+          "maximum_mass_flow_hours": 245.41666666666666,
+          "thermal_curtailment_hours": 90.91666666666667,
+          "thermal_curtailed_energy_mwh": 23.341219865831366,
+          "sink_curtailed_energy_mwh": 14.418682293515765,
+          "pump_starts": 329
+        },
+        "origin_accounting": "Plant-assigned sources: PTES solar; buffer assigned by configured charge source. Includes initial storage heat; interpret coverage with inventory changes, especially for short periods or substantial depletion.",
+        "solar_thermal_demand_coverage_percent": 72.99540305814126,
+        "ptes_inventory_change": -0.0563735812495931,
+        "buffer_inventory_change": -0.0016206806081427469
+      },
+      "energy_balance": {
+        "thermal.water_system": {
+          "residual_kwh": -3.270806206597222e-07,
+          "tolerance_kwh": 0.017759760972286886,
+          "within_tolerance": true
+        },
+        "thermal.fuel_system": {
+          "residual_kwh": -2.869500054253472e-07,
+          "tolerance_kwh": 0.018426191707119823,
+          "within_tolerance": true
+        },
+        "thermal.pellet": {
+          "residual_kwh": -7.459852430555556e-10,
+          "tolerance_kwh": 0.003506614968189829,
+          "within_tolerance": true
+        },
+        "thermal.demand": {
+          "residual_kwh": -7.44231890874087e-10,
+          "tolerance_kwh": 0.012890000277783142,
+          "within_tolerance": true
+        },
+        "thermal.boiler.fuel": {
+          "residual_kwh": 1.132965087890625e-08,
+          "tolerance_kwh": 0.003604782240356946,
+          "within_tolerance": true
+        },
+        "thermal.boiler_2.fuel": {
+          "residual_kwh": 6.251864963107639e-11,
+          "tolerance_kwh": 0.00030000686010099543,
+          "within_tolerance": true
+        },
+        "thermal.ptes.circuits": {
+          "residual_kwh": -2.187771267361111e-07,
+          "tolerance_kwh": 0.012655073597790728,
+          "within_tolerance": true
+        },
+        "thermal.buffer.circuits": {
+          "residual_kwh": -1.4834933810763888e-11,
+          "tolerance_kwh": 0.0001231437850239194,
+          "within_tolerance": true
+        },
+        "thermal.ptes": {
+          "residual_kwh": -1.0104709201388889e-07,
+          "tolerance_kwh": 0.009688641113383958,
+          "within_tolerance": true
+        },
+        "thermal.buffer": {
+          "residual_kwh": -1.0066562228732639e-11,
+          "tolerance_kwh": 5.146077380520552e-05,
+          "within_tolerance": true
+        },
+        "ptes.ground": {
+          "residual_kwh": -7.798936631944444e-10,
+          "tolerance_kwh": 0.0024332594876131357,
+          "within_tolerance": true
+        }
+      },
+      "restart_sha256": "3d8cd4a289a6dd537454a3687ec4472ed035d06dbabfaecd5ea8229d8351a2d6"
+    }
+  },
+  "initial_c4_compatibility": {
+    "plant_equal": true,
+    "controls_equal": true
+  },
+  "c4_annual_comparison": [
+    {
+      "period": "annual",
+      "metric": "network_demand_mwh",
+      "label": "Heat demand",
+      "unit": "MWh",
+      "reference": "1289",
+      "simulation": "1289.0000000005366",
+      "absolute_deviation": "5.366018740460277e-10",
+      "relative_deviation_percent": "4.162931528673605e-11",
+      "percentage_points": "",
+      "note": "Requested network heat; no consumer-side distribution model."
+    },
+    {
+      "period": "annual",
+      "metric": "delivered_heat_mwh",
+      "label": "Delivered heat",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "1288.994217599537",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual heat delivered at the network station."
+    },
+    {
+      "period": "annual",
+      "metric": "unmet_heat_mwh",
+      "label": "Unmet heat",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "0.0057824010004443715",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Requested minus actually delivered network heat."
+    },
+    {
+      "period": "annual",
+      "metric": "collector_field_yield_mwh",
+      "label": "Collector before pipes",
+      "unit": "MWh",
+      "reference": "1367",
+      "simulation": "1309.23340679347",
+      "absolute_deviation": "-57.76659320652993",
+      "relative_deviation_percent": "-4.225793211889534",
+      "percentage_points": "",
+      "note": "Common collector field before supply and return pipe losses."
+    },
+    {
+      "period": "annual",
+      "metric": "collector_existing_mwh",
+      "label": "Existing collector",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping; simulation signal or required operand unavailable"
+    },
+    {
+      "period": "annual",
+      "metric": "collector_new_mwh",
+      "label": "New collector",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping; simulation signal or required operand unavailable"
+    },
+    {
+      "period": "annual",
+      "metric": "specific_gross_collector_yield_kwh_per_m2",
+      "label": "Specific gross collector yield",
+      "unit": "kWh/m\u00b2",
+      "reference": "452.64900662251654",
+      "simulation": "433.52099562697686",
+      "absolute_deviation": "-19.128010995539682",
+      "relative_deviation_percent": "-4.225793211889528",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "solar_heat_after_pipes_mwh",
+      "label": "Solar after pipes",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "1288.2079264944618",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Solar direct delivery plus solar storage charging after pipes."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_pipe_losses_mwh",
+      "label": "Solar pipe losses",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "21.025480299040446",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Signed heat transfer from the solar pipe pair to ambient."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_losses_mwh",
+      "label": "PTES losses",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "455.73674140180304",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Water-side PTES losses, including heat stored in soil."
+    },
+    {
+      "period": "annual",
+      "metric": "buffer_losses_mwh",
+      "label": "Buffer losses",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "2.493107001769727",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Existing buffer water-side losses."
+    },
+    {
+      "period": "annual",
+      "metric": "storage_and_connection_losses_mwh",
+      "label": "Storage and connection losses",
+      "unit": "MWh",
+      "reference": "452",
+      "simulation": "479.2553287026132",
+      "absolute_deviation": "27.255328702613212",
+      "relative_deviation_percent": "6.029939978454251",
+      "percentage_points": "",
+      "note": "PTES and buffer water losses plus solar pipe pair; external reference connection scope is not fully specified."
+    },
+    {
+      "period": "annual",
+      "metric": "storage_inventory_change_mwh",
+      "label": "Combined storage inventory change",
+      "unit": "MWh",
+      "reference": "4",
+      "simulation": "-0.018856428016420068",
+      "absolute_deviation": "-4.01885642801642",
+      "relative_deviation_percent": "-100.4714107004105",
+      "percentage_points": "",
+      "note": "Combined PTES and buffer water inventory, excluding soil."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_heat_to_network_mwh",
+      "label": "Solar heat in network",
+      "unit": "MWh",
+      "reference": "911",
+      "simulation": "832.4730981943603",
+      "absolute_deviation": "-78.52690180563968",
+      "relative_deviation_percent": "-8.619857497874827",
+      "percentage_points": "",
+      "note": "Solar direct plus PTES discharge; interpret with water inventory change.; source balance: Plant assignment; PTES exclusively solar, including initial heat."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_inventory_change_mwh",
+      "label": "Solar-origin storage inventory change",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "459.6660250746739",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Solar-labelled water inventory, excluding soil.; source balance: C4f passive pooled energy labels per store, relative to 0 deg C; initial inventory and environmental gains are unknown. This allocation does not resolve source distributions in stratified water. See docs/c4f_system_integration.md."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_heat_mwh",
+      "label": "Pellet heat in network",
+      "unit": "MWh",
+      "reference": "378",
+      "simulation": "456.52111940477687",
+      "absolute_deviation": "78.52111940477687",
+      "relative_deviation_percent": "20.772782911316632",
+      "percentage_points": "",
+      "note": "Pellet direct plus buffer discharge; excludes buffer charging.; source balance: Plant assignment; buffer exclusively pellet, including initial heat."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_generation_mwh",
+      "label": "Pellet heat generation",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "458.9972830801866",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual boiler water heat, including heat subsequently stored."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_fuel_mwh",
+      "label": "Pellet fuel energy",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "510.8494812002306",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Fuel energy including startup; not fuel mass."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_demand_coverage_percent",
+      "label": "Solar / demand",
+      "unit": "%",
+      "reference": "70.7",
+      "simulation": "64.58286254414382",
+      "absolute_deviation": "-6.117137455856181",
+      "relative_deviation_percent": "-8.652245340673522",
+      "percentage_points": "-6.117137455856181",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "solar_delivered_share_percent",
+      "label": "Solar / delivered heat",
+      "unit": "%",
+      "reference": "",
+      "simulation": "64.58315226150937",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "solar_net_yield_mwh",
+      "label": "Solar net yield before inventory change (diagnostic)",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "1028.4975922748372",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Collector yield less connection and solar-labelled storage losses, before solar inventory change.; source balance: C4f passive pooled energy labels per store, relative to 0 deg C; initial inventory and environmental gains are unknown. This allocation does not resolve source distributions in stratified water. See docs/c4f_system_integration.md."
+    },
+    {
+      "period": "annual",
+      "metric": "specific_solar_heat_to_network_kwh_per_m2",
+      "label": "Specific solar network heat",
+      "unit": "kWh/m\u00b2",
+      "reference": "302",
+      "simulation": "275.653343772967",
+      "absolute_deviation": "-26.34665622703301",
+      "relative_deviation_percent": "-8.724058353322189",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "supply_pipe_losses_mwh",
+      "label": "supply_pipe_losses_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "12.459622976461272",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Solar supply pipe to ambient."
+    },
+    {
+      "period": "annual",
+      "metric": "return_pipe_losses_mwh",
+      "label": "return_pipe_losses_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "8.565857322579175",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Solar return pipe to ambient."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_inventory_change_mwh",
+      "label": "PTES water inventory change",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "-0.0019131016535203398",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Final minus initial PTES water energy; excludes soil."
+    },
+    {
+      "period": "annual",
+      "metric": "buffer_inventory_change_mwh",
+      "label": "Buffer water inventory change",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "-0.016943326355089654",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Final minus initial buffer water energy."
+    },
+    {
+      "period": "annual",
+      "metric": "boiler_generation_mwh",
+      "label": "boiler_generation_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "421.9030936789136",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "boiler_2_generation_mwh",
+      "label": "boiler_2_generation_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "37.09418940127301",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "boiler_fuel_mwh",
+      "label": "boiler_fuel_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "469.4762151988161",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "boiler_2_fuel_mwh",
+      "label": "boiler_2_fuel_mwh",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "41.37326600141455",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "No explicit boundary mapping"
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_top_start_deg_c",
+      "label": "PTES top temperature start",
+      "unit": "\u00b0C",
+      "reference": "54",
+      "simulation": "49.5612061349035",
+      "absolute_deviation": "-4.4387938650965",
+      "relative_deviation_percent": "-8.219988639067592",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_top_end_deg_c",
+      "label": "PTES top temperature end",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "49.56067807845966",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_top_max_deg_c",
+      "label": "PTES top temperature max",
+      "unit": "\u00b0C",
+      "reference": "86",
+      "simulation": "83.58756296828358",
+      "absolute_deviation": "-2.412437031716422",
+      "relative_deviation_percent": "-2.805159339205142",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_top_time_mean_deg_c",
+      "label": "PTES top temperature time_mean",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "66.5005195794322",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_bottom_start_deg_c",
+      "label": "PTES bottom temperature start",
+      "unit": "\u00b0C",
+      "reference": "48",
+      "simulation": "46.7575531190559",
+      "absolute_deviation": "-1.242446880944101",
+      "relative_deviation_percent": "-2.588431001966877",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_bottom_end_deg_c",
+      "label": "PTES bottom temperature end",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "46.75699451238006",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_bottom_max_deg_c",
+      "label": "PTES bottom temperature max",
+      "unit": "\u00b0C",
+      "reference": "68",
+      "simulation": "71.21960778006712",
+      "absolute_deviation": "3.219607780067122",
+      "relative_deviation_percent": "4.734717323628121",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_bottom_time_mean_deg_c",
+      "label": "PTES bottom temperature time_mean",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "53.83995159486495",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_mean_start_deg_c",
+      "label": "PTES mean temperature start",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "48.19673635970548",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_mean_end_deg_c",
+      "label": "PTES mean temperature end",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "48.196579440909034",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_mean_max_deg_c",
+      "label": "PTES mean temperature max",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "79.03390233312956",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_mean_time_mean_deg_c",
+      "label": "PTES mean temperature time_mean",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "62.08884830960313",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Native PTES water observation; time_mean uses trapezoidal accepted samples."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_middle_start_deg_c",
+      "label": "PTES middle temperature start",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "47.252301529861114",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Mean of central layers 4 and 5 for the C3 ten-layer PTES; C4f must review layer mapping."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_middle_end_deg_c",
+      "label": "PTES middle temperature end",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "47.25227810441635",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Mean of central layers 4 and 5 for the C3 ten-layer PTES; C4f must review layer mapping."
+    },
+    {
+      "period": "annual",
+      "metric": "network_supply_temperature_deg_c",
+      "label": "Network supply temperature mean",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "59.99089148714286",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Time mean of accepted interval-mean station observations."
+    },
+    {
+      "period": "annual",
+      "metric": "network_return_temperature_deg_c",
+      "label": "Network return temperature mean",
+      "unit": "\u00b0C",
+      "reference": "",
+      "simulation": "48.98204904314283",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Time mean of accepted interval-mean station observations."
+    },
+    {
+      "period": "annual",
+      "metric": "supply_deficit_hours",
+      "label": "Hours below network supply target",
+      "unit": "h",
+      "reference": "",
+      "simulation": "12.833333333333355",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Duration of accepted intervals with positive mean supply deficit; not subinterval crossing localization."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_inventory_start_mwh",
+      "label": "ptes water inventory start",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "587.5985441187435",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Stored water energy at saved endpoint, model datum; excludes soil."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_inventory_end_mwh",
+      "label": "ptes water inventory end",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "587.596631017082",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Stored water energy at saved endpoint, model datum; excludes soil."
+    },
+    {
+      "period": "annual",
+      "metric": "buffer_inventory_start_mwh",
+      "label": "buffer water inventory start",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "0.932417804871684",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Stored water energy at saved endpoint, model datum; excludes soil."
+    },
+    {
+      "period": "annual",
+      "metric": "buffer_inventory_end_mwh",
+      "label": "buffer water inventory end",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "0.9154744785166031",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Stored water energy at saved endpoint, model datum; excludes soil."
+    },
+    {
+      "period": "annual",
+      "metric": "unknown_heat_to_network_mwh",
+      "label": "Pooled unknown-origin network heat (diagnostic)",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "263.9954387630132",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Secondary pooled labels; not additive to primary plant-assigned delivery."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_store_losses_mwh",
+      "label": "Solar-labelled store losses",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "259.71033421959254",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Pooled solar labels allocated to water-side losses."
+    },
+    {
+      "period": "annual",
+      "metric": "solar_direct_mwh",
+      "label": "solar direct",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "131.38115284267164",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_charge_mwh",
+      "label": "ptes charge",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "1156.8267736518121",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    },
+    {
+      "period": "annual",
+      "metric": "ptes_discharge_mwh",
+      "label": "ptes discharge",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "701.0919453516887",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_direct_mwh",
+      "label": "pellet direct",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "449.4630492476079",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_buffer_charge_mwh",
+      "label": "pellet buffer charge",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "9.5342338325837",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    },
+    {
+      "period": "annual",
+      "metric": "pellet_buffer_discharge_mwh",
+      "label": "pellet buffer discharge",
+      "unit": "MWh",
+      "reference": "",
+      "simulation": "7.058070157168957",
+      "absolute_deviation": "",
+      "relative_deviation_percent": "",
+      "percentage_points": "",
+      "note": "Actual accepted receiver exchange; buffer discharge includes separately labelled unknown initial content."
+    }
+  ],
+  "archive_relocation": {
+    "retained_root": "results/solar_70_c5/reference",
+    "smoke_root": "results/solar_70_c5/smoke",
+    "original_reference_root": "/tmp/c5d-reference",
+    "original_smoke_root": "/tmp/c5d-cli-smoke",
+    "verified_files": {
+      "results/solar_70_c5/reference": 60,
+      "results/solar_70_c5/smoke": 16
+    },
+    "verification": "SHA-256 of every archive file unchanged after move"
+  }
+}

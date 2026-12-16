@@ -474,3 +474,23 @@ def test_request_equal_to_inlet_limit_uses_largest_plateau_flow():
         4180,
     )[0]
     assert outlet < 359.15
+
+
+def test_consolidated_c5_combines_perez_and_capped_strategy():
+    from pathlib import Path
+
+    from enersyslab.modular_config import load_modular
+
+    project = Path(__file__).parents[1] / "projects/schloss_tempelhof"
+    c4 = load_modular(project / "scenarios/solar_70_reference.yaml")
+    c5c = load_modular(project / "scenarios/solar_70_c5c.yaml")
+    c5 = load_modular(project / "scenarios/solar_70_c5.yaml")
+    assert c5.plant == c5c.plant
+    assert c5.controls == c5c.controls
+    candidate, baseline = c5.scenario.model_dump(), c4.scenario.model_dump()
+    solar = candidate["sources"]["thermal"]["solar_csv"]
+    assert solar.endswith("/c5b/perez.csv")
+    candidate["sources"]["thermal"]["solar_csv"] = baseline["sources"][
+        "thermal"
+    ]["solar_csv"]
+    assert candidate == baseline

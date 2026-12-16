@@ -12,13 +12,16 @@ corresponding files; similarly named legacy files are not alternative defaults.
 | Scenario in `scenarios/` | Plant in `plants/` | Controls in `controls/` | Purpose |
 | --- | --- | --- | --- |
 | [solar_70_reference.yaml](scenarios/solar_70_reference.yaml) | [solar_70_reference.yaml](plants/solar_70_reference.yaml) | [solar_70_reference.yaml](controls/solar_70_reference.yaml) | C4 baseline for current comparisons; 300 s |
-| [solar_70_c5.yaml](scenarios/solar_70_c5.yaml) | Same C4 plant | Same C4 controls | Separate C5b Perez irradiance candidate; 300 s |
+| [solar_70_c5.yaml](scenarios/solar_70_c5.yaml) | [solar_70_c5c.yaml](plants/solar_70_c5c.yaml) | [solar_70_c5c.yaml](controls/solar_70_c5c.yaml) | Consolidated C5 Perez and capped solar strategy; 300 s |
 | [solar_70_c5c.yaml](scenarios/solar_70_c5c.yaml) | [solar_70_c5c.yaml](plants/solar_70_c5c.yaml) | [solar_70_c5c.yaml](controls/solar_70_c5c.yaml) | Separate capped storage-charging strategy and 1–30 kg/s pump capacity; 300 s |
 
-C5b and C5c isolate different changes. C5c currently uses the C4 component
-irradiance, **not** the C5b Perez candidate. Neither candidate supersedes the
-baseline merely by being newer. See [C5b](../../docs/c5b_solar_irradiance.md) and
-[C5c](../../docs/c5c_solar_operating_strategy.md) for assumptions and evidence.
+C5 combines the offline C5b Perez input with the C5c capped charging strategy.
+The C5c-only entry is retained for the ongoing forcing/strategy isolation
+regression. C5b-only experiments can use the C4 plant/control references in a
+scratch copy of C5; the historical entry is recoverable from Git.
+See [C5b](../../docs/c5b_solar_irradiance.md),
+[C5c](../../docs/c5c_solar_operating_strategy.md), and the
+[C5 annual comparison](../../docs/c5d_solar70_reference_comparison.md).
 The 300 s annual/monthly energy acceptance does not certify local 0.1 K buffer
 accuracy; the historical 300/75 s comparison differed by up to 0.374 K.
 A numerical reference is not physical truth.

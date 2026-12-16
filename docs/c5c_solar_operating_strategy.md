@@ -310,3 +310,8 @@ Preserve the C3/C4 entries; reconcile the maintained architecture section rather
 than overwriting either branch's additions. C5d owns the shared annual Solites
 comparison. C5c performs no annual simulation, parameter optimization or final
 pump sizing.
+
+C5d now combines this plant/control pair with Perez in the maintained
+`scenarios/solar_70_c5.yaml` entry. The C5c-only entry is retained for isolated
+forcing/strategy regressions. See [the annual comparison](c5d_solar70_reference_comparison.md)
+for physical restart semantics, convergence and full-year operating evidence.
