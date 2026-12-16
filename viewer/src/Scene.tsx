@@ -9,6 +9,7 @@ import { Environment } from './Environment';
 import { PlantConnections } from './PlantConnections';
 import { PitStorage, CylinderStorage } from './storage-components';
 import { layout } from './tempelhof-layout';
+import { ThermalMetrics } from './ThermalMetrics';
 
 function Label({ x, y, title, detail }: { x: number; y: number; title: string; detail: string }) {
   return <g><text x={x} y={y} className="component-title">{title}</text><text x={x} y={y + 26} className="reading">{detail}</text></g>;
@@ -109,6 +110,7 @@ export function Scene({ data, time }: { data: Replay; time: number }) {
     <Label x={1010} y={242} title="Häuser & Warmwasser" detail={`${format(scale(delivered, .001), 0)} kW geliefert`}/>
     <text x="1010" y="300" className="small">Vorlauf {format(celsius(value(data, data.roles.load, 'supply_actual_temperature_k', time) ?? value(data, data.roles.load, 'supply_temperature_k', time)))} °C</text>
     {unmet !== null && unmet > 1 && <text x="1010" y="325" className="unmet">Ungedeckt: {format(scale(unmet, .001))} kW</text>}
+    <ThermalMetrics data={data} time={time}/>
     <g transform="translate(975 640)">
       <rect width="250" height="155" rx="12" fill="#102831" stroke="#56716d"/>
       <text x="20" y="30" className="component-title">Seit Laufbeginn</text>

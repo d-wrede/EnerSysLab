@@ -184,3 +184,17 @@ Against historical A, C fuel energy remains 1.306 MWh (+0.272%) higher and assig
 solar coverage 0.0422 percentage points lower. The changed physical charge-flow
 limit and hysteresis prevent attributing that difference solely to the dispatch
 policy; improvement over A on fuel/coverage is not established by this comparison.
+
+
+### Thermal diagnostic evaluation
+
+The maintained C5 entry includes diagnostic PTES references (0 °C inventory,
+10 °C exergy reference, 60/45 °C direct heat, 10–90 °C SOC) and enables network
+supply/return binding for buffer direct heat. These settings do not alter physical
+operation. The PTES replay group also enables the optional SOC meter. Change
+`scenario.thermal_diagnostics` and `thermal_metric_display` in the existing entry
+rather than creating another physical variant. All eight combined diagnostic plot
+families are produced by `enersyslab plot`; native calendar diagnostics accompany
+regular exports and the in-memory run result. Retained C5 year 3 can be evaluated
+without another simulation using `scripts/analyze_thermal_metrics.py`; see the
+[diagnostic definitions and annual evaluation](../../docs/c5d_solar70_reference_comparison.md#thermal-diagnostic-extension).

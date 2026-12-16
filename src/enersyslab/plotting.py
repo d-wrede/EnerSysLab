@@ -100,6 +100,47 @@ def load_run(directory):
         for trace in traces:
             if trace.name == layout.get("storage"):
                 assign_routing(trace.data, layout["buffer_charge_source"])
+    plant = manifest.get("plant", {})
+    if plant.get("media") and plant.get("components"):
+        from types import SimpleNamespace
+
+        from enersyslab.runtime_thermal import evaluate
+
+        raw = {
+            t.name: (
+                t.times,
+                t.data["dt_s"],
+                t.data,
+                {
+                    k
+                    for k, spec in t.metadata.get("channels", {}).items()
+                    if spec.get("kind") == "interval_mean"
+                    or spec.get("timing") == "interval_end"
+                },
+            )
+            for t in traces
+        }
+        summaries = evaluate(
+            raw,
+            {k: SimpleNamespace(**v) for k, v in plant["components"].items()},
+            {k: SimpleNamespace(**v) for k, v in plant["media"].items()},
+            plant.get("assemblies", {}),
+            manifest.get("scenario", {}).get("thermal_diagnostics", {}),
+            manifest.get("time_reference", {}).get("source_time_offset_s", 0),
+            {
+                k: v["layer_volumes_m3"]
+                for k, v in manifest.get("thermal_diagnostics", {})
+                .get("components", {})
+                .items()
+                if "layer_volumes_m3" in v
+            },
+        )
+        manifest["thermal_metrics"] = summaries
+        for trace in traces:
+            for key in trace.data:
+                trace.metadata.setdefault("channels", {}).setdefault(
+                    key, channel_metadata(key)
+                )
     return manifest, balances, traces
 
 
@@ -208,7 +249,8 @@ def prepare_curves(
         converted, display_unit = _display(
             values,
             unit,
-            temperature_difference=name.endswith("deficit_temperature_k"),
+            temperature_difference=name.endswith("deficit_temperature_k")
+            or (unit == "K" and not name.endswith("temperature_k")),
         )
         interval = (
             kind == "interval_mean" or spec.get("timing") == "interval_end"
@@ -580,6 +622,20 @@ def plot_run(
                 finally:
                     for fig in figures.values():
                         plt.close(fig)
+    if format == "html":
+        from enersyslab.thermal_plots import write_diagnostic_figures
+
+        written.extend(
+            write_diagnostic_figures(
+                traces,
+                output,
+                start_s=start,
+                end_s=end,
+                max_points=max_points,
+                full_resolution=full_resolution,
+                reduction_log=reductions,
+            )
+        )
     # Record the saved-run context and exact view, without consulting sources.
     (output / "plot_manifest.json").write_text(
         json.dumps(

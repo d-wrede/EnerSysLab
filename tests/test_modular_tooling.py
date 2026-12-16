@@ -391,3 +391,73 @@ def test_calendar_offset_counters_and_partial_months():
     assert [m["boiler_fuel_mwh"] for m in report["months"]] == pytest.approx(
         [500 / 3.6e9] * 2
     )
+
+
+def test_thermal_diagnostics_without_csv_and_shared_replay(saved):
+    from enersyslab.units import convert_document
+
+    directory, runtime, result = saved
+    native = runtime.thermal_diagnostic_report
+    assert native["calendar"]["annual"]["components"]["ptes"][
+        "storage_efficiency_status"
+    ]
+    exported = convert_document(
+        json.loads((directory / "thermal_metrics.json").read_text()),
+        to_si=True,
+    )
+    assert exported["calendar"]["annual"]["components"]["ptes"][
+        "inventory_change_energy_j"
+    ] == pytest.approx(
+        native["calendar"]["annual"]["components"]["ptes"][
+            "inventory_change_energy_j"
+        ]
+    )
+    calendar = json.loads(
+        (directory / "calendar_energy_report.json").read_text()
+    )
+    assert calendar["thermal_diagnostics"]["months"]
+    # These summaries exist in run() before any export writer is invoked.
+    assert runtime.thermal_diagnostic_report is native
+    replay = build_replay(directory, step_s=600)
+    component = replay["roles"]["solar"]
+    channels = replay["traces"][component]["channels"]
+    energy = np.asarray(channels["collector_energy_j"]["values"])
+    incident = np.asarray(channels["irradiation_energy_j"]["values"])
+    actual = np.asarray(
+        channels["collector_efficiency_fraction"]["values"][:-1], dtype=float
+    )
+    valid = np.diff(incident) > 0
+    np.testing.assert_allclose(
+        actual[valid], np.diff(energy)[valid] / np.diff(incident)[valid]
+    )
+    assert channels["solar_operating_state"]["kind"] == "discrete"
+    assert (
+        replay["thermal_metric_references"]["ptes"]["reference_temperature_k"]
+        == 273.15
+    )
+
+
+def test_all_eight_combined_diagnostic_plots(saved):
+    directory, _, _ = saved
+    paths = plot_run(directory, max_points=30)
+    names = {p.stem for p in paths}
+    from enersyslab.thermal_plots import GROUPS
+
+    assert {f"diagnostics_{key}" for key in GROUPS} <= names
+
+
+def test_thermal_calendar_available_without_any_file_export(monkeypatch):
+    import enersyslab.results as writers
+
+    def no_export(*args, **kwargs):
+        pytest.fail("run() must not write detailed result files")
+
+    monkeypatch.setattr(writers, "write_trace", no_export)
+    runtime = build_modular(load_modular(ENTRY))
+    result = runtime.run()
+    calendar = result["thermal_metrics"]["calendar"]
+    assert (
+        calendar["annual"]["components"]["ptes"]["inventory_change_energy_j"]
+        is not None
+    )
+    assert calendar["months"]

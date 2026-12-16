@@ -125,7 +125,7 @@ class PlantRuntime:
             )
             for name, part in self.assemblies.items()
         }
-        return dict(
+        result = dict(
             result_version="2.0",
             units="SI",
             passed=all(r["passed"] for r in results.values()),
@@ -136,6 +136,11 @@ class PlantRuntime:
             assemblies=results,
             numerical_settings=self.numerical_settings(),
         )
+
+        from enersyslab.runtime_thermal import runtime_diagnostics
+
+        result["thermal_metrics"] = runtime_diagnostics(self, result)
+        return result
 
     def numerical_settings(self):
         """Expose resolved settings, including fixed adapter tolerances."""

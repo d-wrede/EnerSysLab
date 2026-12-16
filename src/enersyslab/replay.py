@@ -234,7 +234,10 @@ def build_replay(
             spec = specs.get(name, channel_metadata(name))
             if spec["kind"] != "discrete":
                 continue
-            changes = np.flatnonzero(values[1:] != values[:-1]) + 1
+            changed = (values[1:] != values[:-1]) & ~(
+                np.isnan(values[1:]) & np.isnan(values[:-1])
+            )
+            changes = np.flatnonzero(changed) + 1
             if spec.get("timing") == "interval_end":
                 changes -= 1
             edges.append(trace.times[changes])
@@ -249,7 +252,27 @@ def build_replay(
                 continue
             spec = specs.get(name, channel_metadata(name)).copy()
             kind = spec["kind"]
-            if kind == "discrete":
+            if name == "collector_efficiency_fraction" and all(
+                k in trace.data
+                for k in ("collector_energy_j", "irradiation_energy_j")
+            ):
+                energy = np.diff(
+                    _sample(
+                        trace.times, trace.data["collector_energy_j"], grid
+                    )
+                )
+                irradiation = np.diff(
+                    _sample(
+                        trace.times, trace.data["irradiation_energy_j"], grid
+                    )
+                )
+                ratios = np.full(len(energy), np.nan)
+                np.divide(
+                    energy, irradiation, out=ratios, where=irradiation > 0
+                )
+                sampled = np.r_[ratios, ratios[-1]]
+                spec.update(kind="interval_mean", timing="interval_start")
+            elif kind == "discrete":
                 indices = np.searchsorted(trace.times, grid, side="right")
                 if spec.get("timing") == "interval_end":
                     # At an edge, use the next interval's held command.
@@ -470,6 +493,15 @@ def build_replay(
         routing=routing,
         buffer=buffer,
         metrics=metrics,
+        thermal_metric_references={
+            k: v.get("references", {})
+            for k, v in manifest.get("thermal_metrics", {})
+            .get("components", {})
+            .items()
+        },
+        thermal_metric_display=manifest.get("scenario", {}).get(
+            "thermal_metric_display", {}
+        ),
         roles=roles,
         graph=dict(
             components=components,

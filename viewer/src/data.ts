@@ -14,6 +14,8 @@ export interface Replay {
   roles: Record<'storage' | 'solar' | 'boiler' | 'load', string> & {buffer?: string; solar_fields?: string[]; boilers?: string[]};
   routing?: string | null;
   metrics?: Record<string, Channel>;
+  thermal_metric_display?: Record<string, string[]>;
+  thermal_metric_references?: Record<string, {reference_temperature_k?:number;ambient_temperature_k?:number}>;
   buffer?: {charge_source?: "solar" | "pellet"; component_id: string; volume_m3: number; capacity_j_per_k: Value} | null;
   graph: { components: Record<string, { kind: string; model: string; parameters: Record<string, unknown> }>; connections: {from: string; to: string}[] };
   traces: Record<string, { channels: Record<string, Channel>; layers: string[]; layer_thicknesses_m?: number[] | null; ground?: Ground | null }>;

@@ -559,3 +559,299 @@ the current location of the original `/tmp/c5d-reference`, and
 `results/solar_70_c5/smoke` replaces `/tmp/c5d-cli-smoke`.
 Reproduction commands above use the current layout; choose a fresh output
 directory for another simulation, since retained archives must not be overwritten.
+
+## Thermal diagnostic extension
+
+The shared diagnostic implementation observes accepted states and exchanges only.
+It changes neither physical models nor hydraulic/control decisions. The new
+storage-limit signal records an already evaluated admission predicate. It is not
+a new interlock. Legacy archives cannot retrospectively supply that missing cause.
+
+### Calculation and timing contract
+
+`thermal_metrics.py` calculates states in SI, `thermal_reporting.py` binds the
+existing exchanges and reduces native intervals, and `runtime_thermal.py` supplies
+both the in-memory run result and reusable export arrays. `run()["thermal_metrics"]`
+contains `components` (references, actual layer volumes, final diagnostic states)
+and `calendar` (whole-run `annual`, individual `years`, and `months`, each with
+component and aggregate summaries). No CSV export is necessary to obtain these
+summaries. Accepted-step recording is still mandatory. The viewer performs only
+presentation and unit conversion. Saved-result readers use the same calculation
+and metadata when upgrading older archives; they never modify the archive.
+
+For layer capacities `c_i = rho cp V_i`, all storage diagnostics use actual masses:
+
+| Diagnostic | Definition / SI unit |
+| --- | --- |
+| Thermal inventory | `sum(c_i (T_i-T_ref))`, J |
+| Direct heat | `sum(c_i (T_i-T_return))` for `T_i >= T_supply`, J |
+| Threshold heat | `sum(c_i max(T_i-threshold,0))`, J |
+| Threshold volume / fraction | `sum(V_i)` over qualifying layers / total volume, m³ / 1 |
+| Exergy | `sum(c_i (T_i-T0-T0 log(T_i/T0)))`, J; absolute Kelvin |
+| Stratification exergy advantage | Exergy minus uniform-store exergy at the same weighted mean, J |
+| Temperature mean / heterogeneity | Mass-weighted mean and standard deviation, K |
+| Spread / inversions | Top minus bottom, K; count of warmer lower neighbors |
+| Thermal SOC | `(T_mean-T_min)/(T_max-T_min)`, 1; not clipped |
+| Remaining capacity | `sum(c_i max(T_max-T_i,0))`, J |
+| Storage efficiency | `E_discharge/(E_charge - delta_inventory)`, 1 |
+
+Direct heat and capacity assume ideal stratification and hydraulic access; they
+are not forecasts of recoverable heat under the current physical connections.
+Threshold heat is distinct from direct heat. Heterogeneity is not a stability
+measure: inversions remain explicit. Energy and exergy references are constant by
+default. The energy reference changes inventory, not its change over a period.
+
+Volume order is top to bottom. Live runtimes provide their actual model volume
+arrays and save them in metadata. Old cylinder exports use equal layer volumes;
+old truncated-pyramid exports use the exact integral of the squared linearly
+varying side length. This agrees with TES-1D node volumes for the reference plant.
+Material properties come from each component's configured medium. The calculation
+accepts variable supply/return arrays; YAML may bind them to a thermal-load
+component's recorded supply setpoint and return observations. The configured
+constant reference is used only at the initial sample without a network interval.
+
+Charge/discharge channels use accepted circuit exchanges, not commands or
+independent endpoint-power quadrature. Loss paths retain their existing signs:
+PTES air loss and water-to-ground transfer sum to water loss. Far-ground rejection
+and soil inventory describe subsequent soil accounting and must not be added as
+another water loss. The remaining signed and cumulative absolute coupling errors
+use actual upper/lower model port exchanges minus the accepted net circuit claim.
+The diagnostic water-balance residual is recorded separately, with no correction. Storage efficiency is
+undefined without positive discharge and positive inventory-adjusted input, with
+missing exchanges, or with net environmental gains/inconsistent balances; the
+report records a reason. Pure discharge can have a meaningful inventory-adjusted
+efficiency, while charging-only periods have no discharge efficiency.
+
+Calendar edges difference cumulative interval exchanges, including partial native
+intervals. Endpoint means use piecewise-linear state observations; interval means
+retain their held timing, and inversion counts remain discrete. State statistics
+carry `statistic_kind: state_summary`, so portable kWh/°C conversion applies to
+initial/final/extreme/mean values as well as their names. Missing statistics are
+null. Fractions stay fractions in results and display as percentages. Combined
+energy efficiencies use summed numerators/denominators. Component pump/state hours
+sum component-hours; suspected days use the union of affected calendar days.
+Storage extensive state sums become unavailable when the relevant reference
+settings differ, while component summaries remain available.
+
+### Solar diagnostics and cause availability
+
+Native collector efficiency is actual thermal collector interval power divided
+by `reference_area_m2 * POA`; zero POA has undefined efficiency. Period efficiency
+is gross collector energy divided by incident energy. Useful solar heat at the
+plant connection and supply/return pipe losses are separate cumulative exchanges.
+Their ratio to incident energy is system utilization. Specific yield uses the same
+area basis as collector parameters. The reference C5 field uses 3,020 m² gross.
+Independent collector components receive separate diagnostics and a combined
+energy-ratio report. C5's equivalent field cannot be split retrospectively into
+old/new-field yields; a proportional area split would invent operating histories.
+
+The exclusive state channel distinguishes active heat supply, no irradiation,
+unreachable required temperature, no heat sink, recorded storage limit, plant
+limit and other recorded control interruptions. Missing diagnostic evidence
+remains unavailable. Active production takes priority in the displayed state;
+independent cause flags also record curtailment during operation. Flags are
+screened during positive irradiation; a hot store at night is not solar
+curtailment. The existing unreachable flag includes low-irradiance admission
+failures; its hours do not prove that a lower charging target would recover heat.
+
+Stagnation remains a suspicion screen: POA >= 200 W/m², no flow, and available
+recorded no-sink or storage-limit evidence. Without cause evidence at an eligible
+interval, the screen is unavailable. A suspicion day is a fixed-MEZ calendar day
+with positive overlap of a flagged interval; midnight-crossing intervals can count
+two days. This is not a stagnation physics model or a comprehensive risk estimate.
+Unrecorded storage/plant-limit causes in an older archive are null, not zero.
+No counterfactual low-temperature yield is implemented: without matched optical
+forcing and an explicit operating assumption it would not be a recoverable-yield
+estimate. This was an optional extension, and no new hydraulic strategy is added.
+
+### Configuration, plots and replay
+
+The existing maintained C5 entry includes diagnostic references and a buffer
+network binding. For schema 0.2 use Celsius field names; schema 0.1/in-memory
+contracts use Kelvin. Thresholds explicitly remain Kelvin:
+
+```yaml
+scenario:
+  # Alongside existing scenario fields.
+  schema_version: '0.2'
+  thermal_diagnostics:
+    ptes:
+      reference_temperature_deg_c: 0.0
+      ambient_temperature_deg_c: 10.0
+      supply_temperature_deg_c: 60.0
+      return_temperature_deg_c: 45.0
+      minimum_temperature_deg_c: 10.0
+      maximum_temperature_deg_c: 90.0
+      thresholds_k: [283.15, 313.15, 333.15, 353.15]
+    buffer:
+      network_component: consumers
+  thermal_metric_display:
+    ptes: [diagnostic_stored_energy_j, direct_energy_j, exergy_energy_j,
+           temperature_standard_deviation_k, thermal_soc_fraction, soc_bar]
+    buffer: [thermal_soc_fraction, direct_energy_j]
+```
+
+Defaults are 0 °C inventory reference, 10 °C exergy reference, 60/45 °C direct
+heat, 10–90 °C SOC, and thresholds 10/40/60/80 °C. Threshold channels use zero-based
+indices into the saved list. `thermal_metric_display` selects component channels;
+`[]` hides a group. `soc_bar` enables a compact SOC meter. Browser controls toggle
+all metrics, individual groups and individual channels. PTES default energy and
+exergy are MWh; buffer direct heat is kWh. Solar groups show efficiency, actual
+heat, POA, inlet/outlet temperatures and an explicit operating-state label.
+No-flow collector temperatures are unavailable because the stationary collector
+has no physical stagnation-temperature state. Existing water-layer labels remain.
+Additional selected metrics scroll within their bounded component panel rather
+than overwriting pipes or other labels. The existing layout supports its bounded
+plant and two collector groups; it is not an arbitrary plant-layout generator.
+
+The regular Plotly command writes eight combined diagnostic families: collector
+efficiency/irradiation/temperatures, solar yield/required charging temperature,
+operating states/causes, total/direct inventory, threshold energy/volume, exergy
+and advantage, heterogeneity/spread/inversions, and charge/discharge/loss paths.
+Each physical unit gets a synchronized subplot with the existing curve selection
+and downsampling machinery. Kelvin differences keep Kelvin (no Celsius offset).
+Totals, efficiencies and hours always come from native intervals. Replay bins use
+energy-weighted collector efficiency and preserve native discrete transitions.
+No redundant physical calculation or embedded time-series panels are added to the
+viewer. Existing channels remain available for a future synchronized timeline.
+
+```sh
+uv run --locked python scripts/analyze_thermal_metrics.py   results/solar_70_c5/reference/year-3 --output scratch/thermal_diagnostics_year3
+uv run --locked enersyslab plot results/solar_70_c5/reference/year-3   --output scratch/thermal_diagnostics_plots --max-points 3000
+uv run --locked enersyslab replay RUN --output scratch/thermal_replay.html
+```
+
+The analysis output directory must be fresh. It includes a linked overview,
+eight combined plots, monthly plots, shared native metrics and compact provenance.
+The existing calendar energy report also contains `thermal_diagnostics`. Protected
+reference CSVs/manifests are never rewritten by this evaluation.
+
+### Retained C5 year-3 evaluation
+
+The existing equilibrated third reference year is reused; no annual integration
+or operating strategy is changed. Its archive predates diagnostic configuration,
+so this evaluation explicitly uses the default constant references above, including
+60/45 °C direct heat for both stores. Future maintained C5 runs bind the buffer to
+the actual recorded network temperatures instead. The old/new-field split and a
+storage-limit flag remain unavailable in this archive.
+
+Annual collector heat is 1,452.140 MWh (480.841 kWh/m²), collector efficiency
+36.525%, connection heat 1,425.315 MWh, connection utilization 35.851%, and pipe
+loss 26.826 MWh (15.096 supply, 11.729 return). Pump time is 2,007 h. Exclusive
+states total 8,760 h: 2,007 h active, 4,208 h without irradiation, 2,545 h at an
+unreachable admission temperature, and zero recorded no-sink hours. The plant
+thermal-curtailment flag is active for 90.917 h, including productive intervals;
+these hours must not be added to the exclusive state totals. The available
+stagnation screen flags 0 h and 0 days. Neither result proves absence of other
+stagnation risks or a counterfactual recoverable yield.
+
+PTES receives 1,265.507 MWh and discharges 781.103 MWh, loses 484.460 MWh, and
+changes inventory by -0.056 MWh. The inventory-adjusted discharge efficiency is
+61.720%. Water losses split into 241.134 MWh to air and 243.326 MWh to ground;
+far-ground rejection is 243.316 MWh, with the remaining ground balance in soil
+inventory. The buffer receives 12.314 MWh, discharges 9.742 MWh, loses 2.574 MWh,
+and changes inventory by -0.001621 MWh; its adjusted efficiency is 79.102%.
+
+All inventory/exergy/capacity columns below are month-end states in MWh;
+collector heat and PTES losses are monthly exchanges. Sigma is mass-weighted K.
+
+| Month | Collector η [%] | Collector heat | PTES energy | Direct heat | Exergy | Sigma [K] | Remaining to 90 °C | PTES loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 27.42 | 43.55 | 579.35 | 0.00 | 27.88 | 0.83 | 517.90 | 13.22 |
+| 2 | 27.93 | 43.14 | 579.96 | 0.00 | 27.96 | 0.90 | 517.29 | 17.30 |
+| 3 | 42.52 | 160.25 | 632.04 | 0.00 | 34.52 | 3.31 | 465.21 | 27.16 |
+| 4 | 44.65 | 184.28 | 691.08 | 34.26 | 42.46 | 2.90 | 406.17 | 34.32 |
+| 5 | 46.90 | 259.29 | 817.01 | 268.38 | 61.91 | 2.56 | 280.24 | 54.62 |
+| 6 | 41.74 | 213.13 | 924.25 | 375.62 | 81.00 | 2.38 | 173.00 | 62.88 |
+| 7 | 38.25 | 186.77 | 1004.23 | 455.61 | 96.66 | 2.00 | 93.02 | 70.89 |
+| 8 | 30.40 | 141.52 | 1039.74 | 491.12 | 103.97 | 1.37 | 57.51 | 70.93 |
+| 9 | 24.82 | 96.01 | 1002.89 | 454.26 | 96.47 | 3.13 | 94.36 | 55.85 |
+| 10 | 29.58 | 66.79 | 920.81 | 360.18 | 80.91 | 6.61 | 176.44 | 42.07 |
+| 11 | 24.32 | 34.77 | 783.27 | 205.46 | 57.29 | 8.14 | 313.98 | 23.18 |
+| 12 | 22.67 | 22.65 | 623.17 | 0.00 | 33.38 | 3.22 | 474.08 | 12.04 |
+
+The maximum inventory during August–October is 1,040.796 MWh, with at most
+492.171 MWh directly usable at 60/45 °C. Minimum remaining capacity is 56.454 MWh.
+From August 1 to October 31, heterogeneity changes from 2.00 to 6.61 K, top/bottom
+spread from 7.43 to 25.87 K, and stratification exergy advantage from 0.055 to
+0.638 MWh. High late-summer energy coincides with weak heterogeneity and high
+losses; through autumn useful heat and total inventory fall while the layer
+spread grows. Annual operating-duration-weighted correlation of efficiency with
+the previous-interval PTES top temperature is -0.1671. This is observational
+covariance, not a causal isolation of storage temperature from irradiance and
+other operating conditions. The large gap between total and direct heat, and
+later loss of direct capability despite substantial stored energy, provides a
+quantitative baseline for future alternative charging studies.
+
+At year end PTES energy is 623.170 MWh relative to 0 °C, direct heat is 0 MWh,
+exergy 33.383 MWh relative to 10 °C, stratification advantage 0.170 MWh, SOC
+51.39%, and remaining capacity 474.080 MWh. Existing no-supply-temperature and
+300 s transient-accuracy limitations remain as documented earlier; conservation
+and this diagnostic extension do not establish hydraulic recoverability or
+physical calibration.
+
+### Validation, overhead and retained artifacts
+
+The partial sink-curtailment flag adds information beyond a completely missing
+heat sink: it is active for 165.417 h while the old no-sink flag is zero. The
+maximum-flow flag is active for 245.417 h. Neither flag is an additional exclusive
+interruption state; productive intervals can carry either flag. Collector
+interval-temperature averages cover available flowing intervals, not a nighttime
+proxy. The new actual-port coupling counters preserve signed cancellation and
+cumulatively absolute mismatch separately from the water-inventory residual.
+
+The full Python release run passes 1,636 tests (43 warnings), followed by 31
+analytical checks including two added final cases. Ruff check and format check,
+the viewer build, four viewer test files, and both Chromium diagnostic cases pass.
+The browser checks exercise the one-day C5 film and the complete third-year film,
+including seeking, missing data, per-metric/group/global visibility and the SOC
+meter. Summer and autumn screenshots were inspected. Both synthetic thermal-loop
+and maintained C5 YAML validate. A one-day C5 YAML run commits 288 intervals and
+passes its balance gates; its existing startup supply deficit remains visible.
+No physical or numerical settings, reference tolerances or recorded accepted
+steps were relaxed.
+
+The three deterministic performance cases preserve all assessed physical results
+and work counts. Timing is **not a clean stored-reference pass**: the final
+historical comparison returns exit 1, including a confirmed summer-detailed
+regression. All measurements and statuses are retained, without raising limits.
+A separate unmodified `2e6e3e2` source checkout, using the same interpreter,
+inputs and independent seasonal windows on the current host, also runs slower
+than the historical reference. This comparison helps separate diagnostic cost
+from shared-host timing changes; it is not a hardware-independent guarantee.
+
+| Case | Current integration median [s] | Historical change | Unmodified base on current host [s] | Change versus base | Historical status |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Winter detailed | 2.178 | +22.4% | 2.002 | +8.8% | potential_regression |
+| Summer detailed | 3.125 | +21.0% | 3.015 | +3.6% | regression |
+| Summer engineering | 0.801 | +22.3% | 0.743 | +7.8% | potential_regression |
+
+A focused profile of the one-day maintained C5 run measured 0.024 s for diagnostic
+extraction and reduction before the final repeated-period cache optimization.
+Period reuse avoids recalculating the same whole-run/year/month interval. This
+is postprocessing cost, not additional physical solver work. Further optimization
+should use full-plant measurements and preserve diagnostic coverage.
+
+For the same retained short smoke input, the rewritten shared CSV traces grow
+from 1,157,677 to 1,409,841 bytes (+21.8%, including existing source-accounting
+enrichment). The matched short replay grows from 409,160 to 456,798 bytes (+11.6%).
+Three in-process replay exports give medians 0.225 s for the unmodified base and
+0.227 s for the extension (+1.2%); these short measurements do not predict annual
+runtime. The viewer bundle grows from 255,457 to 260,855 bytes (+2.1%).
+The complete retained year-3 replay grows from 73,708,604 to 88,973,062 bytes
+(+20.7%) and took 51.5 s to generate in one observation. Its existing ground and
+water histories remain included; no accepted records were suppressed to save
+space. The separate analysis folder is approximately 9 MB with a shared local
+Plotly asset. Timing and byte measurements are local observations, not new gates.
+
+Current artifacts are protected under `results/thermal_diagnostics/`:
+`thermal_metrics.html` links monthly and all eight combined plots;
+`thermal_metrics.json` contains the complete native diagnostic report;
+`thermal_metrics_replay.html` is the annual film; `smoke/` retains the validated
+one-day native run and smaller film. `thermal_metrics_animation.png`,
+`animation_summer.png` and `animation_autumn.png` show the component overlays.
+Performance, size, timing, validation and source/configuration fingerprints are
+retained alongside them. The result inventory is 4.916 GiB against the 5 GiB
+budget. Disposable intermediate runs are removed after extracting this evidence.
+The compact [diagnostic evidence](evidence/solar70_thermal_diagnostics.json)
+retains annual/monthly values, assumptions and validation in the repository.

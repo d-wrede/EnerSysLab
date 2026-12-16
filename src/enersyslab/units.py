@@ -94,6 +94,18 @@ def convert_document(
             raise ValueError(f"Duplicate unit representations for {target}")
         if unit and isinstance(value, dict):
             value = convert_document(value, to_si=to_si)
+            if value.get("statistic_kind") == "state_summary":
+                for field in (
+                    "initial",
+                    "final",
+                    "minimum",
+                    "maximum",
+                    "time_mean",
+                ):
+                    if field in value:
+                        value[field] = convert_values(
+                            value[field], unit, to_si=to_si
+                        )
             if "unit" in value:
                 value["unit"] = unit.si_unit if to_si else unit.unit
         elif unit:

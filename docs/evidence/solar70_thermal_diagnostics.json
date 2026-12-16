@@ -1,0 +1,1164 @@
+{
+  "scope": "Retained C5 year 3; diagnostic-only evaluation, no new annual simulation",
+  "references": {
+    "ptes": {
+      "reference_temperature_deg_c": 0.0,
+      "ambient_temperature_deg_c": 10.0,
+      "supply_temperature_deg_c": 60.0,
+      "return_temperature_deg_c": 45.0,
+      "minimum_temperature_deg_c": 10.0,
+      "maximum_temperature_deg_c": 90.0,
+      "thresholds_k": [
+        283.15,
+        313.15,
+        333.15,
+        353.15
+      ]
+    },
+    "buffer": {
+      "reference_temperature_deg_c": 0.0,
+      "ambient_temperature_deg_c": 10.0,
+      "supply_temperature_deg_c": 60.0,
+      "return_temperature_deg_c": 45.0,
+      "minimum_temperature_deg_c": 10.0,
+      "maximum_temperature_deg_c": 90.0,
+      "thresholds_k": [
+        283.15,
+        313.15,
+        333.15,
+        353.15
+      ]
+    },
+    "collectors": {}
+  },
+  "provenance": {
+    "source": "/home/danie/git/EnerSysLab/results/solar_70_c5/reference/year-3",
+    "manifest_sha256": "4cb50289a7c00dfe05a7557fc4a96cb87ff68997175f0259913ea3c148b8d7b4",
+    "recording": "native accepted intervals; before display reduction"
+  },
+  "annual": {
+    "ptes": {
+      "start_s": 0.0,
+      "end_s": 31536000.0,
+      "covered_duration_s": 31536000.0,
+      "exchanges": {
+        "loss_energy_kwh": 484460.2285708834,
+        "air_loss_energy_kwh": 241134.3075873476,
+        "ground_transfer_energy_kwh": 243325.92098353576,
+        "ground_far_energy_kwh": 243316.08453269646,
+        "charge_energy_kwh": 1265507.332001295,
+        "discharge_energy_kwh": 781103.4770113414,
+        "coupling_signed_error_energy_kwh": -1.2317525375465266e-07,
+        "coupling_absolute_error_energy_kwh": 3.2969799401298082e-06,
+        "inventory_change_energy_kwh": -56.37358124972873
+      },
+      "inventory_change_energy_kwh": -56.37358124972873,
+      "storage_efficiency_fraction": 0.6171980703664348,
+      "storage_efficiency_status": "defined",
+      "coupling_residual_energy_kwh": 3.1995985243055554e-07
+    },
+    "buffer": {
+      "start_s": 0.0,
+      "end_s": 31536000.0,
+      "covered_duration_s": 31536000.0,
+      "exchanges": {
+        "loss_energy_kwh": 2573.835141675453,
+        "charge_energy_kwh": 12314.350724614162,
+        "discharge_energy_kwh": 9742.136263546827,
+        "coupling_signed_error_energy_kwh": -1.736375755475213e-11,
+        "coupling_absolute_error_energy_kwh": 3.1053767937313144e-09,
+        "inventory_change_energy_kwh": -1.6206806081427467
+      },
+      "inventory_change_energy_kwh": -1.6206806081427467,
+      "storage_efficiency_fraction": 0.7910164730827401,
+      "storage_efficiency_status": "defined",
+      "coupling_residual_energy_kwh": 2.4901496039496527e-11
+    },
+    "collectors": {
+      "start_s": 0.0,
+      "end_s": 31536000.0,
+      "covered_duration_s": 31536000.0,
+      "exchanges": {
+        "useful_solar_energy_kwh": 1425314.6004097862,
+        "solar_loop_loss_energy_kwh": 26825.688034230585,
+        "collector_energy_kwh": 1452140.2884439654,
+        "irradiation_energy_kwh": 3975694.8979060045,
+        "specific_yield_energy_kwh_per_m2": 480.8411551138958,
+        "pump_running_time_s": 7225200.0
+      },
+      "collector_efficiency_fraction": 0.36525445883908414,
+      "system_utilization_fraction": 0.3585070376402622,
+      "operating_hours_by_state": {
+        "unavailable": 0.0,
+        "active_heat_supply": 2007.0,
+        "insufficient_irradiance": 4208.0,
+        "required_temperature_unreachable": 2545.0,
+        "no_heat_sink": 0.0,
+        "storage_temperature_limit": 0.0,
+        "plant_temperature_or_power_limit": 0.0,
+        "other_control_interruption": 0.0
+      },
+      "flag_hours": {
+        "temperature_unreachable_active": 2545.0,
+        "no_heat_sink_active": 0.0,
+        "heat_sink_curtailment_active": 165.41666666666666,
+        "flow_limit_active": 245.41666666666666,
+        "storage_temperature_limit_active": null,
+        "plant_limit_active": 90.91666666666667,
+        "stagnation_suspected_active": 0.0
+      },
+      "stagnation_suspected_days": 0
+    }
+  },
+  "months": [
+    {
+      "month": 1,
+      "components": {
+        "ptes": {
+          "efficiency": 0.8119998187603953,
+          "exchanges": {
+            "loss_energy_kwh": 13219.640778124616,
+            "air_loss_energy_kwh": 17670.723137053577,
+            "ground_transfer_energy_kwh": -4451.082358928962,
+            "ground_far_energy_kwh": 23698.085032653216,
+            "charge_energy_kwh": 26436.69870580245,
+            "discharge_energy_kwh": 57097.5296148275,
+            "coupling_signed_error_energy_kwh": 1.0146831583470986e-09,
+            "coupling_absolute_error_energy_kwh": 1.504395868727847e-08,
+            "inventory_change_energy_kwh": -43880.471687157726
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 579345.4119958287,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 27881.674347968583,
+            "stratification_exergy_energy_kwh": 11.664863709432813,
+            "temperature_standard_deviation_k": 0.8334062805429641,
+            "diagnostic_mean_temperature_deg_c": 47.51978772351299,
+            "remaining_capacity_energy_kwh": 517904.58800417115,
+            "diagnostic_balance_residual_energy_kwh": 8.061726888020834e-09
+          }
+        },
+        "buffer": {
+          "efficiency": 0.28589975161486453,
+          "exchanges": {
+            "loss_energy_kwh": 448.96577886850565,
+            "charge_energy_kwh": 485.43579493209535,
+            "discharge_energy_kwh": 179.74955890626862,
+            "coupling_signed_error_energy_kwh": 8.608266297313903e-14,
+            "coupling_absolute_error_energy_kwh": 3.3175456337630747e-12,
+            "inventory_change_energy_kwh": -143.27954284269637
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 954.6931211289935,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 55.93762937619667,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 54.814916045683844,
+            "remaining_capacity_energy_kwh": 612.8068788710065,
+            "diagnostic_balance_residual_energy_kwh": 1.7484029134114583e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.2741869264723941,
+          "exchanges": {
+            "useful_solar_energy_kwh": 42649.66475494877,
+            "solar_loop_loss_energy_kwh": 903.8371642141527,
+            "collector_energy_kwh": 43553.50191916289,
+            "irradiation_energy_kwh": 158846.01968266335,
+            "specific_yield_energy_kwh_per_m2": 14.421689377206253,
+            "pump_running_time_s": 309300.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 2,
+      "components": {
+        "ptes": {
+          "efficiency": 0.3918414341356215,
+          "exchanges": {
+            "loss_energy_kwh": 17301.351705639616,
+            "air_loss_energy_kwh": 14742.56303810347,
+            "ground_transfer_energy_kwh": 2558.7886675361483,
+            "ground_far_energy_kwh": 20278.276215927133,
+            "charge_energy_kwh": 29059.853674941456,
+            "discharge_energy_kwh": 11147.399453610653,
+            "coupling_signed_error_energy_kwh": 3.073923648520981e-10,
+            "coupling_absolute_error_energy_kwh": 9.509707221897972e-09,
+            "inventory_change_energy_kwh": 611.1025156845432
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 579956.5145115133,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 27955.005303696595,
+            "stratification_exergy_energy_kwh": 13.451945412580702,
+            "temperature_standard_deviation_k": 0.8954194369365119,
+            "diagnostic_mean_temperature_deg_c": 47.56991233177155,
+            "remaining_capacity_energy_kwh": 517293.48548848653,
+            "diagnostic_balance_residual_energy_kwh": 1.4707777235243056e-08
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 294.6539325227338,
+            "charge_energy_kwh": 132.4015331040691,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 8.457411442779832e-13,
+            "coupling_absolute_error_energy_kwh": 2.848084679701262e-12,
+            "inventory_change_energy_kwh": -162.2523994187118
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 792.4407217102818,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 35.794595806948394,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 45.498988806331965,
+            "remaining_capacity_energy_kwh": 775.0592782897182,
+            "diagnostic_balance_residual_energy_kwh": 6.457169850667317e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.2793008959492567,
+          "exchanges": {
+            "useful_solar_energy_kwh": 42337.9201532176,
+            "solar_loop_loss_energy_kwh": 798.3164177063629,
+            "collector_energy_kwh": 43136.2365709238,
+            "irradiation_energy_kwh": 154443.6025681807,
+            "specific_yield_energy_kwh_per_m2": 14.283522043352251,
+            "pump_running_time_s": 273900.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 3,
+      "components": {
+        "ptes": {
+          "efficiency": 0.6639141320035522,
+          "exchanges": {
+            "loss_energy_kwh": 27156.064633069323,
+            "air_loss_energy_kwh": 16728.427517076918,
+            "ground_transfer_energy_kwh": 10427.637115992406,
+            "ground_far_energy_kwh": 20812.87463716653,
+            "charge_energy_kwh": 132881.59703258084,
+            "discharge_energy_kwh": 53644.90684176282,
+            "coupling_signed_error_energy_kwh": 7.423798767073701e-10,
+            "coupling_absolute_error_energy_kwh": 4.664026648646945e-08,
+            "inventory_change_energy_kwh": 52080.62555773987
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 632037.1400692532,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 34524.00962707039,
+            "stratification_exergy_energy_kwh": 178.08374532374063,
+            "temperature_standard_deviation_k": 3.305310190283808,
+            "diagnostic_mean_temperature_deg_c": 51.841733976972364,
+            "remaining_capacity_energy_kwh": 465212.8599307467,
+            "diagnostic_balance_residual_energy_kwh": 2.354092068142361e-08
+          }
+        },
+        "buffer": {
+          "efficiency": 0.8386966041139696,
+          "exchanges": {
+            "loss_energy_kwh": 430.9896389524017,
+            "charge_energy_kwh": 3040.953715970794,
+            "discharge_energy_kwh": 2240.929551496135,
+            "coupling_signed_error_energy_kwh": -2.8714970944242344e-12,
+            "coupling_absolute_error_energy_kwh": 2.2960191320938369e-10,
+            "inventory_change_energy_kwh": 369.03452552225684
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1161.4752472325385,
+            "direct_energy_kwh": 377.72524723253855,
+            "exergy_energy_kwh": 87.34895361865397,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 66.68757400378212,
+            "remaining_capacity_energy_kwh": 406.02475276746145,
+            "diagnostic_balance_residual_energy_kwh": 6.477038065592449e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.42519007569011774,
+          "exchanges": {
+            "useful_solar_energy_kwh": 158185.9191002814,
+            "solar_loop_loss_energy_kwh": 2061.2825885421084,
+            "collector_energy_kwh": 160247.20168882303,
+            "irradiation_energy_kwh": 376883.6829710311,
+            "specific_yield_energy_kwh_per_m2": 53.0619873141798,
+            "pump_running_time_s": 694800.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 4,
+      "components": {
+        "ptes": {
+          "efficiency": 0.6726453878616195,
+          "exchanges": {
+            "loss_energy_kwh": 34320.63478429919,
+            "air_loss_energy_kwh": 16111.708898254072,
+            "ground_transfer_energy_kwh": 18208.925886045115,
+            "ground_far_energy_kwh": 18607.373867678434,
+            "charge_energy_kwh": 163885.23251047806,
+            "discharge_energy_kwh": 70521.73954520402,
+            "coupling_signed_error_energy_kwh": -1.3143153579322744e-09,
+            "coupling_absolute_error_energy_kwh": 9.161785951240138e-08,
+            "inventory_change_energy_kwh": 59042.85818097155
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 691079.9982502247,
+            "direct_energy_kwh": 34257.20291935282,
+            "exergy_energy_kwh": 42460.86096755025,
+            "stratification_exergy_energy_kwh": 133.8278330973392,
+            "temperature_standard_deviation_k": 2.9022909416889897,
+            "diagnostic_mean_temperature_deg_c": 56.68462049899318,
+            "remaining_capacity_energy_kwh": 406170.0017497752,
+            "diagnostic_balance_residual_energy_kwh": 2.685546875e-08
+          }
+        },
+        "buffer": {
+          "efficiency": 0.9198292647721642,
+          "exchanges": {
+            "loss_energy_kwh": 491.20280489765724,
+            "charge_energy_kwh": 6061.908508974429,
+            "discharge_energy_kwh": 5635.756159639149,
+            "coupling_signed_error_energy_kwh": -2.8654265204548006e-11,
+            "coupling_absolute_error_energy_kwh": 1.86596498274917e-09,
+            "inventory_change_energy_kwh": -65.05045556241724
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1096.4247916701213,
+            "direct_energy_kwh": 312.6747916701214,
+            "exergy_energy_kwh": 76.7980651064367,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 62.95261961742324,
+            "remaining_capacity_energy_kwh": 471.0752083298786,
+            "diagnostic_balance_residual_energy_kwh": 1.0583135816786025e-10
+          }
+        },
+        "collectors": {
+          "efficiency": 0.44647858076139474,
+          "exchanges": {
+            "useful_solar_energy_kwh": 181984.53980883243,
+            "solar_loop_loss_energy_kwh": 2290.5823870379118,
+            "collector_energy_kwh": 184275.12219586901,
+            "irradiation_energy_kwh": 412730.0393260042,
+            "specific_yield_energy_kwh_per_m2": 61.018252382738076,
+            "pump_running_time_s": 755100.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 5,
+      "components": {
+        "ptes": {
+          "efficiency": 0.5012963286507409,
+          "exchanges": {
+            "loss_energy_kwh": 54618.00099122409,
+            "air_loss_energy_kwh": 17825.959068305077,
+            "ground_transfer_energy_kwh": 36792.041922919016,
+            "ground_far_energy_kwh": 18053.516726777427,
+            "charge_energy_kwh": 235446.42949276016,
+            "discharge_energy_kwh": 54901.94868842784,
+            "coupling_signed_error_energy_kwh": -8.502083025329436e-09,
+            "coupling_absolute_error_energy_kwh": 1.8043679988800756e-07,
+            "inventory_change_energy_kwh": 125926.47981309936
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 817006.4780633241,
+            "direct_energy_kwh": 268381.47806332435,
+            "exergy_energy_kwh": 61906.42370391252,
+            "stratification_exergy_energy_kwh": 97.70753665800306,
+            "temperature_standard_deviation_k": 2.5560072631479267,
+            "diagnostic_mean_temperature_deg_c": 67.0135183647294,
+            "remaining_capacity_energy_kwh": 280243.5219366757,
+            "diagnostic_balance_residual_energy_kwh": 3.573947482638889e-08
+          }
+        },
+        "buffer": {
+          "efficiency": 0.053654919682566735,
+          "exchanges": {
+            "loss_energy_kwh": 379.60894545146436,
+            "charge_energy_kwh": 79.8858466106436,
+            "discharge_energy_kwh": 21.5226854374822,
+            "coupling_signed_error_energy_kwh": -3.99378930321998e-12,
+            "coupling_absolute_error_energy_kwh": 3.092298154822654e-11,
+            "inventory_change_energy_kwh": -321.2457842782799
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 775.1790073918414,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 33.89546378499204,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 44.50788559187606,
+            "remaining_capacity_energy_kwh": 792.3209926081586,
+            "diagnostic_balance_residual_energy_kwh": 8.27842288547092e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.46902540974580276,
+          "exchanges": {
+            "useful_solar_energy_kwh": 255579.82377916633,
+            "solar_loop_loss_energy_kwh": 3709.0276786951426,
+            "collector_energy_kwh": 259288.85145785013,
+            "irradiation_energy_kwh": 552824.7426901171,
+            "specific_yield_energy_kwh_per_m2": 85.85723558206959,
+            "pump_running_time_s": 1083600.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 6,
+      "components": {
+        "ptes": {
+          "efficiency": 0.30079689623315686,
+          "exchanges": {
+            "loss_energy_kwh": 62878.96528470998,
+            "air_loss_energy_kwh": 19033.388893243373,
+            "ground_transfer_energy_kwh": 43845.57639146661,
+            "ground_far_energy_kwh": 16897.379582193877,
+            "charge_energy_kwh": 197171.49347232876,
+            "discharge_energy_kwh": 27050.505774496323,
+            "coupling_signed_error_energy_kwh": 8.22649828882681e-09,
+            "coupling_absolute_error_energy_kwh": 3.068426696376668e-07,
+            "inventory_change_energy_kwh": 107242.02241313056
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 924248.5004764546,
+            "direct_energy_kwh": 375623.5004764547,
+            "exergy_energy_kwh": 80998.37763263982,
+            "stratification_exergy_energy_kwh": 80.56010310665555,
+            "temperature_standard_deviation_k": 2.3824051674596385,
+            "diagnostic_mean_temperature_deg_c": 75.80985649841068,
+            "remaining_capacity_energy_kwh": 173001.4995235453,
+            "diagnostic_balance_residual_energy_kwh": 2.7635362413194446e-08
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 197.24839007062144,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -197.24839007060356
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 577.9306173212378,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 15.678693923703111,
+            "stratification_exergy_energy_kwh": 6.20881716410319e-14,
+            "temperature_standard_deviation_k": 5.684341886080802e-14,
+            "diagnostic_mean_temperature_deg_c": 33.182619176339074,
+            "remaining_capacity_energy_kwh": 989.5693826787622,
+            "diagnostic_balance_residual_energy_kwh": 6.490283542209201e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.4173674039427852,
+          "exchanges": {
+            "useful_solar_energy_kwh": 209151.26720095336,
+            "solar_loop_loss_energy_kwh": 3976.201551356303,
+            "collector_energy_kwh": 213127.46875230386,
+            "irradiation_energy_kwh": 510647.1342489421,
+            "specific_yield_energy_kwh_per_m2": 70.57200952063044,
+            "pump_running_time_s": 986400.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 7,
+      "components": {
+        "ptes": {
+          "efficiency": 0.24776145364955926,
+          "exchanges": {
+            "loss_energy_kwh": 70887.93729665568,
+            "air_loss_energy_kwh": 21764.82524713174,
+            "ground_transfer_energy_kwh": 49123.112049523945,
+            "ground_far_energy_kwh": 17683.302164869114,
+            "charge_energy_kwh": 174218.9335771544,
+            "discharge_energy_kwh": 23348.043617343446,
+            "coupling_signed_error_energy_kwh": 6.515042235453923e-09,
+            "coupling_absolute_error_energy_kwh": 1.9719436661236815e-07,
+            "inventory_change_energy_kwh": 79982.95266315973
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1004231.4531396144,
+            "direct_energy_kwh": 455606.4531396143,
+            "exergy_energy_kwh": 96659.08454960329,
+            "stratification_exergy_energy_kwh": 54.87965855653551,
+            "temperature_standard_deviation_k": 2.0032806984215705,
+            "diagnostic_mean_temperature_deg_c": 82.37031741404917,
+            "remaining_capacity_energy_kwh": 93018.54686038563,
+            "diagnostic_balance_residual_energy_kwh": 2.3193359375e-08
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 108.62502136280087,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -108.62502136279716
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 469.3055959584407,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 8.494368728674143,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 26.94577584450377,
+            "remaining_capacity_energy_kwh": 1098.1944040415592,
+            "diagnostic_balance_residual_energy_kwh": 6.119410196940104e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.38247012103183103,
+          "exchanges": {
+            "useful_solar_energy_kwh": 182895.7346803163,
+            "solar_loop_loss_energy_kwh": 3877.505795393906,
+            "collector_energy_kwh": 186773.24047570775,
+            "irradiation_energy_kwh": 488334.1997325944,
+            "specific_yield_energy_kwh_per_m2": 61.84544386612839,
+            "pump_running_time_s": 849900.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 8,
+      "components": {
+        "ptes": {
+          "efficiency": 0.2990853552677253,
+          "exchanges": {
+            "loss_energy_kwh": 70933.89657455156,
+            "air_loss_energy_kwh": 23342.748439020386,
+            "ground_transfer_energy_kwh": 47591.14813553118,
+            "ground_far_energy_kwh": 18733.604935079005,
+            "charge_energy_kwh": 136710.89566848634,
+            "discharge_energy_kwh": 30268.00740577318,
+            "coupling_signed_error_energy_kwh": -1.5534156002104282e-07,
+            "coupling_absolute_error_energy_kwh": 6.111894216802385e-07,
+            "inventory_change_energy_kwh": 35508.99168800266
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1039740.444827617,
+            "direct_energy_kwh": 491115.44482761715,
+            "exergy_energy_kwh": 103973.14331566785,
+            "stratification_exergy_energy_kwh": 25.453410367380776,
+            "temperature_standard_deviation_k": 1.3749919519495153,
+            "diagnostic_mean_temperature_deg_c": 85.28287995851969,
+            "remaining_capacity_energy_kwh": 57509.55517238286,
+            "diagnostic_balance_residual_energy_kwh": 1.8215603298611112e-07
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 57.233319069458645,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -57.233319069445926
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 412.0722768889948,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 5.560364941456577,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 23.65965226156908,
+            "remaining_capacity_energy_kwh": 1155.4277231110052,
+            "diagnostic_balance_residual_energy_kwh": 4.847844441731771e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.3039638242478496,
+          "exchanges": {
+            "useful_solar_energy_kwh": 138467.73298312433,
+            "solar_loop_loss_energy_kwh": 3055.7837426650663,
+            "collector_energy_kwh": 141523.51672578912,
+            "irradiation_energy_kwh": 465593.2891882292,
+            "specific_yield_energy_kwh_per_m2": 46.862091631056,
+            "pump_running_time_s": 622800.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 9,
+      "components": {
+        "ptes": {
+          "efficiency": 0.515285318223647,
+          "exchanges": {
+            "loss_energy_kwh": 55850.169771024506,
+            "air_loss_energy_kwh": 23598.38024526815,
+            "ground_transfer_energy_kwh": 32251.78952575636,
+            "ground_far_energy_kwh": 19673.896138562046,
+            "charge_energy_kwh": 78371.73686426433,
+            "discharge_energy_kwh": 59372.60327628859,
+            "coupling_signed_error_energy_kwh": 2.4526341562705057e-08,
+            "coupling_absolute_error_energy_kwh": 5.021308758392074e-07,
+            "inventory_change_energy_kwh": -36851.036183034805
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1002889.4086445823,
+            "direct_energy_kwh": 454264.4086445822,
+            "exergy_energy_kwh": 96467.88866371481,
+            "stratification_exergy_energy_kwh": 136.70711337461682,
+            "temperature_standard_deviation_k": 3.1321578467339264,
+            "diagnostic_mean_temperature_deg_c": 82.26023857645254,
+            "remaining_capacity_energy_kwh": 94360.59135541787,
+            "diagnostic_balance_residual_energy_kwh": 1.681179470486111e-07
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 29.45421440407435,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -29.454214404014085
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 382.61806248498067,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 4.285190347374251,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 21.968501195309898,
+            "remaining_capacity_energy_kwh": 1184.8819375150192,
+            "diagnostic_balance_residual_energy_kwh": -1.178847418891059e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.24824513410066223,
+          "exchanges": {
+            "useful_solar_energy_kwh": 93056.58700416273,
+            "solar_loop_loss_energy_kwh": 2948.488783864958,
+            "collector_energy_kwh": 96005.0757879937,
+            "irradiation_energy_kwh": 386734.9752324414,
+            "specific_yield_energy_kwh_per_m2": 31.789760194699898,
+            "pump_running_time_s": 774900.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 10,
+      "components": {
+        "ptes": {
+          "efficiency": 0.6906563073617771,
+          "exchanges": {
+            "loss_energy_kwh": 42069.649172790596,
+            "air_loss_energy_kwh": 24621.208572091946,
+            "ground_transfer_energy_kwh": 17448.44060069865,
+            "ground_far_energy_kwh": 22075.385745001968,
+            "charge_energy_kwh": 53913.62432894192,
+            "discharge_energy_kwh": 93926.81745657526,
+            "coupling_signed_error_energy_kwh": -3.6533923897271355e-09,
+            "coupling_absolute_error_energy_kwh": 4.747563912274523e-07,
+            "inventory_change_energy_kwh": -82082.84230055175
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 920806.5663440304,
+            "direct_energy_kwh": 360180.8463796463,
+            "exergy_energy_kwh": 80908.095075971,
+            "stratification_exergy_energy_kwh": 638.256794536811,
+            "temperature_standard_deviation_k": 6.6145536279668855,
+            "diagnostic_mean_temperature_deg_c": 75.52753790928489,
+            "remaining_capacity_energy_kwh": 176443.43365596954,
+            "diagnostic_balance_residual_energy_kwh": 2.959526909722222e-07
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 16.220485590347185,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -16.220485590372217
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 366.39757689460845,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 3.651977894914484,
+            "stratification_exergy_energy_kwh": -6.20881716410319e-14,
+            "temperature_standard_deviation_k": 5.684341886080802e-14,
+            "diagnostic_mean_temperature_deg_c": 21.03718144849421,
+            "remaining_capacity_energy_kwh": 1201.1024231053916,
+            "diagnostic_balance_residual_energy_kwh": 1.3245476616753473e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.29581544178364894,
+          "exchanges": {
+            "useful_solar_energy_kwh": 65068.32861149685,
+            "solar_loop_loss_energy_kwh": 1721.6885754144287,
+            "collector_energy_kwh": 66790.01718691162,
+            "irradiation_energy_kwh": 225782.7271767643,
+            "specific_yield_energy_kwh_per_m2": 22.115899730765424,
+            "pump_running_time_s": 438000.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 11,
+      "components": {
+        "ptes": {
+          "efficiency": 0.8555797340483587,
+          "exchanges": {
+            "loss_energy_kwh": 23179.4437182883,
+            "air_loss_energy_kwh": 23826.375537149863,
+            "ground_transfer_energy_kwh": -646.9318188615587,
+            "ground_far_energy_kwh": 22708.25486746989,
+            "charge_energy_kwh": 22960.995610157333,
+            "discharge_energy_kwh": 137320.49419260104,
+            "coupling_signed_error_energy_kwh": 7.799784846914311e-10,
+            "coupling_absolute_error_energy_kwh": 5.366457420556495e-07,
+            "inventory_change_energy_kwh": -137538.94230076036
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 783267.6240432701,
+            "direct_energy_kwh": 205457.29647906523,
+            "exergy_energy_kwh": 57285.51929186379,
+            "stratification_exergy_energy_kwh": 1016.7837231167517,
+            "temperature_standard_deviation_k": 8.139763778569497,
+            "diagnostic_mean_temperature_deg_c": 64.2461482468849,
+            "remaining_capacity_energy_kwh": 313982.3759567299,
+            "diagnostic_balance_residual_energy_kwh": 3.243001302083333e-07
+          }
+        },
+        "buffer": {
+          "efficiency": null,
+          "exchanges": {
+            "loss_energy_kwh": 8.34761408361329,
+            "charge_energy_kwh": 0.0,
+            "discharge_energy_kwh": 0.0,
+            "coupling_signed_error_energy_kwh": 0.0,
+            "coupling_absolute_error_energy_kwh": 0.0,
+            "inventory_change_energy_kwh": -8.347614083623753
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 358.0499628109847,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 3.345347843216436,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 20.55789260158764,
+            "remaining_capacity_energy_kwh": 1209.4500371890153,
+            "diagnostic_balance_residual_energy_kwh": 2.3709403143988715e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.2432123037631869,
+          "exchanges": {
+            "useful_solar_energy_kwh": 33755.40824985406,
+            "solar_loop_loss_energy_kwh": 1019.3837745809851,
+            "collector_energy_kwh": 34774.79202443712,
+            "irradiation_energy_kwh": 142981.2204661198,
+            "specific_yield_energy_kwh_per_m2": 11.514831796171201,
+            "pump_running_time_s": 291600.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    },
+    {
+      "month": 12,
+      "components": {
+        "ptes": {
+          "efficiency": 0.9309961903583389,
+          "exchanges": {
+            "loss_energy_kwh": 12044.473860505914,
+            "air_loss_energy_kwh": 21867.99899464905,
+            "ground_transfer_energy_kwh": -9823.525134143134,
+            "ground_far_energy_kwh": 24094.13461931783,
+            "charge_energy_kwh": 14449.84106339898,
+            "discharge_energy_kwh": 162503.48114443076,
+            "coupling_signed_error_energy_kwh": 3.5237810677952237e-09,
+            "coupling_absolute_error_energy_kwh": 3.249718812811706e-07,
+            "inventory_change_energy_kwh": -160098.11394153335
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 623169.5101017368,
+            "direct_energy_kwh": 0.0,
+            "exergy_energy_kwh": 33382.70092675363,
+            "stratification_exergy_energy_kwh": 169.79793524765014,
+            "temperature_standard_deviation_k": 3.2171397446714285,
+            "diagnostic_mean_temperature_deg_c": 51.114382236642825,
+            "remaining_capacity_energy_kwh": 474080.4898982632,
+            "diagnostic_balance_residual_energy_kwh": 3.1995985243055554e-07
+          }
+        },
+        "buffer": {
+          "efficiency": 0.937320587746519,
+          "exchanges": {
+            "loss_energy_kwh": 111.28499640177462,
+            "charge_energy_kwh": 2513.7653250221315,
+            "discharge_energy_kwh": 1664.1783080677933,
+            "coupling_signed_error_energy_kwh": 1.7223970240188968e-11,
+            "coupling_absolute_error_energy_kwh": 9.7272128591107e-10,
+            "inventory_change_energy_kwh": 738.3020205525625
+          },
+          "final": {
+            "diagnostic_supply_temperature_deg_c": 60.0,
+            "diagnostic_return_temperature_deg_c": 45.0,
+            "diagnostic_stored_energy_kwh": 1096.351983363547,
+            "direct_energy_kwh": 312.6019833635472,
+            "exergy_energy_kwh": 76.7865946145984,
+            "stratification_exergy_energy_kwh": 0.0,
+            "temperature_standard_deviation_k": 0.0,
+            "diagnostic_mean_temperature_deg_c": 62.94843923618453,
+            "remaining_capacity_energy_kwh": 471.1480166364528,
+            "diagnostic_balance_residual_energy_kwh": 2.4901496039496527e-11
+          }
+        },
+        "collectors": {
+          "efficiency": 0.2266945999179836,
+          "exchanges": {
+            "useful_solar_energy_kwh": 22181.674083432074,
+            "solar_loop_loss_energy_kwh": 463.5895747592587,
+            "collector_energy_kwh": 22645.26365819336,
+            "irradiation_energy_kwh": 99893.26462291667,
+            "specific_yield_energy_kwh_per_m2": 7.498431674898465,
+            "pump_running_time_s": 144900.0
+          },
+          "final": {
+            "diagnostic_inlet_temperature_deg_c": null,
+            "diagnostic_outlet_temperature_deg_c": null
+          }
+        }
+      }
+    }
+  ],
+  "study": {
+    "thermal": {
+      "operating_duration_weighted_efficiency_vs_previous_top_correlation": -0.16708998145588091,
+      "interpretation": "observational covariance only",
+      "seasonal": {
+        "summer": {
+          "diagnostic_stored_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 815781.9939631608,
+            "maximum": 1040795.9382594108,
+            "initial": 817006.4780633241,
+            "final": 1039740.444827617
+          },
+          "direct_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 260562.5525598805,
+            "maximum": 492170.93825941085,
+            "initial": 268381.47806332435,
+            "final": 491115.44482761715
+          },
+          "exergy_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 61706.688578398214,
+            "maximum": 104192.70346517513,
+            "initial": 61906.42370391252,
+            "final": 103973.14331566785
+          },
+          "stratification_exergy_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 23.223994052683512,
+            "maximum": 121.3579011486223,
+            "initial": 97.70753665800306,
+            "final": 25.453410367380776
+          },
+          "temperature_standard_deviation_k": {
+            "statistic_kind": "state_summary",
+            "unit": "K",
+            "minimum": 1.3143356110833144,
+            "maximum": 2.8679106713468876,
+            "initial": 2.5560072631479267,
+            "final": 1.3749919519495153
+          },
+          "temperature_spread_k": {
+            "statistic_kind": "state_summary",
+            "unit": "K",
+            "minimum": 5.0078381784528005,
+            "maximum": 12.420940114565042,
+            "initial": 9.379055951414273,
+            "final": 5.674685516578222
+          },
+          "remaining_capacity_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 56454.06174058917,
+            "maximum": 281468.00603683916,
+            "initial": 280243.5219366757,
+            "final": 57509.55517238286
+          }
+        },
+        "summer_to_autumn": {
+          "diagnostic_stored_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 920806.5663440304,
+            "maximum": 1040795.9382594108,
+            "initial": 1004231.4531396144,
+            "final": 920806.5663440304
+          },
+          "direct_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 360180.8463796463,
+            "maximum": 492170.93825941085,
+            "initial": 455606.4531396143,
+            "final": 360180.8463796463
+          },
+          "exergy_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 80908.095075971,
+            "maximum": 104192.70346517513,
+            "initial": 96659.08454960329,
+            "final": 80908.095075971
+          },
+          "stratification_exergy_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 21.020530147857666,
+            "maximum": 638.256794536811,
+            "initial": 54.87965855653551,
+            "final": 638.256794536811
+          },
+          "temperature_standard_deviation_k": {
+            "statistic_kind": "state_summary",
+            "unit": "K",
+            "minimum": 1.2429280190971643,
+            "maximum": 6.6145536279668855,
+            "initial": 2.0032806984215705,
+            "final": 6.6145536279668855
+          },
+          "temperature_spread_k": {
+            "statistic_kind": "state_summary",
+            "unit": "K",
+            "minimum": 5.0078381784528005,
+            "maximum": 25.865775780612807,
+            "initial": 7.430434175642404,
+            "final": 25.865775780612807
+          },
+          "remaining_capacity_energy_kwh": {
+            "statistic_kind": "state_summary",
+            "unit": "kWh",
+            "minimum": 56454.06174058917,
+            "maximum": 176443.43365596954,
+            "initial": 93018.54686038563,
+            "final": 176443.43365596954
+          }
+        }
+      },
+      "separate_existing_new_fields": "Requires independently modeled fields; the equivalent C5 field cannot be split"
+    }
+  },
+  "performance": {
+    "winter-detailed": {
+      "status": "potential_regression",
+      "results_ok": true,
+      "work_ok": true,
+      "historical_integration_change": 0.2242520587924064,
+      "current_median_s": 2.178085324001586,
+      "baseline_median_s": 2.002171312000428,
+      "change_against_current_host_baseline": 0.08786161850725804
+    },
+    "summer-detailed": {
+      "status": "regression",
+      "results_ok": true,
+      "work_ok": true,
+      "historical_integration_change": 0.21029315292942496,
+      "current_median_s": 3.124641239999619,
+      "baseline_median_s": 3.015182442999503,
+      "change_against_current_host_baseline": 0.03630254522549747
+    },
+    "summer-engineering": {
+      "status": "potential_regression",
+      "results_ok": true,
+      "work_ok": true,
+      "historical_integration_change": 0.22258051427874515,
+      "current_median_s": 0.8007456199993612,
+      "baseline_median_s": 0.7426947669991932,
+      "change_against_current_host_baseline": 0.07816246401562577
+    }
+  },
+  "performance_historical_exit_status": 1,
+  "size_measurements": {
+    "source": "results/solar_70_c5/smoke",
+    "original_csv_bytes": 1157677,
+    "enriched_csv_bytes": 1409841,
+    "csv_growth_fraction": 0.2178189598653164,
+    "load_and_diagnostics_s": 0.030951415999879828,
+    "baseline_replay_bytes": 409160,
+    "current_replay_bytes": 456798,
+    "viewer_bundle_bytes": 260855
+  },
+  "annual_replay": {
+    "source": "results/solar_70_c5/reference/year-3",
+    "wall_time_s": 51.500768035000874,
+    "bytes": 88973062,
+    "previous_saved_replay_bytes": 73708604
+  },
+  "validation": {
+    "python_suite": {
+      "passed": 1636,
+      "warnings": 43,
+      "wall_time_s": 207.88
+    },
+    "final_analytic_suite": {
+      "passed": 31
+    },
+    "ruff_check": "passed",
+    "ruff_format_check": "passed",
+    "viewer_build": "passed",
+    "viewer_tests": {
+      "passed": 4
+    },
+    "browser_tests": {
+      "passed": 2,
+      "scope": "one-day C5 and annual year-3 replay; selections, seeking, summer/autumn screenshots"
+    },
+    "synthetic_configuration": "valid",
+    "c5_yaml_smoke": {
+      "duration_s": 86400,
+      "accepted_intervals": 288,
+      "balance_checks": "passed"
+    },
+    "performance_physics_and_work": "passed in all cases",
+    "historical_timing_gate": "exit 1: summer-detailed regression; other cases potential_regression",
+    "references_or_numerical_limits_changed": false,
+    "result_inventory_gib": 4.916,
+    "result_budget_gib": 5
+  },
+  "replay_timing": {
+    "baseline": {
+      "samples_s": [
+        0.2671405639994191,
+        0.22463927199896716,
+        0.20554118899963214
+      ],
+      "median_s": 0.22463927199896716
+    },
+    "current": {
+      "samples_s": [
+        0.24416035799913516,
+        0.22730182400118792,
+        0.22093223000047146
+      ],
+      "median_s": 0.22730182400118792
+    },
+    "change_fraction": 0.011852566911065399
+  }
+}

@@ -476,6 +476,36 @@ def write_common(
     config = runtime.config
     if not traces:
         return
+    from enersyslab.runtime_thermal import evaluate
+
+    cached = getattr(runtime, "thermal_diagnostic_traces", None)
+    if cached is not None:
+        for identity, (_, _, values, interval) in cached.items():
+            if identity in traces:
+                for key, value in values.items():
+                    traces[identity][2].setdefault(key, value)
+                traces[identity][3].update(interval)
+        metrics = runtime.thermal_diagnostic_report
+    else:
+        metrics = evaluate(
+            traces,
+            config.plant.components,
+            config.plant.media,
+            getattr(config.plant, "assemblies", {}),
+            getattr(config.scenario, "thermal_diagnostics", {}),
+            offset,
+        )
+    write_result_json(directory / "thermal_metrics.json", metrics)
+    # The common calendar report retains its existing energy schema and adds
+    # the same component diagnostic periods available without CSV export.
+    for path in directory.glob("*calendar_energy_report.json"):
+        import json
+
+        from enersyslab.units import convert_document
+
+        report = convert_document(json.loads(path.read_text()), to_si=True)
+        report["thermal_diagnostics"] = metrics["calendar"]
+        write_result_json(path, report)
     metadata = result_metadata(
         config.plant.components,
         {
@@ -507,6 +537,27 @@ def write_common(
             elif key in interval:
                 channel.update(kind="interval_mean", timing="interval_end")
             spec["channels"][key] = channel
+    from enersyslab.thermal_reporting import OPERATING_STATES
+
+    metadata["thermal_diagnostics"] = dict(
+        components={
+            k: {
+                field: value
+                for field, value in v.items()
+                if field
+                in (
+                    "references",
+                    "layer_volumes_m3",
+                    "reference_area_m2",
+                    "area_basis",
+                )
+            }
+            for k, v in metrics["components"].items()
+        },
+        solar_operating_states={
+            str(k): v for k, v in OPERATING_STATES.items()
+        },
+    )
     metadata["time_reference"]["source_time_offset_s"] = offset
     plant = config.plant.model_dump(by_alias=True)
     plant["connections"] = [

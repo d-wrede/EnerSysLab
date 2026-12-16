@@ -23,6 +23,8 @@ class Contract(BaseModel):
 INPUT_UNITS = {}
 for _name in (
     "indoor_temperature_deg_c",
+    "reference_temperature_deg_c",
+    "minimum_temperature_deg_c",
     "heating_limit_deg_c",
     "secondary_return_temperature_deg_c",
     "return_temperature_deg_c",

@@ -502,4 +502,8 @@ def test_consolidated_c5_combines_perez_and_capped_strategy():
     candidate["sources"]["thermal"]["solar_csv"] = baseline["sources"][
         "thermal"
     ]["solar_csv"]
+    # Diagnostic references and presentation selection do not alter physics.
+    diagnostics = candidate.pop("thermal_diagnostics")
+    assert diagnostics["buffer"]["network_component"] == "consumers"
+    assert candidate.pop("thermal_metric_display")["ptes"]
     assert candidate == baseline

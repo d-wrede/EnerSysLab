@@ -635,7 +635,38 @@ class PlantControls(VersionedContract):
     assemblies: dict[Identifier, Controls | SupplyControls | RoutingControls]
 
 
+class ThermalDiagnostics(Contract):
+    network_component: Identifier | None = None
+    reference_temperature_k: Positive = 273.15
+    ambient_temperature_k: Positive = 283.15
+    supply_temperature_k: Positive = 333.15
+    return_temperature_k: Positive = 318.15
+    minimum_temperature_k: Positive = 283.15
+    maximum_temperature_k: Positive = 363.15
+    thresholds_k: list[Positive] = Field(
+        default_factory=lambda: [283.15, 313.15, 333.15, 353.15]
+    )
+
+    @model_validator(mode="after")
+    def temperature_order(self):
+        if self.supply_temperature_k < self.return_temperature_k:
+            raise ValueError(
+                "Diagnostic supply must be at least return temperature"
+            )
+        if self.maximum_temperature_k <= self.minimum_temperature_k:
+            raise ValueError(
+                "Diagnostic maximum must exceed minimum temperature"
+            )
+        return self
+
+
 class PlantScenario(VersionedContract):
+    thermal_metric_display: dict[Identifier, list[str]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    thermal_diagnostics: dict[Identifier, ThermalDiagnostics] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
     routed_numerics: RoutedNumerics = Field(default_factory=RoutedNumerics)
     numerical_profile: (
         Literal["detailed", "engineering", "screening"] | None
@@ -674,6 +705,10 @@ class PlantScenario(VersionedContract):
                 data["routed_numerics"] = _normalize_quantities(
                     data["routed_numerics"]
                 )
+            data["thermal_diagnostics"] = {
+                name: _normalize_quantities(value)
+                for name, value in data.get("thermal_diagnostics", {}).items()
+            }
             data["storage_inputs"] = {
                 name: _normalize_quantities(value)
                 for name, value in data.get("storage_inputs", {}).items()
@@ -722,6 +757,32 @@ class ModularConfiguration(Contract):
     plant: PlantConfiguration
     controls: PlantControls
     scenario: PlantScenario
+
+    @model_validator(mode="after")
+    def diagnostic_components(self):
+        components = self.plant.components
+        for name, settings in self.scenario.thermal_diagnostics.items():
+            network = settings.network_component
+            if network is not None and (
+                network not in components
+                or components[network].kind != "thermal_load"
+            ):
+                raise ValueError(
+                    f"Diagnostic network requires a thermal load: {network}"
+                )
+            if (
+                name not in components
+                or components[name].kind != "thermal_storage"
+            ):
+                raise ValueError(
+                    f"Thermal diagnostics require a storage: {name}"
+                )
+        unknown = set(self.scenario.thermal_metric_display) - set(components)
+        if unknown:
+            raise ValueError(
+                f"Unknown metric display components: {sorted(unknown)}"
+            )
+        return self
 
     def assembly_configuration(self, name):
         p, s = self.plant, self.scenario

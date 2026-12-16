@@ -579,3 +579,41 @@ reason, raw/filtered residual, target/error, correction/request/actual power,
 per-unit dispatch reasons and usable reserve. These are controller diagnostics,
 not integrated heat exchanges. The lead boiler CSV also exports numeric dispatch diagnostics with a
 `dispatch_` prefix. Textual reasons remain in runtime interval results.
+
+### Thermal diagnostic channels
+
+`thermal_metrics.py` contains pure NumPy state observations, while
+`thermal_reporting.py` binds accepted exchanges and reduces native calendar
+periods. Neither module depends on PathSim, physical model internals or control.
+`runtime_thermal.py` observes committed histories after a run and retains the
+calculated arrays for export. `PlantRuntime.run()["thermal_metrics"]` supplies
+component metadata and calendar summaries without writing detailed CSV files.
+Accepted-step recording remains mandatory; no alternate scheduler or integration
+path is introduced. Export reuses these arrays. Saved-run loading uses the same
+functions and actual saved layer volumes, with geometry-derived fallback for old
+archives. No physics is calculated in the viewer.
+
+Storage energy, usable heat, exergy and capacity are endpoint states. Collector
+and circuit energies and pump counters are cumulative interval exchanges.
+Storage efficiencies use discharge divided by charge minus inventory change,
+with explicit undefined-period reasons. Signed and cumulatively absolute coupling
+errors remain separate. Calendar edges split cumulative accepted exchanges;
+component and combined efficiencies are energy ratios. Plot reduction and replay
+sampling cannot change these reports. Replay collector efficiencies use the ratio
+of bin energy to bin incident energy, not the arithmetic mean of native ratios.
+Discrete operating states preserve native transition edges.
+
+`scenario.thermal_diagnostics` selects per-storage references, thresholds and an
+optional network component supplying variable supply/return temperatures. Schema
+0.2 uses °C field names for absolute references; thresholds explicitly use Kelvin.
+References and actual layer volumes are saved with the results. Different storage
+references prevent incompatible extensive state sums. `thermal_metric_display`
+selects replay channel lists per component; an empty list hides a group and
+`soc_bar` adds an optional SOC meter. Browser controls also toggle individual
+metrics, groups and all diagnostics. Existing configurations retain defaults.
+
+The eight combined Plotly figure families share the existing native curve
+preparation and reduction machinery, with synchronized axes separated by unit.
+State-statistic objects declare `statistic_kind: state_summary`, allowing the
+portable unit boundary to convert their named numeric statistics consistently.
+See [formulas, configuration, validation and application limits](c5d_solar70_reference_comparison.md#thermal-diagnostic-extension).

@@ -642,6 +642,7 @@ def route_piped_field(
         new_thermal_curtailment_active=float(thermal_curtailed > 1e-6),
         new_mass_flow_limited=float(mass > 0 and mass >= maximum_flow - 1e-10),
         new_operating_mode=float(bool(direct)) + 2.0 * bool(charge),
+        new_storage_temperature_limited=float(not storage_available),
         new_no_heat_sink=float(
             not mass
             and (not charge_enabled or not storage_available)

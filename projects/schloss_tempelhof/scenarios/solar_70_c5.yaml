@@ -5,6 +5,26 @@ plant: ../plants/solar_70_c5c.yaml
 controls: ../controls/solar_70_c5c.yaml
 scenario:
   schema_version: '0.2'
+  # Diagnostic references only; physical operation is unchanged.
+  thermal_diagnostics:
+    ptes:
+      reference_temperature_deg_c: 0.0
+      ambient_temperature_deg_c: 10.0
+      supply_temperature_deg_c: 60.0
+      return_temperature_deg_c: 45.0
+      minimum_temperature_deg_c: 10.0
+      maximum_temperature_deg_c: 90.0
+      thresholds_k: [283.15, 313.15, 333.15, 353.15]
+    buffer:
+      network_component: consumers
+  thermal_metric_display:
+    ptes:
+    - diagnostic_stored_energy_j
+    - direct_energy_j
+    - exergy_energy_j
+    - temperature_standard_deviation_k
+    - thermal_soc_fraction
+    - soc_bar
   duration_s: 31536000.0
   numerical_profile: engineering
   max_dt_s: 300

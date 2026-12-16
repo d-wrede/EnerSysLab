@@ -14,7 +14,27 @@ RESULT_VERSION = "2.0"
 
 def channel_metadata(name):
     """SI suffix conventions also support legacy, unversioned CSV files."""
+    if name == "temperature_inversions":
+        return {"unit": "1", "kind": "discrete"}
+    if name == "solar_operating_state":
+        return {"unit": "1", "kind": "discrete", "timing": "interval_end"}
+    if name.endswith("_active") and name.startswith(
+        (
+            "stagnation_",
+            "temperature_unreachable_",
+            "no_heat_sink_",
+            "storage_temperature_",
+            "plant_limit_",
+            "heat_sink_curtailment_",
+            "flow_limit_",
+        )
+    ):
+        return {"unit": "1", "kind": "discrete", "timing": "interval_end"}
     units = (
+        ("_volume_m3", "m³", "continuous"),
+        ("_fraction", "1", "continuous"),
+        ("_deviation_k", "K", "continuous"),
+        ("_spread_k", "K", "continuous"),
         ("mode", "1", "discrete"),
         ("starts", "1", "cumulative"),
         ("start_remaining_s", "s", "discrete"),
@@ -35,6 +55,17 @@ def channel_metadata(name):
         ("_kg_per_s", "kg/s", "continuous"),
         ("_command", "1", "discrete"),
     )
+    if name.startswith(
+        (
+            "diagnostic_",
+            "direct_",
+            "exergy_",
+            "stratification_",
+            "remaining_",
+            "threshold_",
+        )
+    ) and name.endswith("_energy_j"):
+        return {"unit": "J", "kind": "continuous"}
     for suffix, unit, kind in units:
         if name.endswith(suffix):
             return {"unit": unit, "kind": kind}
