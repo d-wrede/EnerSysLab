@@ -306,3 +306,223 @@ def test_complete_checkpoint_and_discarded_trial():
         300.0,
     )
     assert original == restarted
+
+
+def active_control():
+    return BufferCascadeControl(
+        active_buffer_charging=True,
+        buffer_on_delta_k=5,
+        buffer_off_delta_k=15,
+        charge_temperature_k=353.15,
+    )
+
+
+def test_active_charge_never_starts_for_zero_residual():
+    c = run(demand=0, modes=(0, 0), control=active_control())
+    assert c.commands_w == (0, 0)
+    assert c.boiler_to_buffer_w == 0
+
+
+@pytest.mark.parametrize("demand", [40000, 200000, 400000])
+def test_active_charge_uses_spare_capacity_without_extra_stage(demand):
+    c = run(demand=demand, modes=(2, 0), control=active_control())
+    assert c.boiler_to_buffer_w == min(100000, max(0, 250000 - demand))
+    assert c.boiler_states[1].starts == (1 if demand > 250000 else 0)
+    assert c.boiler_to_buffer_w * c.buffer_to_network_w == 0
+    assert c.boiler_power_w == c.boiler_to_network_w + c.boiler_to_buffer_w
+
+
+def test_active_cycle_continues_after_load_disappears():
+    state = BufferCascadeState(True, (1500, 0), (0, 600))
+    c = run(demand=0, state=state, control=active_control())
+    assert c.boiler_to_buffer_w == 100000
+    assert c.commands_w[1] == 0
+    c = run(
+        demand=0, temperature=348.15, state=state, control=active_control()
+    )
+    assert c.commands_w == (0, 0)
+    assert not c.state.charging
+
+
+def test_start_reserve_bridges_startup_horizon():
+    control = active_control()
+    c = run(temperature=343.15, reserve=40e6, modes=(0, 0), control=control)
+    assert c.commands_w == (0, 0)
+    c = run(temperature=343.15, reserve=30e6, modes=(0, 0), control=control)
+    assert c.boiler_states[0].starts == 1
+    assert c.buffer_to_network_w == 40000
+    assert c.unmet_w == 0
+
+
+def test_charge_progress_sensor_is_independent_of_delivery_sensor():
+    c = buffer_cascade_interval(
+        (P,),
+        (BoilerState(mode=2),),
+        BufferCascadeState(True, (1500,), (0,)),
+        0,
+        BufferObservation(333.15, 343.15, 100000, 100000, 100e6, 348.15),
+        (True,),
+        active_control(),
+        300,
+    )
+    assert not c.state.charging
+    assert c.commands_w == (0,)
+
+
+def load_control():
+    return active_control().model_copy(
+        update={"load_dependent_dispatch": True}
+    )
+
+
+def test_load_dispatch_never_starts_without_residual():
+    c = run(demand=0, modes=(0, 0), control=load_control())
+    assert c.commands_w == (0, 0)
+
+
+def test_low_load_uses_minimum_instead_of_fast_charging():
+    c = run(demand=40000, control=load_control())
+    assert c.commands_w == (75000, 0)
+    assert c.boiler_to_buffer_w == 35000
+
+
+@pytest.mark.parametrize("temperature", [338.15, 343.15, 348.15])
+def test_continuous_modulation_has_signed_feedback(temperature):
+    state = BufferCascadeState(False, (1500, 0), (0, 600), 1, 100000)
+    c = run(
+        demand=100000,
+        temperature=temperature,
+        reserve=1e9,
+        state=state,
+        control=load_control(),
+    )
+    assert c.commands_w[0] == max(
+        75000, 100000 + 15000 * (343.15 - temperature)
+    )
+    assert c.boiler_states[0].mode == 2
+    assert c.boiler_to_buffer_w * c.buffer_to_network_w == 0
+
+
+def test_mode_debounce_and_candidate_isolation():
+    state = BufferCascadeState(False, (1500, 0), (0, 600))
+    first = run(demand=100000, state=state, control=load_control())
+    assert first.state.operating_mode == 0
+    assert first == run(demand=100000, state=state, control=load_control())
+    second = run(demand=100000, state=first.state, control=load_control())
+    assert second.state.operating_mode == 1
+    assert second.mode_reason == "sustained_high_load"
+    assert state.smoothed_residual_w is None
+
+
+def test_high_load_step_bypasses_mode_filter():
+    state = BufferCascadeState(False, (1500, 0), (0, 600), 0, 40000)
+    c = run(demand=400000, state=state, control=load_control())
+    assert c.state.operating_mode == 0
+    assert c.boiler_states[1].starts == 1
+    assert c.commands_w[0] == 250000
+
+
+def test_follower_uses_reserve_before_start():
+    state = BufferCascadeState(False, (1500, 0), (0, 600), 1, 300000)
+    c = run(
+        demand=300000,
+        reserve=1e9,
+        temperature=343.15,
+        state=state,
+        control=load_control(),
+    )
+    assert c.commands_w == (250000, 0)
+    assert c.buffer_to_network_w == 50000
+
+
+def test_constant_modulatable_load_does_not_cycle():
+    tank = MixedWaterTank(5, 1000, 4180, 0)
+    temperature = 343.15
+    state = BufferCascadeState(False, (1500,), (0,), 1, 100000)
+    boilers = (BoilerState(mode=2),)
+    for _ in range(288):
+        c = buffer_cascade_interval(
+            (P,),
+            boilers,
+            state,
+            100000,
+            BufferObservation(
+                333.15,
+                temperature,
+                100000,
+                100000,
+                (temperature - 333.15) * tank.capacity_j_per_k,
+            ),
+            (True,),
+            load_control(),
+            300,
+        )
+        temperature += (
+            (c.boiler_to_buffer_w - c.buffer_to_network_w)
+            * 300
+            / tank.capacity_j_per_k
+        )
+        assert c.boiler_states[0].mode == 2
+        assert c.unmet_w == 0
+        state, boilers = c.state, c.boiler_states
+    assert temperature == pytest.approx(343.15)
+    assert boilers[0].starts == 0
+
+
+@pytest.mark.parametrize(
+    "loads",
+    [(40000,), (70000, 80000, 70000, 90000), (0, 100000, 40000, 300000)],
+)
+def test_load_dispatch_physical_mixed_buffer(loads):
+    tank = MixedWaterTank(5, 1000, 4180, 0)
+    temperature = 343.15
+    state = BufferCascadeState(False, (0, 0), (600, 600))
+    boilers = (BoilerState(), BoilerState())
+    for step in range(576):
+        demand = loads[(step // 12) % len(loads)]
+        reserve = max(0, temperature - 333.15) * tank.capacity_j_per_k
+        c = buffer_cascade_interval(
+            (P, P),
+            boilers,
+            state,
+            demand,
+            BufferObservation(
+                333.15,
+                temperature,
+                max(0, 348.15 - temperature) * tank.capacity_j_per_k / 300,
+                300000,
+                reserve,
+            ),
+            (True, True),
+            load_control(),
+            300,
+        )
+        temperature += (
+            (c.boiler_to_buffer_w - c.buffer_to_network_w)
+            * 300
+            / tank.capacity_j_per_k
+        )
+        assert c.unabsorbed_w == pytest.approx(0, abs=1e-8)
+        assert c.boiler_to_buffer_w * c.buffer_to_network_w == 0
+        assert 333.15 - 1e-8 <= temperature <= 348.15 + 1e-8
+        assert demand == pytest.approx(
+            c.boiler_to_network_w + c.buffer_to_network_w + c.unmet_w
+        )
+        state, boilers = c.state, c.boiler_states
+    if loads == (40000,):
+        assert boilers[0].starts > 1
+        assert boilers[1].starts == 0
+
+
+def test_running_follower_is_not_stopped_by_temporary_reserve():
+    state = BufferCascadeState(False, (1500, 1500), (0, 0), 1, 300000)
+    c = run(
+        demand=300000,
+        reserve=1e9,
+        temperature=343.15,
+        modes=(2, 2),
+        state=state,
+        control=load_control(),
+    )
+    assert c.commands_w == (225000, 75000)
+    assert c.boiler_states[1].mode == 2

@@ -16,6 +16,11 @@ corresponding files; similarly named legacy files are not alternative defaults.
 | [solar_70_c5c.yaml](scenarios/solar_70_c5c.yaml) | [solar_70_c5c.yaml](plants/solar_70_c5c.yaml) | [solar_70_c5c.yaml](controls/solar_70_c5c.yaml) | Separate capped storage-charging strategy and 1–30 kg/s pump capacity; 300 s |
 
 C5 combines the offline C5b Perez input with the C5c capped charging strategy.
+Both C5 entries now select active pellet-buffer charging: 15 m³, 65/75 °C
+hysteresis at the 60 °C network setpoint, 80 °C charge water and a 4 kg/s
+charge pump. These are investigation parameters, not optimized design values.
+The controller YAML exposes the thresholds as offsets from the network setpoint.
+
 The C5c-only entry is retained for the ongoing forcing/strategy isolation
 regression. C5b-only experiments can use the C4 plant/control references in a
 scratch copy of C5; the historical entry is recoverable from Git.
@@ -120,3 +125,62 @@ Maintained performance checks retain their original physics and thresholds. See
 [performance diagnostics](../../docs/performance.md), including the independent
 seasonal windows in `scripts/benchmark_modular_seasons.py`. No new full-year
 validation is required solely for reorganizing configuration files.
+
+## Active buffer dispatch comparison
+
+PTES preheat below the 60 °C network setpoint is supported with active buffer
+charging. Downstream sources provide the remaining lift. Direct solar supply
+and surplus PTES charging retain their existing priority and conditions.
+The earlier experimental source-temperature restriction has been removed.
+
+The matched C5 first-year comparison at 300 s uses identical inputs and initial
+state. The baseline uses surplus-only charging; the corrected run uses active
+charging, 65/75 °C hysteresis and 4 kg/s charge flow, with unchanged 80 °C charge
+water. These are investigation parameters, not optimized design values.
+
+| Metric | Baseline | Corrected active charging |
+| --- | ---: | ---: |
+| Lead/follower starts | 164 / 40 | 180 / 31 |
+| Running hours per start, lead/follower | 14.09 / 16.70 | 10.83 / 26.02 |
+| Fuel energy including starts, MWh | 479.91 | 481.79 |
+| Assigned solar coverage, % | 66.7687 | 66.7264 |
+| Buffer losses, MWh | 2.394 | 3.334 |
+| Unmet demand, kWh | 13.963 | 3.830 |
+| Time below supply setpoint, h | 14.67 | 0.50 |
+
+Regenerative use is restored. Supply improves, but total starts increase from
+204 to 211 and fuel energy rises by 0.39%; the original start-reduction target
+is not met. The model reports fuel energy, not biomass mass. Both years pass
+internal physical/conservation gates. No parameter optimization is included.
+The reserve estimate cannot anticipate abrupt loss of regenerative supply.
+300 s switching trajectories are not a temporal convergence certificate.
+Integration times (218.27/188.43 s) were recorded under differing concurrent
+local work and do not establish a speedup.
+
+The earlier restricted run is retained as historical evidence only. It reduced
+solar coverage to 58.14% and increased fuel energy to 604.16 MWh, so it cannot
+isolate the effect of active charging. See the
+[compact comparison evidence](../../docs/evidence/boiler_buffer_dispatch.json).
+
+The maintained `solar_70_c5.yaml` entry now enables load-dependent boiler dispatch
+in `controls/solar_70_c5c.yaml`: 60/85 kW mode thresholds, 1800 s exponential
+smoothing, 600 s debounce, 70 °C proportional target and 15 kW/K gain. Low load
+retains the 65/75 °C charge hysteresis and uses minimum boiler output; continuous
+operation uses residual demand plus signed temperature feedback. The existing
+80 °C boiler source and 4 kg/s physical charge-pump limit remain configured in
+the plant/control files. Disable `load_dependent_dispatch` to recover active
+hysteretic charging. Historical baseline A also used a different charge-pump
+limit and therefore is not a controlled strategy-only comparison with B/C.
+
+The matched B/C annual strategy comparison records 211 → 141 boiler starts,
+481.790 → 481.217 MWh fuel energy including starts, and unchanged 3.830 kWh unmet
+heat. Plant-assigned solar coverage remains 66.726%. Buffer charge/discharge
+falls from 37.431/33.661 to 17.353/13.784 MWh; mean buffer temperature falls from
+45.373 to 44.515 °C. These are engineering-profile (300 s) comparisons, retaining
+the documented local transient-accuracy limitation. Full distributions, operating
+mode hours, rejected follower-policy evidence, seasonal windows and serial
+performance checks extend [the dispatch evidence](../../docs/evidence/boiler_buffer_dispatch.json).
+Against historical A, C fuel energy remains 1.306 MWh (+0.272%) higher and assigned
+solar coverage 0.0422 percentage points lower. The changed physical charge-flow
+limit and hysteresis prevent attributing that difference solely to the dispatch
+policy; improvement over A on fuel/coverage is not established by this comparison.

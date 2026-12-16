@@ -484,6 +484,22 @@ class RoutingSupervisor:
                 pellet_charge=dispatch.boiler_to_buffer_w,
                 pellet_buffer_delivery=dispatch.buffer_to_network_w,
                 network_boiler_heat_power_w=dispatch.boiler_to_network_w,
+                boiler_dispatch=dict(
+                    operating_mode=dispatch.state.operating_mode,
+                    mode_reason=dispatch.mode_reason,
+                    residual_w=dispatch.residual_w,
+                    smoothed_residual_w=dispatch.state.smoothed_residual_w,
+                    target_temperature_k=self._cascade.buffer_target_temperature_k,
+                    temperature_error_k=dispatch.temperature_error_k,
+                    correction_w=dispatch.correction_w,
+                    requested_power_w=dispatch.requested_power_w,
+                    actual_power_w=dispatch.boiler_power_w,
+                    buffer_charge_limit_w=limits.buffer_observation.charge_limit_w,
+                    buffer_discharge_limit_w=limits.buffer_observation.discharge_limit_w,
+                    absorption_limited=bool(dispatch.safety_stopped),
+                    boiler_reasons=dispatch.boiler_reasons,
+                    usable_reserve_j=limits.buffer_observation.usable_reserve_j,
+                ),
             )
             result = _candidate(rates, streams, rates["unmet"], cascade)
             return replace(

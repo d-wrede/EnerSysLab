@@ -1,7 +1,7 @@
 """Pure buffered cascade candidates; SI inputs, caller-owned acceptance."""
 
 from dataclasses import dataclass
-from math import isfinite
+from math import exp, isfinite
 from typing import Literal
 
 from pydantic import model_validator
@@ -20,6 +20,14 @@ class BufferCascadeControl(Contract):
 
     model: Literal["buffer_cascade"] = "buffer_cascade"
     enabled: bool = True
+    active_buffer_charging: bool = False
+    load_dependent_dispatch: bool = False
+    low_load_threshold_w: NonNegative = 60000.0
+    modulating_threshold_w: Positive = 85000.0
+    residual_smoothing_s: Positive = 1800.0
+    mode_debounce_s: NonNegative = 600.0
+    buffer_target_temperature_k: Positive = 343.15
+    buffer_kp_w_per_k: NonNegative = 15000.0
     buffer_on_delta_k: NonNegative = 3.0
     buffer_off_delta_k: Positive = 10.0
     charge_temperature_k: Positive = 348.15
@@ -31,6 +39,8 @@ class BufferCascadeControl(Contract):
 
     @model_validator(mode="after")
     def limits(self):
+        if self.low_load_threshold_w >= self.modulating_threshold_w:
+            raise ValueError("Load mode thresholds must be ordered")
         if self.buffer_on_delta_k >= self.buffer_off_delta_k:
             raise ValueError("Buffer hysteresis thresholds must be ordered")
         return self
@@ -50,6 +60,7 @@ class BufferObservation:
     charge_limit_w: float
     discharge_limit_w: float
     usable_reserve_j: float
+    charge_progress_temperature_k: float | None = None
 
 
 @dataclass(frozen=True)
@@ -63,6 +74,10 @@ class BufferCascadeState:
     charging: bool
     on_age_s: tuple[float, ...]
     off_age_s: tuple[float, ...]
+
+    operating_mode: int = 0  # 0: low load, 1: continuous modulation
+    smoothed_residual_w: float | None = None
+    mode_pending_s: float = 0.0
 
     @classmethod
     def initial(cls, count):
@@ -81,6 +96,12 @@ class BufferCascadeCandidate:
     unmet_w: float
     unabsorbed_w: float
     safety_stopped: tuple[int, ...]
+    residual_w: float
+    temperature_error_k: float
+    correction_w: float
+    requested_power_w: float
+    boiler_reasons: tuple[str, ...]
+    mode_reason: str
 
 
 def buffer_cascade_interval(
@@ -110,7 +131,12 @@ def buffer_cascade_interval(
         )
     ):
         raise ValueError("Cascade vectors must have equal nonzero lengths")
-    positive = (dt_s, buffer.supply_setpoint_k, buffer.temperature_k)
+    progress = (
+        buffer.temperature_k
+        if buffer.charge_progress_temperature_k is None
+        else buffer.charge_progress_temperature_k
+    )
+    positive = (dt_s, buffer.supply_setpoint_k, buffer.temperature_k, progress)
     nonnegative = (
         demand_w,
         buffer.charge_limit_w,
@@ -136,14 +162,33 @@ def buffer_cascade_interval(
         else 0.0
     )
     charging = state.charging
-    if buffer.temperature_k <= (
-        buffer.supply_setpoint_k + control.buffer_on_delta_k
-    ):
+    if progress <= (buffer.supply_setpoint_k + control.buffer_on_delta_k):
         charging = True
-    if buffer.temperature_k >= (
-        buffer.supply_setpoint_k + control.buffer_off_delta_k
-    ):
+    if progress >= (buffer.supply_setpoint_k + control.buffer_off_delta_k):
         charging = False
+    mode = state.operating_mode
+    smoothed = (
+        demand_w
+        if state.smoothed_residual_w is None
+        else (
+            demand_w
+            + (state.smoothed_residual_w - demand_w)
+            * exp(-dt_s / control.residual_smoothing_s)
+        )
+    )
+    pending = 0.0
+    mode_reason = "held"
+    if control.load_dependent_dispatch:
+        switch = (mode == 0 and smoothed > control.modulating_threshold_w) or (
+            mode == 1 and smoothed < control.low_load_threshold_w
+        )
+        pending = state.mode_pending_s + dt_s if switch else 0.0
+        if switch and pending >= control.mode_debounce_s:
+            mode = 1 - mode
+            pending = 0.0
+            mode_reason = (
+                "sustained_high_load" if mode else "sustained_low_load"
+            )
     startup_horizon = max(p.start_duration_s for p in designs) + dt_s
     reserve_low = buffer.usable_reserve_j < demand_w * startup_horizon
     request = (
@@ -151,6 +196,20 @@ def buffer_cascade_interval(
         if charging or reserve_low
         else max(0.0, demand_w - discharge_limit)
     )
+    if control.load_dependent_dispatch:
+        running = any(old.mode for old in boiler_states)
+        reserve_sufficient = (
+            discharge_limit >= demand_w
+            and buffer.usable_reserve_j >= demand_w * startup_horizon
+        )
+        if running:
+            request = (
+                demand_w
+                if mode or charging
+                else max(0.0, demand_w - discharge_limit)
+            )
+        else:
+            request = 0.0 if reserve_sufficient and not charging else demand_w
     # Never initiate a charge cycle solely because there is no residual load.
     if demand_w == 0:
         request = 0.0
@@ -174,7 +233,26 @@ def buffer_cascade_interval(
             if nominal_sum
             else 0.0
         )
-        wanted = request > nominal_sum + threshold or locked or retained_start
+        retain_charge = (
+            control.active_buffer_charging
+            and not control.load_dependent_dispatch
+            and charging
+            and old.mode != 0
+        )
+        stage_request = request
+        if control.load_dependent_dispatch and nominal_sum and not old.mode:
+            deficit = max(0.0, demand_w - nominal_sum)
+            if (
+                discharge_limit >= deficit
+                and buffer.usable_reserve_j >= deficit * startup_horizon
+            ):
+                stage_request = min(request, nominal_sum + threshold)
+        wanted = (
+            stage_request > nominal_sum + threshold
+            or locked
+            or retained_start
+            or retain_charge
+        )
         allowed = old.mode != 0 or state.off_age_s[i] >= control.minimum_off_s
         if wanted and allowed and available[i] and control.enabled:
             selected.append(i)
@@ -192,7 +270,27 @@ def buffer_cascade_interval(
     # charging latch set and restart the boiler after every off timer.
     if stopped and not selected:
         charging = False
-    target = min(capacity, max(request, minima))
+    target_request = request
+    if (
+        control.active_buffer_charging
+        and not control.load_dependent_dispatch
+        and charging
+        and selected
+    ):
+        target_request = demand_w + charge_limit
+    error = control.buffer_target_temperature_k - progress
+    correction = 0.0
+    if control.load_dependent_dispatch:
+        if mode:
+            correction = control.buffer_kp_w_per_k * error
+            target_request = demand_w + correction
+        else:
+            target_request = (
+                max(minima, demand_w)
+                if demand_w >= min(p.minimum_heat_power_w for p in designs)
+                else minima
+            )
+    target = min(capacity, max(target_request, minima))
     commands = [0.0] * count
     fractions = {
         i: max(
@@ -255,7 +353,9 @@ def buffer_cascade_interval(
     discharge = min(demand_w - direct, discharge_limit)
     charge = min(max(0.0, total - direct), charge_limit)
     return BufferCascadeCandidate(
-        BufferCascadeState(charging, tuple(on_age), tuple(off_age)),
+        BufferCascadeState(
+            charging, tuple(on_age), tuple(off_age), mode, smoothed, pending
+        ),
         tuple(states),
         tuple(commands),
         total,
@@ -265,4 +365,37 @@ def buffer_cascade_interval(
         demand_w - direct - discharge,
         total - direct - charge,
         tuple(stopped),
+        demand_w,
+        error,
+        correction,
+        target_request,
+        tuple(
+            "absorption_limit"
+            if i in stopped
+            else "disabled_or_unavailable"
+            if not control.enabled or not available[i]
+            else "low_buffer_start"
+            if states[i].mode and not boiler_states[i].mode and charging
+            else "residual_or_reserve_start"
+            if states[i].mode and not boiler_states[i].mode
+            else "no_residual_stop"
+            if not states[i].mode and boiler_states[i].mode and demand_w == 0
+            else "charge_complete_stop"
+            if not states[i].mode
+            and boiler_states[i].mode
+            and not mode
+            and not charging
+            else "stage_reduction_stop"
+            if not states[i].mode and boiler_states[i].mode
+            else "startup"
+            if states[i].mode == 1
+            else "running"
+            if states[i].mode
+            else "minimum_off"
+            if state.off_age_s[i] < control.minimum_off_s
+            and not boiler_states[i].mode
+            else "reserve_or_low_load_stop"
+            for i in range(count)
+        ),
+        mode_reason,
     )

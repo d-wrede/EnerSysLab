@@ -413,6 +413,15 @@ def test_c5c_configuration_preserves_c4_and_checks_pump_capacity():
     assert c5.scenario.max_dt_s == 300
     a, b = c4.plant.model_dump(), c5.plant.model_dump()
     b["components"]["solar_pump"]["parameters"]["mass_flow_kg_per_s"] = 15
+    assert (
+        b["components"]["buffer_charge_pump"]["parameters"][
+            "mass_flow_kg_per_s"
+        ]
+        == 4.0
+    )
+    b["components"]["buffer_charge_pump"] = a["components"][
+        "buffer_charge_pump"
+    ]
     assert a == b
     bad = c5.model_dump()
     bad["plant"]["components"]["solar_pump"]["parameters"][

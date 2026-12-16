@@ -31,8 +31,16 @@ assemblies:
         stage_off_hysteresis_kw: 20.0
         enabled: true
         maximum_temperature_deg_c: 80.0
-        buffer_on_delta_k: 3
-        buffer_off_delta_k: 10
+        active_buffer_charging: true
+        load_dependent_dispatch: true
+        low_load_threshold_kw: 60
+        modulating_threshold_kw: 85
+        residual_smoothing_s: 1800
+        mode_debounce_s: 600
+        buffer_target_temperature_deg_c: 70
+        buffer_kp_w_per_k: 15000
+        buffer_on_delta_k: 5
+        buffer_off_delta_k: 15
         charge_temperature_deg_c: 80
         maximum_buffer_temperature_deg_c: 80
         minimum_run_s: 1200

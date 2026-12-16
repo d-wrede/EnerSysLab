@@ -233,6 +233,7 @@ class RoutedAssembly:
                     * max(0.0, setpoint - returned_at_setpoint),
                 ),
                 reserve,
+                charge_progress_temperature_k=temperature,
             )
         self.charge_attempted = self.blocked = False
         self._route_key = None

@@ -319,8 +319,9 @@ def test_physical_topology_and_startup_contracts_fail_before_execution(fault):
 @pytest.mark.parametrize(
     "profile", [[353.15] * 10, [341.4 - i * 1.74 for i in range(10)]]
 )
+@pytest.mark.parametrize("active", [False, True])
 def test_hot_ptes_return_does_not_block_feasible_direct_solar(
-    monkeypatch, profile
+    monkeypatch, profile, active
 ):
     from enersyslab.routed_assembly import RoutedAssembly
 
@@ -332,6 +333,9 @@ def test_hot_ptes_return_does_not_block_feasible_direct_solar(
 
     monkeypatch.setattr(RoutedAssembly, "hold", hold)
     data = configuration(demand=30000, duration=300).model_dump()
+    data["controls"]["assemblies"]["thermal"]["controllers"]["pellet"][
+        "active_buffer_charging"
+    ] = active
     data["scenario"]["initial_state"]["ptes"]["temperatures_k"] = profile
     result = build_modular(ModularConfiguration.model_validate(data)).run()[
         "assemblies"
@@ -342,3 +346,108 @@ def test_hot_ptes_return_does_not_block_feasible_direct_solar(
     assert row["routing"]["ptes_discharge"] < 1e-5
     assert row["routing"]["existing_charge"] == 0
     assert row["routing"]["pellet"] == 0
+
+
+@pytest.mark.parametrize("ptes_temperature", [328.15, 353.15])
+@pytest.mark.parametrize("load_dependent", [False, True])
+def test_active_policy_preserves_ptes_preheat_and_full_supply(
+    ptes_temperature,
+    load_dependent,
+):
+    data = configuration(demand=40000, duration=1200).model_dump()
+    data["controls"]["assemblies"]["thermal"]["controllers"]["pellet"][
+        "load_dependent_dispatch"
+    ] = load_dependent
+    data["controls"]["assemblies"]["thermal"]["controllers"]["pellet"][
+        "active_buffer_charging"
+    ] = True
+    data["scenario"]["initial_state"]["ptes"]["temperatures_k"] = [
+        ptes_temperature
+    ] * 10
+    result = build_modular(ModularConfiguration.model_validate(data)).run()[
+        "assemblies"
+    ]["thermal"]
+    assert result["passed"]
+    assert result["energies_j"]["ptes_discharge"] > 0
+    if ptes_temperature < 333.15:
+        assert result["energies_j"]["pellet"] > 0
+        supplied = [
+            r for r in result["intervals"] if r["routing"]["pellet_direct"] > 0
+        ]
+        assert supplied
+        assert all(r["routing"]["ptes_discharge"] > 0 for r in supplied)
+        assert all(
+            r["network"]["supply_temperature_k"] >= 333.15 - 1e-6
+            for r in supplied
+        )
+    else:
+        assert result["energies_j"]["pellet"] == 0
+
+
+def test_active_low_load_charge_approaches_upper_limit_conservatively():
+    data = configuration(
+        demand=10000, buffer=337.15, duration=36000
+    ).model_dump()
+    data["plant"]["components"]["buffer_charge_pump"]["parameters"][
+        "mass_flow_kg_per_s"
+    ] = 4.0
+    control = data["controls"]["assemblies"]["thermal"]["controllers"][
+        "pellet"
+    ]
+    control.update(
+        active_buffer_charging=True,
+        buffer_on_delta_k=5,
+        buffer_off_delta_k=15,
+        charge_temperature_k=353.15,
+    )
+    result = build_modular(ModularConfiguration.model_validate(data)).run()[
+        "assemblies"
+    ]["thermal"]
+    assert result["passed"]
+    rows = result["intervals"]
+    temperatures = [r["storages"]["buffer"]["temperatures_k"][0] for r in rows]
+    # Stable boiler minima and whole-interval absorption can stop a cycle
+    # slightly before the upper threshold rather than overheating the tank.
+    assert 347.15 < max(temperatures) <= 348.15
+    for row in rows:
+        rates = row["routing"]
+        assert not (rates["pellet_charge"] and rates["buffer_discharge"])
+
+
+@pytest.mark.parametrize("demand", [0, 40000, 100000, 400000])
+def test_load_dependent_full_plant_dispatch(demand, tmp_path):
+    from enersyslab.modular_results import export_routed
+
+    data = configuration(
+        demand=demand, buffer=343.15, duration=86400
+    ).model_dump()
+    control = data["controls"]["assemblies"]["thermal"]["controllers"][
+        "pellet"
+    ]
+    control.update(
+        load_dependent_dispatch=True,
+        active_buffer_charging=True,
+        buffer_on_delta_k=5,
+        buffer_off_delta_k=15,
+        charge_temperature_k=353.15,
+    )
+    runtime = build_modular(ModularConfiguration.model_validate(data))
+    result = runtime.run()
+    summary = result["assemblies"]["thermal"]
+    assert summary["passed"]
+    if demand == 0:
+        assert summary["boilers"]["boiler"]["starts"] == 0
+    if demand == 100000:
+        assert summary["boilers"]["boiler"]["starts"] == 1
+        assert summary["boilers"]["boiler"]["mode"] == 2
+        assert summary["boilers"]["boiler_2"]["starts"] == 0
+    for row in summary["intervals"]:
+        r = row["routing"]
+        assert r["boiler_dispatch"]["residual_w"] == pytest.approx(demand)
+        assert not (r["pellet_charge"] and r["buffer_discharge"])
+    if demand == 100000:
+        export_routed(runtime, result, tmp_path)
+        assert (
+            "dispatch_operating_mode"
+            in (tmp_path / "boiler.csv").read_text().splitlines()[0]
+        )

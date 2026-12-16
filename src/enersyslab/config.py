@@ -38,6 +38,7 @@ for _name in (
     "maximum_storage_temperature_deg_c",
     "charge_temperature_deg_c",
     "maximum_buffer_temperature_deg_c",
+    "buffer_target_temperature_deg_c",
     "temperature_deg_c",
     "temperatures_deg_c",
     "outdoor_temperatures_deg_c",
@@ -51,6 +52,8 @@ for _name in (
     "minimum_heat_power_kw",
     "restart_hysteresis_kw",
     "stage_on_hysteresis_kw",
+    "low_load_threshold_kw",
+    "modulating_threshold_kw",
     "stage_off_hysteresis_kw",
     "nominal_heat_power_kw",
     "network_power_tolerance_kw",
@@ -413,6 +416,14 @@ class BufferedCascadeController(PelletCascadeController):
     """Routed boiler-buffer policy; domain quantities use SI."""
 
     model: Literal["buffer_cascade"]
+    active_buffer_charging: bool = False
+    load_dependent_dispatch: bool = False
+    low_load_threshold_w: NonNegative = 60000.0
+    modulating_threshold_w: Positive = 85000.0
+    residual_smoothing_s: Positive = 1800.0
+    mode_debounce_s: NonNegative = 600.0
+    buffer_target_temperature_k: Positive = 343.15
+    buffer_kp_w_per_k: NonNegative = 15000.0
     buffer_on_delta_k: NonNegative = 3.0
     buffer_off_delta_k: Positive = 10.0
     charge_temperature_k: Positive = 348.15
@@ -423,6 +434,8 @@ class BufferedCascadeController(PelletCascadeController):
 
     @model_validator(mode="after")
     def buffer_limits(self):
+        if self.low_load_threshold_w >= self.modulating_threshold_w:
+            raise ValueError("Load mode thresholds must be ordered")
         if self.buffer_on_delta_k >= self.buffer_off_delta_k:
             raise ValueError("Buffer hysteresis thresholds must be ordered")
         if self.charge_temperature_k > self.maximum_temperature_k:

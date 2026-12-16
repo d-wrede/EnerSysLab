@@ -243,6 +243,19 @@ def export_routed(runtime, result, directory):
         traces[layout.storage][3].add("lid_ambient_temperature_k")
         for identity in layout.boilers:
             observations = [dict(r["boilers"][identity]) for r in rows]
+            if (
+                identity == layout.boilers[0]
+                and "boiler_dispatch" in rows[0]["routing"]
+            ):
+                for observation, row in zip(observations, rows, strict=True):
+                    dispatch = row["routing"]["boiler_dispatch"]
+                    observation.update(
+                        {
+                            "dispatch_" + key: value
+                            for key, value in dispatch.items()
+                            if isinstance(value, (int, float))
+                        }
+                    )
             initial = dict(observations[0])
             initial.update(
                 config.scenario.initial_state[identity].model_dump()

@@ -527,3 +527,55 @@ origin inventories remain separate diagnostics. Coverage is unavailable without
 a valid single-source assignment or positive demand. The browser does not infer coverage from solar
 production or storage charging. Integrating a changed plant-assignment convention
 must update the exporter together with its underlying saved accounting contract.
+
+### Active pellet-buffer charging
+
+The optional `buffer_cascade.active_buffer_charging` policy adds the conservative
+buffer charge capability to the modulation request of boilers selected for
+residual network demand. It never selects an additional stage for charging.
+Running units retain an unfinished charge cycle after demand falls, subject to
+minimum output absorption, availability and safety. Existing configurations default
+to the previous surplus-only policy. Startup reserve covers the configured boiler
+startup horizon plus the attempted interval; it assumes the observed residual
+load persists and cannot guarantee supply after an unforeseen load step.
+
+`BufferObservation.temperature_k` describes delivery capability;
+`charge_progress_temperature_k` describes the charge sensor and defaults to the
+delivery temperature. The mixed-tank adapter explicitly supplies the same value
+for both. No stratified-buffer implementation is added. Charge/discharge powers
+remain conservative physical adapter capabilities and are mutually exclusive.
+
+In the active routed policy, direct solar precedes PTES, then the pellet buffer
+and boilers. PTES may preheat the network return below the supply setpoint;
+downstream sources provide the remaining lift. Existing exchanger temperature
+margins and physical capability limits still apply. Solar routing and PTES
+charging are unchanged: feasible direct supply has priority and surplus charges
+PTES under the existing conditions. The bounded hydraulic layout determines
+feasible partial contributions; no new solar mode or hydraulic solver is added.
+
+### Load-dependent buffered dispatch
+
+The optional `buffer_cascade.load_dependent_dispatch` policy supersedes active
+fast charging when both flags are set. Its input is the regenerative residual
+before buffer discharge, including the remaining temperature lift after PTES
+preheating. An exact exponential held-input filter and debounced power hysteresis
+select low-load (0) or continuous modulation (1). Candidate filter/timer memory
+commits with the existing controller transaction; rejected trials cannot age it.
+Mode changes alone do not command a boiler transition.
+
+Low load uses stable minimum output and charges only the surplus. Continuous
+operation requests residual plus `buffer_kp_w_per_k` times the difference between
+`buffer_target_temperature_k` and the independent charge-progress sensor.
+Negative corrections allow discharge. Stage selection uses immediate demand and
+usable startup reserve independently of this correction, preventing extra stages
+solely for charging. Flow, inventory and absorption limits, minimum run/off times,
+availability and boiler startup physics continue to apply. A load step above
+minimum output bypasses the low-load minimum-power target. The mixed buffer's
+physical adapter supplies conservative capabilities; no stratified model or new
+scheduler is introduced.
+
+`routing.boiler_dispatch` in accepted interval rows exposes mode and transition
+reason, raw/filtered residual, target/error, correction/request/actual power,
+per-unit dispatch reasons and usable reserve. These are controller diagnostics,
+not integrated heat exchanges. The lead boiler CSV also exports numeric dispatch diagnostics with a
+`dispatch_` prefix. Textual reasons remain in runtime interval results.
