@@ -253,7 +253,9 @@ def signal_definition(name, metadata, component):
         role,
         temporal,
         related_group=group,
-        preserve_events=kind == "discrete" or role == "limit",
+        preserve_events=(
+            kind == "discrete" or role == "limit" or name.endswith("starts")
+        ),
         priority=10 if profile == "overview" else 50,
     )
     for key in (component.get("kind"), component.get("model")):
@@ -365,6 +367,69 @@ def hydraulic_aliases(manifest):
     return {name: root(name) for name in components if root(name) != name}
 
 
+def plot_event_indices(trace, definitions, keys):
+    """Preserve saved flags and crossings of existing same-unit references.
+
+    This is display selection, not physical diagnostics: only channels already
+    declared as limits/setpoints or event signals participate.
+    """
+    from enersyslab.plot_downsampling import gap_indices
+
+    points = []
+    specs = trace.metadata.get("channels", {})
+    for key in keys:
+        definition = definitions[key]
+        values = trace.data[key]
+        points.append(gap_indices(values))
+        if definition.temporal == "discrete_event" or (
+            definition.preserve_events and definition.role != "limit"
+        ):
+            same = (values[1:] == values[:-1]) | (
+                np.isnan(values[1:]) & np.isnan(values[:-1])
+            )
+            changes = np.flatnonzero(~same)
+            points.extend([changes, changes + 1])
+        if definition.role not in ("limit", "setpoint"):
+            continue
+        unit = signal_metadata(key, specs.get(key))["unit"]
+        if unit not in ("K", "W", "kg/s"):
+            continue
+        for actual in keys:
+            if definitions[actual].role != "actual":
+                continue
+            if signal_metadata(actual, specs.get(actual))["unit"] != unit:
+                continue
+            delta = trace.data[actual] - values
+            # Both directions and equality boundaries are significant.
+            edges = np.flatnonzero(
+                (np.diff(np.sign(delta)) != 0)
+                & np.isfinite(delta[:-1])
+                & np.isfinite(delta[1:])
+            )
+            points.extend([edges, edges + 1])
+            # Keep each excursion's extrema, even several in one display bin.
+            starts = np.r_[0, edges + 1]
+            ends = np.r_[edges + 1, len(delta)]
+            for left, right in zip(starts, ends, strict=True):
+                segment = delta[left:right]
+                finite = np.flatnonzero(np.isfinite(segment))
+                if len(finite):
+                    points.append(
+                        left
+                        + finite[
+                            [
+                                np.argmin(segment[finite]),
+                                np.argmax(segment[finite]),
+                            ]
+                        ]
+                    )
+    return (
+        np.unique(np.concatenate(points)).astype(int)
+        if points
+        else np.array([], dtype=int)
+    )
+
+
 def prepare_diagrams(
     source,
     *,
@@ -443,6 +508,8 @@ def prepare_diagrams(
             Trace(trace.name, data, trace.metadata),
             **options,
             reduction_log=reduction_log,
+            coordinated=True,
+            event_indices=plot_event_indices(trace, definitions, keys),
         )
         extrema = {}
         for key in keys:

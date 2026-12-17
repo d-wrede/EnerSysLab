@@ -104,8 +104,11 @@ def test_shared_plot_preparation_and_offline_replay(saved):
     directory, _, result = saved
     _, _, traces = load_run(directory)
     for trace in traces:
-        curves = prepare_curves(trace, max_points=5)
-        assert all(len(c.values) <= 5 for c in curves)
+        log = []
+        prepare_curves(trace, max_points=5, reduction_log=log)
+        assert all(
+            r["displayed_points"] <= 5 or r["budget_exceeded"] for r in log
+        )
     paths = plot_run(directory, max_points=5)
     assert paths and all(p.suffix == ".html" for p in paths)
     plot_manifest = json.loads(

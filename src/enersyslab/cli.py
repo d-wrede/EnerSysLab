@@ -67,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format; html selects Plotly, png selects Matplotlib",
     )
     plot.add_argument(
+        "--relative-time", action="store_true", help="Use simulation hours"
+    )
+    plot.add_argument(
         "--full-resolution",
         action="store_true",
         help="Plot every original point in the selected time window",
@@ -212,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
 
             paths = plot_run(
                 args.run_directory,
+                relative_time=args.relative_time,
                 output=args.output,
                 start_s=args.start_s,
                 end_s=args.end_s,

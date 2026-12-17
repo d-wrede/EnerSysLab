@@ -83,9 +83,11 @@ def test_native_points_steps_and_interval_mean_semantics(
     )
     np.testing.assert_array_equal(edges, [0, 10, 40, 45])
     np.testing.assert_array_equal(powers, [10000, 20000, 10000])
-    artist = figures["power"].axes[0].patches[0].get_data()
-    np.testing.assert_allclose(artist.edges * 3600, edges)
-    np.testing.assert_array_equal(artist.values, powers / 1000)
+    artist = figures["power"].axes[0].lines[0]
+    vertices = artist.get_xdata().reshape(-1, 3) * 3600
+    np.testing.assert_allclose(vertices[:, 0], edges[:-1])
+    np.testing.assert_allclose(vertices[:, 1], edges[1:])
+    np.testing.assert_array_equal(artist.get_ydata()[::3], powers / 1000)
     plt.close("all")
 
 

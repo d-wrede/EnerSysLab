@@ -116,8 +116,10 @@ def test_cli_result_tools_matrix(tmp_path, case, mixed, maximum):
     for trace in traces:
         np.testing.assert_array_equal(trace.times, times)
         np.testing.assert_array_equal(trace.data["dt_s"], steps)
+        log = []
+        prepare_curves(trace, max_points=5, reduction_log=log)
         assert all(
-            len(c.values) <= 5 for c in prepare_curves(trace, max_points=5)
+            r["displayed_points"] <= 5 or r["budget_exceeded"] for r in log
         )
     # Compare exported state directly with the native accepted archive, not
     # merely with another reader of the same CSV files.

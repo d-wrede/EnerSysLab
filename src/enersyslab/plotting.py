@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from enersyslab.plot_downsampling import (
+    coordinated_indices,
+    gap_indices,
     point_budget,
     select_indices,
     validate_options,
@@ -185,6 +187,8 @@ def prepare_curves(
     max_points=None,
     full_resolution=False,
     reduction_log=None,
+    coordinated=False,
+    event_indices=None,
 ):
     """Crop first, then select native samples separately for each curve."""
     validate_options(max_points, full_resolution)
@@ -199,6 +203,31 @@ def prepare_curves(
     native_times = trace.times[view]
     data = {name: values[view] for name, values in trace.data.items()}
 
+    shared = None
+    if coordinated and budget is not None and len(native_times) > budget:
+        series = [v for k, v in data.items() if k not in ("time_s", "dt_s")]
+        shared = coordinated_indices(native_times, series, budget)
+    mandatory = np.array([], dtype=int)
+    if event_indices is not None:
+        left = view.start or 0
+        mandatory = np.asarray(event_indices) - left
+        mandatory = mandatory[
+            (mandatory >= 0) & (mandatory < len(native_times))
+        ]
+
+    # Activity edges for native powers and flows preserve short operating
+    # phases without retaining every analog change during sustained operation.
+    activity = []
+    specs = trace.metadata.get("channels", {})
+    for key, values in data.items():
+        spec = signal_metadata(key, specs.get(key))
+        if spec["unit"] in ("W", "kg/s"):
+            sign = np.sign(np.nan_to_num(values))
+            edges = np.flatnonzero(np.diff(sign) != 0)
+            activity.extend([edges, edges + 1])
+    if activity:
+        mandatory = np.unique(np.r_[mandatory, *activity]).astype(int)
+
     def reduced(name, values, kind="continuous", *, intervals=False):
         # Interval values belong to the interval's LEFT edge. Selecting edges
         # and their native values retains timing without averaging intervals.
@@ -211,6 +240,22 @@ def prepare_curves(
             discrete=kind == "discrete",
             name=f"{trace.name}.{name}",
         )
+        required = gap_indices(values)
+        if shared is not None and kind != "discrete":
+            indices = shared - int(intervals)
+            indices = indices[(indices >= 0) & (indices < len(values))]
+            method = "coordinated_time_minmax"
+        events = mandatory - int(intervals)
+        events = events[(events >= 0) & (events < len(values))]
+        indices = np.unique(np.r_[indices, required, events]).astype(int)
+        if len(values):
+            indices = np.unique(np.r_[0, indices, len(values) - 1])
+        if (
+            budget is not None
+            and len(indices) > budget
+            and not method.endswith("budget_exceeded")
+        ):
+            method += "_budget_exceeded"
         x = coordinates[indices]
         if intervals and len(native_times):
             x = np.r_[x, native_times[-1]]
@@ -221,11 +266,16 @@ def prepare_curves(
                     "channel": name,
                     "kind": kind,
                     "method": method,
+                    "budget_exceeded": budget is not None
+                    and len(indices) > budget,
                     "source_points": len(trace.times) - int(intervals),
                     "original_points": len(values),
                     "displayed_points": len(indices),
                     "original_edges": len(native_times) if intervals else None,
                     "displayed_edges": len(x) if intervals else None,
+                    "renderer_vertices": 3 * len(indices)
+                    if intervals
+                    else len(indices),
                 }
             )
         return x, values[indices], indices
@@ -253,6 +303,7 @@ def prepare_curves(
                 native[indices],
                 ends,
                 color,
+                native_times[:-1][indices] if interval else None,
             )
         )
 
@@ -350,7 +401,7 @@ def prepare_curves(
 
 @dataclass
 class PreparedCurve:
-    """Renderer-independent selected native values; interval x holds edges."""
+    """Selected values; interval starts/ends override the legacy x envelope."""
 
     channel: str
     group: str
@@ -363,6 +414,79 @@ class PreparedCurve:
     native_times: np.ndarray
     interval_ends: np.ndarray | None = None
     color: str | None = None
+    interval_starts: np.ndarray | None = None
+
+
+def interval_segments(curve):
+    """Retain each selected native interval; omissions are explicit gaps."""
+    starts = curve.interval_starts
+    if starts is None:
+        starts = curve.x[:-1]
+    x = np.column_stack(
+        (starts, curve.interval_ends, np.full(len(starts), np.nan))
+    )
+    y = np.column_stack(
+        (curve.values, curve.values, np.full(len(starts), np.nan))
+    )
+    return x.ravel(), y.ravel()
+
+
+def calendar_origin(trace):
+    """Display saved wall time without host DST conversion."""
+    if trace.metadata.get("relative_time"):
+        return None
+    reference = trace.metadata.get("time_reference", {})
+    origin = reference.get("start_datetime")
+    if origin:
+        from datetime import datetime
+
+        return np.datetime64(
+            datetime.fromisoformat(origin).replace(tzinfo=None), "ms"
+        )
+    if "abstract 365-day year" in reference.get("origin", ""):
+        return np.datetime64("2001-01-01", "ms")
+    return None
+
+
+def axis_values(trace, times):
+    origin = calendar_origin(trace)
+    if origin is None:
+        return times / trace.metadata.get("time_scale_s", 3600)
+    offset = trace.metadata.get("time_reference", {}).get(
+        "source_time_offset_s", 0
+    )
+    shifted = times + offset
+    # Calendar coordinates advance with elapsed native seconds, including
+    # display leap days. Repeated weather cycles still have exactly 365 days;
+    # never insert a day into a physical interval to align weather months.
+    finite = np.isfinite(shifted)
+    result = np.full(shifted.shape, np.datetime64("NaT", "ms"))
+    result[finite] = origin + (shifted[finite] * 1000).astype(
+        "timedelta64[ms]"
+    )
+    return result
+
+
+def time_label(trace):
+    if calendar_origin(trace) is None:
+        unit = trace.metadata.get("time_unit", "h")
+        return f"Time since run origin [{unit}]"
+    reference = trace.metadata.get("time_reference", {})
+    return (
+        "Synthetic calendar (fixed MEZ; no historical weather year)"
+        if "abstract" in reference.get("origin", "")
+        else "Calendar time (saved local offset)"
+    )
+
+
+def configure_mpl_time(ax, trace):
+    if calendar_origin(trace) is not None:
+        from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
+
+        locator = AutoDateLocator()
+        ax.xaxis.set_major_locator(locator)
+        ax.xaxis.set_major_formatter(ConciseDateFormatter(locator))
+    ax.set_xlabel(time_label(trace))
 
 
 def _matplotlib_figures(trace, curves):
@@ -377,21 +501,25 @@ def _matplotlib_figures(trace, curves):
         options = dict(label=curve.label)
         if curve.color:
             options["color"] = curve.color
-        x = curve.x / 3600
+        x = axis_values(trace, curve.x)
         if curve.style == "interval":
-            ax.stairs(curve.values, x, baseline=None, **options)
+            sx, sy = interval_segments(curve)
+            ax.plot(axis_values(trace, sx), sy, **options)
         elif curve.style == "post":
             ax.step(x, curve.values, where="post", **options)
         else:
             ax.plot(x, curve.values, marker=".", markersize=2, **options)
         ax.set_ylabel(curve.unit)
+    axes = [fig.axes[0] for fig in figures.values()]
+    for ax in axes[1:]:
+        ax.sharex(axes[0])
     for fig in figures.values():
         ax = fig.axes[0]
         ax.legend(fontsize="small", loc="upper left", bbox_to_anchor=(1, 1))
         ax.set_title(
             trace.name + " — " + trace.metadata.get("model", "saved run")
         )
-        ax.set_xlabel("Time since run origin [h]")
+        configure_mpl_time(ax, trace)
         ax.grid(True, alpha=0.3)
     return figures
 
@@ -459,28 +587,39 @@ def build_html_figure(trace, curves, *, reduced=False):
     for c in curves:
         if not len(c.values):
             continue
-        x, y = c.x / 3600, c.values
+        x, y = axis_values(trace, c.x), c.values
         native = c.native_times
-        hover = (
-            c.label
-            + ": %{y:.5g} "
-            + c.unit
-            + "<br>Native time: %{customdata[0]:.9g} s"
+        stamp = (
+            "%{x|%Y-%m-%d %H:%M:%S}"
+            if calendar_origin(trace) is not None
+            else "%{x:.9g} " + trace.metadata.get("time_unit", "h")
         )
+        hover = stamp + "<br>" + c.label + ": %{y:.5g} " + c.unit
         if c.style == "interval":
-            # End at the final edge without inventing a further interval.
-            y = np.r_[y, y[-1]] if len(y) else y
-            native = np.r_[native, native[-1]] if len(native) else native
-            ends = np.r_[c.interval_ends, c.interval_ends[-1]]
-            starts = c.x[:-1]
-            starts = np.r_[starts, starts[-1]]
-            custom = np.column_stack((native, starts, ends))
-            hover += (
-                "<br>Native interval: (%{customdata[1]:.9g}, "
-                "%{customdata[2]:.9g}] s"
+            sx, y = interval_segments(c)
+            x = axis_values(trace, sx)
+            custom = np.repeat(
+                np.column_stack(
+                    (
+                        native,
+                        c.x[:-1]
+                        if c.interval_starts is None
+                        else c.interval_starts,
+                        c.interval_ends,
+                    )
+                ),
+                3,
+                axis=0,
             )
         else:
             custom = native[:, None]
+        if trace.metadata.get("debug"):
+            hover += "<br>Native time: %{customdata[0]:.9g} s"
+            if c.style == "interval":
+                hover += (
+                    "<br>Native interval: (%{customdata[1]:.9g}, "
+                    "%{customdata[2]:.9g}] s"
+                )
         row = panels.index(panel(c)) + 1
         fig.add_trace(
             go.Scatter(
@@ -501,11 +640,24 @@ def build_html_figure(trace, curves, *, reduced=False):
             row=row,
             col=1,
         )
+    if reduced:
+        fig.add_annotation(
+            text=(
+                "Selected native samples; omitted intervals are gaps. "
+                "Zoom does not restore native resolution."
+            ),
+            xref="paper",
+            yref="paper",
+            x=0,
+            y=1.04,
+            showarrow=False,
+            font=dict(size=11),
+        )
     # Matched but distinct x axes synchronize zoom while each subplot keeps
     # its own hover and readable time ticks.
     fig.update_xaxes(showticklabels=True)
     fig.update_xaxes(
-        title_text="Time since run origin [h]",
+        title_text=time_label(trace),
         row=len(panels),
         col=1,
     )
@@ -530,11 +682,22 @@ def build_html_figure(trace, curves, *, reduced=False):
             + (" · Reduced curves" if reduced else " · Native resolution")
         ),
         height=max(500, 300 * len(panels)),
-        hovermode="x unified",
+        hovermode="closest",
         hoversubplots="single",
         template="plotly_white",
         legend=dict(groupclick="toggleitem"),
     )
+    if calendar_origin(trace) is not None:
+        fig.update_xaxes(
+            type="date",
+            tickformatstops=[
+                dict(dtickrange=[None, 86400000], value="%H:%M"),
+                dict(dtickrange=[86400000, "M1"], value="%d.%m."),
+                dict(dtickrange=["M1", "M12"], value="%b"),
+                dict(dtickrange=["M12", None], value="%b %Y"),
+            ],
+        )
+    fig.update_xaxes(showspikes=True, spikemode="across", spikesnap="cursor")
     return fig
 
 
@@ -560,6 +723,7 @@ def plot_run(
     channels=None,
     raw_channels=False,
     source=None,
+    relative_time=False,
 ):
     formats = {"plotly": "html", "matplotlib": "png"}
     if renderer is not None and renderer not in formats:
@@ -630,9 +794,37 @@ def plot_run(
         full_resolution=full_resolution,
         reduction_log=reductions,
     )
+    reference = dict(manifest.get("time_reference", {}))
+    # Older modular archives saved weather binding and calendar reports but
+    # labeled the origin simply "scenario start".
+    sources = manifest.get("scenario", {}).get("sources", {})
+    inputs = next((v for v in sources.values() if v.get("weather_csv")), {})
+    if (
+        inputs.get("weather_csv")
+        and reference.get("origin") == "scenario start"
+    ):
+        reference.update(
+            origin="January 1 00:00 MEZ of an abstract 365-day year",
+            utc_offset="+01:00",
+            daylight_saving=False,
+        )
+    scale, time_unit = (3600, "h")
+    if not relative_time and end - start < 3600:
+        scale, time_unit = (60, "min") if end - start >= 120 else (1, "s")
     for diagram in diagrams:
         curves = diagram.curves
-        trace = Trace(diagram.name, {}, {"semantic_panels": diagram.semantic})
+        trace = Trace(
+            diagram.name,
+            {},
+            {
+                "semantic_panels": diagram.semantic,
+                "time_reference": reference,
+                "time_scale_s": scale,
+                "time_unit": time_unit,
+                "relative_time": relative_time,
+                "debug": profile == "debug",
+            },
+        )
         if format == "html":
             fig = build_html_figure(
                 trace,
@@ -646,7 +838,25 @@ def plot_run(
                     }
                 ),
             )
-            fig.update_xaxes(range=[start / 3600, end / 3600])
+            fig.update_xaxes(
+                range=list(axis_values(trace, np.array([start, end])))
+            )
+            signals = {(s["component"], s["channel"]) for s in diagram.signals}
+            overflows = sum(
+                r["budget_exceeded"]
+                for r in reductions
+                if (r["component"], r["channel"]) in signals
+            )
+            if overflows:
+                fig.add_annotation(
+                    text=(f"Event budget exceeded: {overflows} curves"),
+                    xref="paper",
+                    yref="paper",
+                    x=0,
+                    y=1.08,
+                    showarrow=False,
+                    font=dict(size=11, color="#a04000"),
+                )
             path = output / f"{trace.name}.html"
             fig.write_html(
                 path,
@@ -664,7 +874,9 @@ def plot_run(
                 figures = _matplotlib_figures(trace, curves)
                 try:
                     for name, fig in figures.items():
-                        fig.axes[0].set_xlim(start / 3600, end / 3600)
+                        fig.axes[0].set_xlim(
+                            *axis_values(trace, np.array([start, end]))
+                        )
                         safe_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", name)
                         path = output / f"{trace.name}_{safe_name}.png"
                         fig.savefig(
@@ -682,11 +894,20 @@ def plot_run(
             {
                 "result_version": manifest.get("result_version", "legacy"),
                 "time_reference": manifest.get("time_reference"),
+                "display_time_reference": reference,
                 "start_s": start,
                 "end_s": end,
                 "energy_balance": balances,
                 "thermal_metrics": manifest.get("thermal_metrics", {}),
                 "full_resolution": full_resolution,
+                "relative_time": relative_time,
+                "hover_policy": (
+                    "single native observation; no nearest-time aggregation"
+                ),
+                "static_resolution": (
+                    "Zoom retains samples; regenerate a narrower window "
+                    "for more detail"
+                ),
                 "max_points": None
                 if full_resolution
                 else (

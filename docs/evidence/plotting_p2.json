@@ -1,0 +1,160 @@
+{
+  "base_commit": "8aedb9a",
+  "source_run": "results/solar_70_c5/reference/year-2",
+  "new_annual_simulation": false,
+  "comparison_channels": [
+    "inlet_temperature_k",
+    "outlet_temperature_k",
+    "mass_flow_kg_per_s",
+    "heat_power_w",
+    "solar_operating_state",
+    "useful_solar_energy_j"
+  ],
+  "comparison_component": "collectors",
+  "comparison_max_points": 100,
+  "windows_days": {
+    "summer": [
+      180,
+      184
+    ],
+    "autumn": [
+      265,
+      269
+    ]
+  },
+  "comparison": [
+    {
+      "window": "year",
+      "version": "p1",
+      "seconds": 0.1536815280051087,
+      "bytes": 50845,
+      "selected_points": 735,
+      "vertices": 735,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "year",
+      "version": "p2",
+      "seconds": 0.10772411100333557,
+      "bytes": 3523159,
+      "selected_points": 22441,
+      "vertices": 56083,
+      "budget_exceeded": 8
+    },
+    {
+      "window": "summer",
+      "version": "p1",
+      "seconds": 0.03104954800073756,
+      "bytes": 41050,
+      "selected_points": 546,
+      "vertices": 546,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "summer",
+      "version": "p2",
+      "seconds": 0.0409279060040717,
+      "bytes": 93666,
+      "selected_points": 510,
+      "vertices": 1258,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "summer",
+      "version": "native",
+      "seconds": 0.05718370500107994,
+      "bytes": 1460733,
+      "selected_points": 9218,
+      "vertices": 23042,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "autumn",
+      "version": "p1",
+      "seconds": 0.033481270002084784,
+      "bytes": 40886,
+      "selected_points": 537,
+      "vertices": 537,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "autumn",
+      "version": "p2",
+      "seconds": 0.043361506999644917,
+      "bytes": 93475,
+      "selected_points": 507,
+      "vertices": 1253,
+      "budget_exceeded": 0
+    },
+    {
+      "window": "autumn",
+      "version": "native",
+      "seconds": 0.05358810599864228,
+      "bytes": 1466928,
+      "selected_points": 9218,
+      "vertices": 23042,
+      "budget_exceeded": 0
+    }
+  ],
+  "semantic_plots": [
+    {
+      "name": "annual",
+      "seconds": 1.2605078440028592,
+      "bytes": 42354270,
+      "files": 6,
+      "points": 259759,
+      "overflow": 8
+    },
+    {
+      "name": "summer-reduced",
+      "seconds": 0.8275048669966054,
+      "bytes": 4922070,
+      "files": 14,
+      "points": 56398,
+      "overflow": 220
+    },
+    {
+      "name": "summer-native",
+      "seconds": 1.1441359620002913,
+      "bytes": 28106101,
+      "files": 14,
+      "points": 297393,
+      "overflow": 0
+    },
+    {
+      "name": "autumn-reduced",
+      "seconds": 0.8480035609973129,
+      "bytes": 4233748,
+      "files": 14,
+      "points": 42015,
+      "overflow": 220
+    },
+    {
+      "name": "autumn-native",
+      "seconds": 1.0837996279951767,
+      "bytes": 28218301,
+      "files": 14,
+      "points": 297393,
+      "overflow": 0
+    }
+  ],
+  "measurement_scope": "Already loaded saved native arrays; preparation, figure build and HTML write. Local wall times are observational, not a performance regression gate.",
+  "browser_validation": {
+    "status": "blocked",
+    "reason": "Playwright requires Chrome at /opt/google/chrome/chrome; browser is not installed. Local socket binding also denied."
+  },
+  "visual_check": "Matplotlib solar temperature PNG inspected; correct calendar and explicit native interval gaps.",
+  "synthetic_validation": "thermal_loop synthetic YAML: configuration valid, simulation balance checks OK, six reduced HTML plots.",
+  "archive_integrity": "Read-only saved-year loading; automated result-tool tests check unchanged source hashes and native accounting.",
+  "prior_results_gib": 7.638,
+  "artifacts": "/tmp/enersyslab-p2-plots",
+  "validation": {
+    "pytest": "1663 passed, 41 warnings in 215.13 s",
+    "focused_calendar_hover": "20 passed in 2.87 s",
+    "additional_native_grid_test": "12 calendar/event/grid tests passed in 0.29 s",
+    "ruff_check": "passed",
+    "ruff_format_check": "passed",
+    "git_diff_check": "passed",
+    "synthetic_yaml_validate": "passed"
+  }
+}

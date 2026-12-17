@@ -103,8 +103,8 @@ def test_switches_and_chattering_warn_only_when_transitions_exceed_budget():
         indices, method = select_indices(
             times, times % 2, 10, discrete=True, name="pump"
         )
-    assert len(indices) <= 10
-    assert method == "transitions_time_minmax"
+    assert len(indices) == len(times)
+    assert method == "transitions_budget_exceeded"
 
 
 def test_cropping_precedes_reduction_and_keeps_cumulative_native_values():
@@ -164,7 +164,16 @@ def test_reduced_stairs_preserve_interval_start_semantics(kind):
         },
     )
     figures = build_figures(trace, start_s=10.5, end_s=70.5, max_points=10)
-    stairs = figures["signals_1"].axes[0].patches[0].get_data()
+    line = figures["signals_1"].axes[0].lines[0]
+    from types import SimpleNamespace
+
+    vertices = line.get_xdata().reshape(-1, 3) * 3600
+    stairs = SimpleNamespace(
+        edges=np.r_[vertices[:, 0], vertices[-1, 1]] / 3600,
+        values=line.get_ydata().reshape(-1, 3)[:, 0],
+    )
+    assert np.isnan(vertices[:, 2]).all()
+    assert np.all(vertices[:, 1] - vertices[:, 0] == pytest.approx(1))
     assert len(stairs.edges) <= 10
     assert stairs.edges[0] * 3600 == pytest.approx(10)
     assert stairs.edges[-1] * 3600 == pytest.approx(71)
@@ -210,8 +219,13 @@ def test_cli_modes_manifest_and_original_files_unchanged(
                 assert curve["original_points"] == curve["displayed_points"]
                 assert curve["method"] == "none"
             else:
-                assert curve["displayed_points"] <= budget
-                assert (curve["displayed_edges"] or 0) <= budget
+                assert (
+                    curve["displayed_points"] <= budget
+                    or curve["budget_exceeded"]
+                )
+                assert (curve["displayed_edges"] or 0) <= budget + 1 or curve[
+                    "budget_exceeded"
+                ]
     assert originals == {
         name: hashlib.sha256((run / name).read_bytes()).hexdigest()
         for name in originals
@@ -275,7 +289,9 @@ def test_all_curve_types_obey_automatic_budget_in_large_figures(years):
     }
     for fig in figures.values():
         for line in fig.axes[0].lines:
-            assert len(line.get_xdata()) <= budget
+            assert (
+                np.count_nonzero(np.isfinite(line.get_xdata())) <= 2 * budget
+            )
         for patch in fig.axes[0].patches:
             assert len(patch.get_data().edges) <= budget
     assert max(

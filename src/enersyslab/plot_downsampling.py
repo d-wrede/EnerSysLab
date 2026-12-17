@@ -85,6 +85,33 @@ def minmax_indices(times, values, max_points):
     return result[result < size]
 
 
+def gap_indices(values):
+    """Keep both sides of every missing-data boundary."""
+    edges = np.flatnonzero(np.diff(np.isfinite(values)))
+    return np.unique(np.r_[edges, edges + 1])
+
+
+def coordinated_indices(times, series, budget):
+    """Share native endpoints and per-signal extrema on one existing grid.
+
+    Dividing the bin allowance bounds its union independently of signal count.
+    Each signal also contributes its global extrema; tiny budgets may overflow.
+    The caller adds observed events and records the final count.
+    """
+    if budget is None or len(times) <= budget:
+        return np.arange(len(times))
+    selected = [np.array([0, len(times) - 1])]
+    allowance = max(2, 2 + (budget - 2) // max(1, len(series)))
+    for values in series:
+        selected.append(minmax_indices(times, values, allowance))
+        finite = np.flatnonzero(np.isfinite(values))
+        if len(finite):
+            selected.append(
+                finite[[np.argmin(values[finite]), np.argmax(values[finite])]]
+            )
+    return np.unique(np.concatenate(selected))
+
+
 def select_indices(
     times, values, max_points, *, discrete=False, name="signal"
 ):
@@ -102,10 +129,8 @@ def select_indices(
         return changes, "transitions"
     warnings.warn(
         f"{name}: {len(changes)} switching points exceed plot budget "
-        f"{max_points}; reducing transitions with time-based min/max. "
-        "Some switching events are omitted; use --full-resolution to inspect.",
+        f"{max_points}; preserving all native transitions.",
         UserWarning,
         stacklevel=2,
     )
-    reduced = minmax_indices(times[changes], values[changes], max_points)
-    return changes[reduced], "transitions_time_minmax"
+    return changes, "transitions_budget_exceeded"

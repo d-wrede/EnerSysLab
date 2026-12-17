@@ -656,3 +656,18 @@ The historical Plotly diagnostic API remains available for compatibility.
 State-statistic objects declare `statistic_kind: state_summary`, allowing the
 portable unit boundary to convert their named numeric statistics consistently.
 See [formulas, configuration, validation and application limits](c5d_solar70_reference_comparison.md#thermal-diagnostic-extension).
+
+
+### P2 plot time and event contract
+
+Plot preparation coordinates selection within each component's native grid,
+reserves mandatory observed events and missing-data boundaries, and reports
+budget overflow. Different component grids are not interpolated. Prepared
+interval curves carry explicit native starts and ends; both renderers draw
+separate selected segments with gaps for omissions. `x` retains its compatibility
+selection envelope and is not the authority for interval duration.
+Calendar coordinates are a rendering transform of native seconds and the saved
+time reference; fixed-MEZ synthetic years are labeled explicitly. Single native
+observation hover prevents nearest-time aggregation across intervals. Native
+accounting and saved archives remain independent of plot reduction. See
+[plotting](plotting.md#reduction-and-timing-semantics) for limits and provenance.

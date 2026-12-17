@@ -130,8 +130,7 @@ reduction. Solar coverage uses the shared single-source network assignment,
 including initial stored heat; it stays unavailable without that evidence.
 The source interface does not require keeping all raw data in RAM. The current
 saved-run adapter still loads complete CSV archives; selective loading and
-online/reduced providers belong to P3. Coordinated event-preserving reduction
-belongs to P2, and current budget warnings still apply.
+online/reduced providers belong to P3. P2 reduction is described below.
 
 ### P1 saved-year validation
 
@@ -162,7 +161,7 @@ The existing synthetic thermal-loop YAML also ran through the simulation CLI
 with successful balance checks and a Detailed HTML export. No physical model,
 controller, hydraulic configuration or accepted-step recording changed.
 
-Limitations: the current archive reader remains eager, generic legacy components
+Historical P1 limitations (superseded by P2 below): the archive reader was eager, generic legacy components
 retain their raw fallback, and colours remain unchanged. Current downsampling can
 omit switching events when its budget is exceeded; the warnings and native
 full-resolution option remain. P2 owns coordinated/event-preserving reduction;
@@ -175,12 +174,11 @@ validation); examples were written outside `results/`, and references were kept.
 Available temperatures, mass flows, powers, commands, cumulative totals, step
 sizes and PTES layers appear in separate subplots with linked time zoom.
 Each subplot has its own nearby legend: click an entry to hide/show a curve;
-double-click isolates a curve in that legend. Hover is unified **only within
-the subplot under the pointer**, including only its visible curves. Other
-subplots keep their linked zoom without contributing tooltip entries. Each value also shows its **native time in
-seconds**, because independently selected extrema can have different timestamps.
-For interval curves it shows the original completed `(start, end]` interval;
-reduction may extend its displayed stair span beyond that original interval.
+double-click isolates a curve in that legend. P2 uses **single-observation hover**:
+date/time, signal name, value and unit. This avoids presenting nearest points
+from different native intervals as simultaneous values. The debug profile adds
+native timestamps and interval bounds. Matched axes synchronize zoom/pan;
+spikes provide a local vertical cursor. Cross-panel aggregated hover is disabled.
 The title states `Reduced curves` or `Native resolution`.
 
 PTES layers run from highest to lowest cell centre, red through neutral to blue.
@@ -198,8 +196,19 @@ hover provenance. Plotly and Matplotlib only render and write those curves.
 origin. Selection happens **before** reduction. The original samples immediately
 outside either bound are included where needed to cover crossing lines and
 held intervals. No artificial boundary samples are interpolated. The time axis
-still shows hours since the run origin, and cumulative energies keep their
-original baseline.
+uses calendar coordinates when available; cumulative energies keep their
+original baseline. `--relative-time` explicitly restores simulation hours.
+Without a calendar, short views automatically use seconds or minutes.
+
+`time_reference.start_datetime` is a calendar origin; the saved
+`source_time_offset_s` is added once. Abstract weather years use a labeled
+synthetic 2001 reference calendar in fixed MEZ, never the TRY product year.
+Calendar coordinates advance continuously with elapsed simulation seconds.
+Repeated weather cycles remain 365 days; after a display leap day, weather-cycle
+month boundaries can differ from display-calendar months. No artificial day is
+inserted into a physical interval to realign them. Older modular archives with a saved
+`scenario.sources.*.weather_csv` binding use that same abstract-year contract.
+Plotly adapts ticks on zoom; Matplotlib uses automatic concise date formatting.
 
 The automatic maximum number of points **per curve** depends on the selected
 window duration, not on the full simulation duration:
@@ -244,40 +253,40 @@ must lie between 2 and 50,000; full resolution bypasses the cap.
 
 ## Reduction and timing semantics
 
-Continuous signals, layer temperatures, step sizes and cumulative energies use
-time-based min/max selection. Each time bin contributes its actual minimum and
-maximum with their original timestamps. The first and last samples survive,
-and selected indices are sorted in native order. Bin counts reserve space for
-endpoints so the budget is strict, including with irregular adaptive timesteps.
-With very small budgets, preserving every extremum is impossible; two or three
-points retain only endpoints. No averaging or synthetic values are introduced.
+Continuous states and cumulative energies use time-based min/max on native
+samples. Component channels share a coordinated selection on their existing
+native grid; the extrema allowance is divided across signals before taking the
+union. Component grids are never merged or interpolated. M4 would spend two
+additional slots per bin on interior first/last samples: we retain global
+endpoints and prioritize mandatory events instead of reducing the number of
+extrema bins. No averaging is enabled.
 
-NaN values mark gaps. For series with NaNs, bins reserve an additional slot for
-a native gap marker. Multiple short gaps inside one bin can merge. Duplicate
-finite timestamps retain native row ordering; they are accepted when the
-matching step size is zero. Decreasing timestamps, inconsistent dt, nonfinite
-timing, or infinite signal values are rejected.
+Global extrema of each selected signal are also retained, even if a tiny
+budget cannot accommodate their union. Mandatory points include both sides of missing-data boundaries, discrete
+transitions, zero/sign activity edges of powers and flows, and crossings plus
+excursion extrema of saved same-unit temperature/power/flow limits or setpoints.
+Energy-above-threshold observations are not interpreted as limits. Crossings
+are conservative display comparisons within a component, not new physical
+alarms. No unrecorded transient or undeclared physical threshold is inferred.
+All discrete transitions survive, including rapid chatter. Tiny budgets may be
+exceeded: `budget_exceeded` records this, HTML annotations identify affected
+curves, and discrete overflow warns. Dense events can approach native size;
+mandatory points are never multiplied across unrelated component grids.
 
-Discrete commands use the first value, all transitions and the final value
-when these fit the budget. Otherwise a warning identifies the channel, switching
-point count and budget, and transitions undergo time-based min/max reduction.
-Right-continuous telemetry uses post steps (`hv` in Plotly); metadata with
-`timing: interval_end` uses the value on its original completed interval,
-including continuous observations declared with that timing.
+Interval values are drawn as separate **native interval segments**, each ending
+at its actual saved end. Omitted intervals are gaps, never prolonged plateaus.
+Two endpoints and one NaN separator per selected interval explain the larger
+renderer vertex count. `PreparedCurve.interval_starts` and `interval_ends` are
+authoritative; the legacy `x` selection envelope is retained for compatibility.
+Both renderers consume the same segment arrays. Discrete endpoint observations
+remain right-continuous post steps. Duplicate native timestamps retain ordering;
+zero-duration energy-derived rates are undefined.
 
-Interval means retain native interval values and edges in a stair plot. At
-least one slot is reserved for the final edge, so both the value count and edge
-count respect the budget. Reducing an interval curve extends a retained value
-across omitted intervals; these displayed spans are **not recomputed averages**.
-Cumulative energy endpoints remain exact. Derived mean power is computed only for energy channels (J or J/m²), from
-native energy differences and native dt **before** reduction, never from a
-reduced energy curve. Zero-duration event rows yield NaN power, not infinity.
-Energy balances are always the saved simulation balances, independent of plots.
-
-Reduced plots cannot show every high-frequency control oscillation, short gap,
-or switching event. Inspect a narrower window or use `--full-resolution` for
-such details. Min/max retention describes the selected native samples, not
-physical behaviour between solver samples.
+Cumulative values, derived interval powers, energy balances, calendar statistics,
+coverage and efficiencies are evaluated on native data before display reduction.
+Saved archives are unchanged. Static HTML zoom cannot recover omitted samples;
+regenerate with `--start-s`/`--end-s` or `--full-resolution`. State lines between
+selected endpoints remain visual approximations, not interpolated measurements.
 
 ## Plot manifest
 
@@ -289,12 +298,17 @@ output `format`, `renderer`, `renderer_version`, input SHA-256 hashes, local
 
 - `component`, `channel` and signal `kind`;
 - `method`: `none`, `time_minmax`, `transitions`, or
-  `transitions_time_minmax`;
+  `coordinated_time_minmax`, with `_budget_exceeded` where applicable;
 - `source_points`: points in the complete source curve;
 - `original_points`: native points in the selected window, including neighbours;
-- `displayed_points`: selected native values passed to the renderer (the HTML
-  stair repeats its final value at the closing edge);
-- `original_edges` and `displayed_edges` for interval curves (null otherwise).
+- `displayed_points`: selected native values;
+- `renderer_vertices`: including duplicated interval ends and NaN separators;
+- `budget_exceeded`: mandatory selection exceeds the requested value budget;
+- `original_edges` and `displayed_edges`: legacy interval selection-envelope
+  counts (null otherwise); actual drawing size is `renderer_vertices`.
+
+`display_time_reference`, `relative_time`, `hover_policy` and `static_resolution`
+record the rendering contract separately from the original time reference.
 
 Derived power channels have an `:interval_mean` suffix. Full-resolution curves
 have equal original and displayed counts. Reading a CSV once supplies all
@@ -501,3 +515,46 @@ must remain unchanged through replay and plotting. Existing legacy SI/result-1.0
 portability tests remain applicable; missing historical measurements are never
 reconstructed. See [replay regression checks](replay.md#regression-checks-for-modular-result-tools)
 for the local generation and browser commands.
+
+## P2 saved-result validation
+
+[Compact measurements](evidence/plotting_p2.json) use the saved C5 reference
+second year, without a new annual simulation. The collector comparison selects
+inlet/outlet temperature, flow, power, operating state and cumulative yield;
+state/power companions and accepted dt are prepared by the same API. P1 uses
+`8aedb9a` preparation, renderer **and** reduction functions. Wall times exclude
+archive loading and are observations, not runtime performance gates.
+
+| Four-day summer view | Selected native values | HTML bytes | Generation seconds |
+| --- | ---: | ---: | ---: |
+| P1, budget 100 | 546 | 41,050 | 0.031 |
+| P2, budget 100 | 510 | 93,666 | 0.041 |
+| Native resolution | 9,218 | 1,460,733 | 0.057 |
+
+P2 needs more bytes per selected interval because it retains both real endpoints,
+gap separators and provenance. The annual 100-point comparison retains 22,441
+values across eight prepared curves: all 1,389 saved operating-state transition/end
+points survive, along with related activity edges. This deliberate budget
+overflow is recorded, unlike P1's omitted switching events. Annual semantic
+storage temperatures, solar and heat supply produce six HTML files; four-day
+summer and autumn windows were also generated in native and reduced resolution.
+
+Reproduce the maintained view with:
+
+```bash
+enersyslab plot results/solar_70_c5/reference/year-2 --profile detailed \
+  --component collectors --component ptes --component consumers \
+  --start-s 15552000 --end-s 15897600 --max-points 100 --output /tmp/p2-summer
+# Repeat with --full-resolution instead of --max-points 100.
+```
+
+The synthetic thermal-loop YAML validated and simulated with passing balances,
+then produced six reduced HTML plots. The Matplotlib solar temperature plot was
+visually inspected. Automated tests cover prepared values, interval endpoints,
+calendar coordinates, linked Plotly axes, single-observation hover and archive
+integrity. **Interactive browser acceptance remains open:** the available
+Playwright service lacks its required Chrome binary. A browser hover/zoom visual
+check has therefore not been claimed. Generated comparison HTMLs and PNGs are
+retained locally under `/tmp/enersyslab-p2-plots`; they are not public test data.
+The existing protected result inventory was already 7.638 GiB; no reference was
+deleted and no new plots were added under `results/`.

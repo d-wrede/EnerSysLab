@@ -74,7 +74,7 @@ def test_shared_preparation_and_plotly_native_hover():
     assert all(c.x[0] == 10 and c.x[-1] == 81 for c in curves)
     assert all(r["displayed_points"] <= 20 for r in log)
     fig = build_html_figure(trace, curves, reduced=True)
-    assert fig.layout.hovermode == "x unified"
+    assert fig.layout.hovermode == "closest"
     assert fig.layout.hoversubplots == "single"
     assert len({c.xaxis for c in fig.data}) > 1
     assert len({c.legend for c in fig.data}) > 1
@@ -85,15 +85,15 @@ def test_shared_preparation_and_plotly_native_hover():
     assert [c.line.color for c in layers] == ["#b40426", "#3b4cc0"]
     assert "°C" in layers[0].hovertemplate
     for c in fig.data:
-        assert "Native time" in c.hovertemplate
+        assert "Native time" not in c.hovertemplate
         assert c.connectgaps is False
     held = next(c for c in fig.data if c.name == "Applied Temperature")
     assert held.line.shape == "hv"
     np.testing.assert_array_equal(
-        held.customdata[:-1, 0], applied.native_times
+        held.customdata[::3, 0], applied.native_times
     )
     np.testing.assert_array_equal(
-        held.customdata[:-1, 2], applied.interval_ends
+        held.customdata[::3, 2], applied.interval_ends
     )
 
 
