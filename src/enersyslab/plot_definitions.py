@@ -5,12 +5,12 @@ retained across components. Calendar reports must be computed before reduction.
 """
 
 import hashlib
-from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from typing import Protocol
 
 import numpy as np
 
+from enersyslab.result_source import ResultSource as ResultSource
+from enersyslab.result_source import TraceSource as TraceSource
 from enersyslab.results import channel_metadata, signal_metadata
 from enersyslab.thermal_plots import GROUPS
 
@@ -23,32 +23,6 @@ OVERVIEW = {
     "heat_supply",
     "losses",
 }
-
-
-class ResultSource(Protocol):
-    """Native SI provider; no CSV or complete archive requirement.
-
-    Iteration may release each component after preparation. Reduced providers
-    must supply native-interval calendar accounting and extrema separately;
-    reduced endpoint powers are never a substitute for integrated exchanges.
-    """
-
-    manifest: dict
-    balances: dict
-
-    def iter_traces(self) -> Iterable: ...
-
-
-@dataclass
-class TraceSource:
-    """Adapt simulation arrays, selective results or saved runs."""
-
-    manifest: dict
-    balances: dict
-    traces: Iterable
-
-    def iter_traces(self):
-        return iter(self.traces)
 
 
 @dataclass(frozen=True)
@@ -442,7 +416,8 @@ def prepare_diagrams(
     **options,
 ):
     """Select native channels and retain only prepared display curves."""
-    from enersyslab.plotting import Trace, prepare_curves
+    from enersyslab.plotting import prepare_curves
+    from enersyslab.result_source import Trace
 
     if profile not in PROFILES:
         raise ValueError(f"Unknown plot profile: {profile}")
@@ -452,6 +427,13 @@ def prepare_diagrams(
     flow_seen = {}
     step_seen = {}
     for trace in source.iter_traces():
+        if (
+            options.get("full_resolution")
+            and trace.metadata.get("resolution") == "reduced_endpoint"
+        ):
+            raise ValueError(
+                "Native resolution is unavailable in this reduced source"
+            )
         trace = with_solar_coverage(trace, source.manifest)
         if components and trace.name not in components:
             continue
@@ -514,9 +496,11 @@ def prepare_diagrams(
         extrema = {}
         for key in keys:
             spec = signal_metadata(key, specs.get(key))
-            extrema[key] = native_extrema(trace.data[key], spec["unit"])
+            extrema[key] = trace.metadata.get("native_extrema", {}).get(
+                key, native_extrema(trace.data[key], spec["unit"])
+            )
             if spec["kind"] == "cumulative" and spec["unit"] in ("J", "J/m²"):
-                from enersyslab.plotting import interval_mean
+                from enersyslab.result_source import interval_mean
 
                 _, rates = interval_mean(trace.times, trace.data[key])
                 extrema[key + ":interval_mean"] = native_extrema(
@@ -714,7 +698,7 @@ def calendar_diagrams(manifest, components, groups, options):
 def with_solar_coverage(trace, manifest):
     """Use accepted single-source assignment for coverage."""
     from enersyslab.heat_origin import assigned_network
-    from enersyslab.plotting import Trace
+    from enersyslab.result_source import Trace
 
     for layout in manifest.get("plant", {}).get("assemblies", {}).values():
         if layout.get("storage") != trace.name:

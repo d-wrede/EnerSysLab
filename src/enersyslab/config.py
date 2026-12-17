@@ -8,6 +8,7 @@ from typing import Annotated, Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
+from enersyslab.result_processing import PlotRequest, ResultExport
 from enersyslab.units import quantity
 
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
@@ -1072,6 +1073,13 @@ class SolverOptions(Contract):
 
 
 class Scenario(VersionedContract):
+    result_export: ResultExport = Field(
+        default_factory=ResultExport,
+        exclude_if=lambda value: value == ResultExport(),
+    )
+    result_plots: PlotRequest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     _source_files: list[Path] = PrivateAttr(default_factory=list)
 
     plant: str = Field(min_length=1)

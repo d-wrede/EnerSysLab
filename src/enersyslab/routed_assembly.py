@@ -408,7 +408,16 @@ class RoutedCoordinator(IntervalCoordinator):
             )
         self.routing_state = RoutingState(cascade_state=state)
         self.time_s = 0.0
-        self.rows = []
+        from enersyslab.result_processing import AcceptedJournal
+
+        previous = getattr(self, "rows", None)
+        if isinstance(previous, AcceptedJournal):
+            previous.close()
+        self.rows = (
+            []
+            if self.config.scenario.result_export.profile == "full"
+            else AcceptedJournal()
+        )
         self.energies = {}
         self.routing_pending = None
         self.initial_energies = tuple(
@@ -723,6 +732,10 @@ class RoutedCoordinator(IntervalCoordinator):
                 )
             },
         )
+        from enersyslab.result_processing import AcceptedJournal
+
+        if isinstance(self.rows, AcceptedJournal):
+            row = self.rows.stage(row)
         return physical, cascade.states, route.state, energies, row, t, origins
 
     def prepare_origins(self, candidate, rates, dt):
@@ -763,7 +776,12 @@ class RoutedCoordinator(IntervalCoordinator):
             self.origin_inventories,
         ) = ready
         super().install_sample(physical)
-        self.rows.append(row)
+        from enersyslab.result_processing import AcceptedJournal
+
+        if isinstance(self.rows, AcceptedJournal):
+            self.rows.commit(row)
+        else:
+            self.rows.append(row)
         self.routing_pending = None
 
     def fingerprint(self):
@@ -950,7 +968,11 @@ class RoutedRuntime:
                 ],
             ),
             initial_time_s=0,
-            intervals=b.rows.copy(),
+            **(
+                {"intervals": b.rows.copy()}
+                if self.config.scenario.result_export.profile == "full"
+                else {"interval_history": "temporary accepted journal"}
+            ),
             provenance={
                 field: dict(
                     path=getattr(b.assembly.source, field),

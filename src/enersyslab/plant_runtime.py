@@ -110,6 +110,11 @@ class PlantRuntime:
     assemblies: dict[str, AssemblyRuntime]
 
     def run(self):
+        # Release only this runtime's previous preparation; external consumers
+        # retain their own references to older results.
+        self.result_bundle = None
+        self.thermal_diagnostic_traces = None
+        self.thermal_diagnostic_report = None
         self.simulation.reset()
         initial = {
             name: part.view.initial_energies()
@@ -137,9 +142,16 @@ class PlantRuntime:
             numerical_settings=self.numerical_settings(),
         )
 
-        from enersyslab.runtime_thermal import runtime_diagnostics
+        from enersyslab.modular_results import prepare_routed
 
-        result["thermal_metrics"] = runtime_diagnostics(self, result)
+        self.result_bundle = prepare_routed(self, result)
+        self.thermal_diagnostic_report = self.result_bundle.documents[
+            "thermal_metrics.json"
+        ]
+        self.thermal_diagnostic_traces = self.result_bundle.traces
+        result["thermal_metrics"] = self.result_bundle.documents[
+            "thermal_metrics.json"
+        ]
         return result
 
     def numerical_settings(self):
@@ -183,6 +195,9 @@ class PlantRuntime:
         )
 
     def export(self, output):
+        from enersyslab.result_processing import check_export_directory
+
+        check_export_directory(output, self.config.scenario.result_export)
         # The common snapshot uses canonical SI and schema 0.1 throughout;
         # identity mappings are preserved without interpreting ID suffixes.
         result = self.run()
@@ -191,12 +206,22 @@ class PlantRuntime:
         (path / "modular_configuration.json").write_text(
             json.dumps(self.config.model_dump(), indent=2) + "\n"
         )
+        from enersyslab.result_processing import summary_result
+
+        saved = (
+            result
+            if self.config.scenario.result_export.profile == "full"
+            else summary_result(result)
+        )
         (path / "modular_result.json").write_text(
-            json.dumps(result, indent=2) + "\n"
+            json.dumps(saved, indent=2) + "\n"
         )
         from enersyslab.modular_results import export_routed
 
         export_routed(self, result, path)
+        from enersyslab.result_processing import render_requested
+
+        render_requested(self, path)
         return result
 
 

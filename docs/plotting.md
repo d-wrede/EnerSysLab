@@ -558,3 +558,87 @@ check has therefore not been claimed. Generated comparison HTMLs and PNGs are
 retained locally under `/tmp/enersyslab-p2-plots`; they are not public test data.
 The existing protected result inventory was already 7.638 GiB; no reference was
 deleted and no new plots were added under `results/`.
+
+
+## Export profiles and direct plots (P3)
+
+Export profiles are independent of Overview/Detailed/Debug plotting profiles.
+The default remains `full`. Use a fresh directory for summary/selected exports;
+protected `.keep` archives cannot be overwritten by any export profile.
+
+```bash
+# Native reports + physical restart + Overview HTML, without native CSV files.
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/solar_70_c5c.yaml \
+  --duration 24h --export-profile summary --plots overview --output scratch/overview
+
+# Summary plus selected native buffer temperature, with independent Detailed plots.
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/solar_70_c5c.yaml \
+  --duration 24h --export-profile selected --export-component buffer \
+  --export-channel mean_temperature_k --plots detailed --output scratch/selected
+
+# Endpoint-only CSV reduction reuses P2; native interval/power channels are refused.
+uv run --locked --extra tes-1d enersyslab simulate \
+  projects/schloss_tempelhof/scenarios/solar_70_c5c.yaml \
+  --duration 24h --export-profile selected --export-component buffer \
+  --export-channel mean_temperature_k --export-max-points 100 --output scratch/reduced
+```
+
+Configure defaults inside a modular scenario's `scenario` section (directly at
+the root for the synthetic thermal-loop scenario):
+
+```yaml
+result_export:
+  profile: selected
+  components: [buffer]
+  channels: [mean_temperature_k, stored_energy_j]
+result_plots:
+  profile: overview
+  renderer: plotly
+  components: [buffer, collectors]
+  max_points: 500
+```
+
+CLI `--export-profile`, repeatable `--export-component`, `--export-group`,
+`--export-channel` and `--export-max-points` override their configured fields.
+Selectors intersect across dimensions. Channels use SI identities and may be
+qualified (`buffer.mean_temperature_k`); export channel references also accept
+portable quantity suffixes. A selected profile requires a nonempty selection.
+Changing the CLI profile to full/summary clears a configured reduction budget
+unless explicitly supplied. `--plots` overrides the plot profile;
+`--plot-renderer` overrides its renderer and preserves other configured plot
+options. Choosing a renderer alone requires an existing plot request.
+
+Summary contains energy/calendar/thermal reports, convergence/work information,
+manifest/configuration and `restart_state.yaml`; it has no detailed CSV traces.
+Selected adds the requested channels. Full keeps native CSV and raw accepted
+interval history. Reduced CSV is restricted to continuous/discrete endpoint
+states; it records original accepted dt, native extrema, event/gap-preserving
+selection and budget overflow. It cannot supply interval accounting, native
+resolution or unsaved channels. `plot --full-resolution` therefore fails clearly
+for a reduced archive. Missing explicitly requested components/channels also fail
+with an availability error. Summary plots must be requested during simulation;
+subsequent plotting needs a selected or full archive. Physical restart restores
+only the existing supported physical state, independently of time-series export.
+
+Python consumers can use `runtime.result_bundle.source()` after a common modular
+run, or request independent `components`, `groups`, `channels` from that source.
+Both renderers consume the same native source through P1/P2. No native CSV is
+needed. The source boundary also supports a future separately sampled animation
+consumer; existing animation layout/sampling/export remain unchanged.
+
+Saved plotting projects components and CSV columns before P1/P2 preparation and
+keeps one component at a time when native reports are saved. Native legacy
+channel selections and the `storage_temperatures` group also use projection.
+Unfiltered legacy diagnostic reconstruction may still load the full archive.
+Narrow noncumulative windows use 16,384-row blocks, retain native neighbours and
+scan full selected channels for extrema/grid validation. Cumulative channels use
+the complete selected component grid to preserve energy-derived rates and
+coverage baselines. Reports always retain their original native scope.
+
+Profiles/direct plots cover common modular assemblies, bounded modular reference
+entries and the synthetic thermal-loop runtime. Historical nonmodular weather/
+routing runtimes retain full export and reject the new reduced/direct requests
+explicitly. They are retained reference implementations, not a second result
+pipeline to extend here. See [resource limits and measurements](performance.md#shared-result-processing-p3).

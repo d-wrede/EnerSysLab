@@ -1,7 +1,5 @@
 """Map accepted modular observations onto the existing saved-run contract."""
 
-from pathlib import Path
-
 import numpy as np
 
 from enersyslab.annual_report import calendar_report
@@ -9,10 +7,6 @@ from enersyslab.results import (
     channel_metadata,
     ground_energy_balance,
     result_metadata,
-    write_manifest,
-    write_restart_state,
-    write_result_json,
-    write_trace,
 )
 
 
@@ -109,9 +103,10 @@ def restart_storage(member):
     return state
 
 
-def export_routed(runtime, result, directory):
+def prepare_routed(runtime, result):
     """Reuse traces, manifests, summaries and physical restart YAML."""
-    directory = Path(directory)
+    documents = {}
+    metric_keys, volumes = {}, {}
     config = runtime.config
     traces, balances, restart, roles = {}, {}, {}, {}
     provenance = {}
@@ -130,7 +125,13 @@ def export_routed(runtime, result, directory):
             restart.update(other_restart)
             continue
         b = part.view.coordinator
-        rows = b.rows
+        from enersyslab.result_processing import AcceptedJournal, ColumnRecords
+
+        rows = (
+            ColumnRecords(b.rows)
+            if isinstance(b.rows, AcceptedJournal)
+            else b.rows
+        )
         times = np.array([0, *[r["time_s"] for r in rows]])
         steps = np.array([0, *[r["dt_s"] for r in rows]])
         summary = result["assemblies"][name]
@@ -195,6 +196,21 @@ def export_routed(runtime, result, directory):
                 set(observations[0]) - endpoint,
             )
             restart[identity] = restart_storage(b.external.members[index])
+            metric_keys[identity] = {
+                k
+                for k in data
+                if k.endswith("_energy_j")
+                or k.startswith("layer_")
+                or k
+                in (
+                    "mean_temperature_k",
+                    "top_temperature_k",
+                    "bottom_temperature_k",
+                    "upper_port_power_w",
+                    "lower_port_power_w",
+                )
+            }
+            volumes[identity] = b.external.members[index].model._V_nodes.copy()
             ground = ground_energy_balance(
                 {key: values[-1] for key, values in data.items()}
             )
@@ -210,6 +226,9 @@ def export_routed(runtime, result, directory):
             ptes[f"routing_{key}_energy_j"] = np.r_[
                 0, np.cumsum(powers * steps[1:])
             ]
+        metric_keys[layout.storage].update(
+            f"routing_{k}_energy_j" for k in routing_keys
+        )
         from enersyslab.heat_origin import assign_routing
 
         assign_routing(ptes, layout.buffer_charge_source or "solar")
@@ -314,25 +333,38 @@ def export_routed(runtime, result, directory):
                         key.removeprefix("new_"): value
                         for key, value in rate.items()
                         if key.startswith("new_")
-                        and key.removeprefix("new_")
-                        in (
-                            "charge_target_temperature_k",
-                            "charge_actual_temperature_k",
-                            "collector_outlet_temperature_k",
-                            "charge_top_difference_k",
-                            "unbounded_outlet_temperature_k",
-                            "thermal_curtailment_power_w",
-                            "sink_curtailment_power_w",
-                            "thermal_curtailment_active",
-                            "mass_flow_limited",
-                            "operating_mode",
-                            "no_heat_sink",
-                            "temperature_unreachable",
+                        and key
+                        not in (
+                            "new_outlet_temperature_k",
+                            "new_mass_flow_kg_per_s",
+                        )
+                        and (
+                            key.endswith(
+                                (
+                                    "_temperature_k",
+                                    "_difference_k",
+                                    "_kg_per_s",
+                                    "_power_w",
+                                    "_active",
+                                    "_limited",
+                                )
+                            )
+                            or key
+                            in (
+                                "new_operating_mode",
+                                "new_no_heat_sink",
+                                "new_temperature_unreachable",
+                            )
                         )
                     },
                 )
             )
         save(layout.solar_collector, solar, interval=solar[0].keys())
+        metric_keys[layout.solar_collector] = set(solar[0])
+        metric_keys[layout.load] = {
+            "supply_setpoint_temperature_k",
+            "return_temperature_k",
+        }
         for identity, prefix in (
             (layout.supply_pipe, "solar_supply_pipe"),
             (layout.return_pipe, "solar_return_pipe"),
@@ -350,6 +382,10 @@ def export_routed(runtime, result, directory):
                 for r in rows
             ]
             save(identity, observations, interval=observations[0].keys())
+            metric_keys[identity] = {
+                "inlet_temperature_k",
+                "outlet_temperature_k",
+            }
         diagnostics = [r["diagnostics"] for r in rows]
         save(f"{name}.solver", diagnostics, interval=diagnostics[0].keys())
         roles[name] = dict(
@@ -397,7 +433,7 @@ def export_routed(runtime, result, directory):
             )
         # One routed assembly is the existing fixed-layout Solar-70 view.
         prefix = "" if len(runtime.assemblies) == 1 else f"{name}_"
-        write_result_json(directory / f"{prefix}routing_summary.json", totals)
+        documents[f"{prefix}routing_summary.json"] = totals
         report_values = dict(ptes)
         for identity, role in (
             (layout.storage, "ptes"),
@@ -440,9 +476,7 @@ def export_routed(runtime, result, directory):
         report["inventory_scope"] = (
             "PTES and buffer combined; temperature profile is PTES only"
         )
-        write_result_json(
-            directory / f"{prefix}calendar_energy_report.json", report
-        )
+        documents[f"{prefix}calendar_energy_report.json"] = report
 
     offsets = {
         r["source_time_offset_s"]
@@ -450,27 +484,31 @@ def export_routed(runtime, result, directory):
         if "source_time_offset_s" in r
     }
     offset = next(iter(offsets)) if len(offsets) == 1 else 0
-    write_common(
+    return prepare_common(
         runtime,
-        directory,
         traces,
         balances,
         restart,
         roles,
         provenance,
         offset,
+        documents,
+        metric_keys,
+        volumes,
     )
 
 
-def write_common(
+def prepare_common(
     runtime,
-    directory,
     traces,
     balances,
     restart,
     roles=None,
     provenance=None,
     offset=0,
+    documents=None,
+    metric_keys=None,
+    volumes=None,
 ):
     """Use the established portable file writers for every bounded assembly."""
     config = runtime.config
@@ -478,34 +516,41 @@ def write_common(
         return
     from enersyslab.runtime_thermal import evaluate
 
-    cached = getattr(runtime, "thermal_diagnostic_traces", None)
-    if cached is not None:
-        for identity, (_, _, values, interval) in cached.items():
-            if identity in traces:
-                for key, value in values.items():
-                    traces[identity][2].setdefault(key, value)
-                traces[identity][3].update(interval)
-        metrics = runtime.thermal_diagnostic_report
-    else:
-        metrics = evaluate(
-            traces,
-            config.plant.components,
-            config.plant.media,
-            getattr(config.plant, "assemblies", {}),
-            getattr(config.scenario, "thermal_diagnostics", {}),
-            offset,
+    # Diagnostics retain their established channel scope. The same arrays
+    # supply export; only the mapping of channel names is projected here.
+    metric_traces = {
+        name: (
+            time,
+            dt,
+            {
+                k: v
+                for k, v in data.items()
+                if metric_keys is None
+                or name not in metric_keys
+                or k in metric_keys[name]
+            },
+            set(interval),
         )
-    write_result_json(directory / "thermal_metrics.json", metrics)
-    # The common calendar report retains its existing energy schema and adds
-    # the same component diagnostic periods available without CSV export.
-    for path in directory.glob("*calendar_energy_report.json"):
-        import json
-
-        from enersyslab.units import convert_document
-
-        report = convert_document(json.loads(path.read_text()), to_si=True)
-        report["thermal_diagnostics"] = metrics["calendar"]
-        write_result_json(path, report)
+        for name, (time, dt, data, interval) in traces.items()
+        if name in config.plant.components
+    }
+    metrics = evaluate(
+        metric_traces,
+        config.plant.components,
+        config.plant.media,
+        getattr(config.plant, "assemblies", {}),
+        getattr(config.scenario, "thermal_diagnostics", {}),
+        offset,
+        volumes,
+    )
+    for name, (_, _, values, interval) in metric_traces.items():
+        traces[name][2].update(values)
+        traces[name][3].update(interval)
+    documents = dict(documents or {})
+    documents["thermal_metrics.json"] = metrics
+    for name, report in documents.items():
+        if name.endswith("calendar_energy_report.json"):
+            report["thermal_diagnostics"] = metrics["calendar"]
     metadata = result_metadata(
         config.plant.components,
         {
@@ -514,14 +559,7 @@ def write_common(
             if n in config.plant.components
         },
     )
-    for identity, (times, steps, data, interval) in traces.items():
-        write_trace(
-            directory / f"{identity}.csv",
-            times,
-            steps,
-            list(data),
-            list(data.values()),
-        )
+    for identity, (_times, _steps, data, interval) in traces.items():
         spec = metadata["results"].setdefault(
             identity,
             dict(
@@ -536,6 +574,17 @@ def write_common(
                     channel.update(unit="K", kind="continuous")
             elif key in interval:
                 channel.update(kind="interval_mean", timing="interval_end")
+            component = config.plant.components.get(identity)
+            if component and component.kind == "thermal_storage":
+                direction = key.removesuffix("_power_w")
+                energy = f"{direction}_energy_j"
+                if (
+                    direction in ("charge", "discharge", "loss")
+                    and energy in data
+                ):
+                    channel.update(
+                        derived_from=energy, derivation="native_interval_rate"
+                    )
             spec["channels"][key] = channel
     from enersyslab.thermal_reporting import OPERATING_STATES
 
@@ -579,7 +628,6 @@ def write_common(
             else None
         ),
     )
-    write_manifest(directory, manifest)
     balances = {
         name: dict(
             gate,
@@ -589,9 +637,19 @@ def write_common(
         )
         for name, gate in balances.items()
     }
-    write_result_json(directory / "energy_balance.json", balances)
-    if restart:
-        write_restart_state(directory, restart)
+    from enersyslab.result_processing import ResultBundle
+
+    manifest["thermal_metrics"] = metrics
+    manifest["calendar_energy_report"] = next(
+        (
+            v
+            for k, v in documents.items()
+            if k.endswith("calendar_energy_report.json")
+        ),
+        None,
+    )
+    manifest["duration_s"] = max(t[0][-1] for t in traces.values())
+    return ResultBundle(manifest, balances, traces, restart, documents)
 
 
 def reference_data(view, result):
@@ -656,4 +714,16 @@ def reference_data(view, result):
 
 def export_reference(view, result, directory):
     traces, balances, restart = reference_data(view, result)
-    write_common(view, directory, traces, balances, restart)
+    view.result_bundle = prepare_common(view, traces, balances, restart)
+    view.result_bundle.export(directory, view.config.scenario.result_export)
+    from enersyslab.result_processing import render_requested
+
+    render_requested(view, directory)
+
+
+def export_routed(runtime, result, directory):
+    """Export the prepared native result without calculating metrics again."""
+    bundle = getattr(runtime, "result_bundle", None)
+    if bundle is None:
+        bundle = prepare_routed(runtime, result)
+    bundle.export(directory, runtime.config.scenario.result_export)

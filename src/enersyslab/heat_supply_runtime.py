@@ -57,7 +57,14 @@ class SupplyCoordinator(Block):
         )
         self.time_s = 0.0
         self.pending = None
-        self.rows = []
+        from enersyslab.result_processing import AcceptedJournal
+
+        previous = getattr(self, "rows", None)
+        if isinstance(previous, AcceptedJournal):
+            previous.close()
+        self.rows = (
+            [] if s.result_export.profile == "full" else AcceptedJournal()
+        )
         self.delivered_energy_j = 0.0
         self.unmet_energy_j = 0.0
         self.demand_energy_j = 0.0
@@ -175,6 +182,10 @@ class SupplyCoordinator(Block):
             )
             inlet = outlet
         row = dict(time_s=t, dt_s=dt, **asdict(observation), boilers=boilers)
+        from enersyslab.result_processing import AcceptedJournal
+
+        if isinstance(self.rows, AcceptedJournal):
+            row = self.rows.stage(row)
         return (
             candidate.states,
             t,
@@ -197,7 +208,12 @@ class SupplyCoordinator(Block):
             self.water_absolute_residual_j,
             row,
         ) = ready
-        self.rows.append(row)
+        from enersyslab.result_processing import AcceptedJournal
+
+        if isinstance(self.rows, AcceptedJournal):
+            self.rows.commit(row)
+        else:
+            self.rows.append(row)
         self.pending = None
 
     def sample(self, t, dt):
@@ -285,10 +301,13 @@ class SupplyRuntime:
                 name: state.model_dump()
                 for name, state in self.config.scenario.initial_state.items()
             },
-            intervals=b.rows.copy(),
+            intervals=b.rows.copy() if isinstance(b.rows, list) else [],
         )
 
     def export(self, output):
+        from enersyslab.result_processing import check_export_directory
+
+        check_export_directory(output, self.config.scenario.result_export)
         result = self.run()
         path = Path(output)
         path.mkdir(parents=True, exist_ok=True)

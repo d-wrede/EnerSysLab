@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from enersyslab.heat_origin import ATTRIBUTION
-from enersyslab.plotting import load_run
+from enersyslab.result_source import load_run
 from enersyslab.results import write_result_json
 
 

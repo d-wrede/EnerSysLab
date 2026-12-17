@@ -33,6 +33,9 @@ def run_profiled(args, duration):
                     args.scenario, initial_state_from=args.initial_state_from
                 )
                 scenario = override_duration(configured, duration)
+                from enersyslab.result_processing import apply_cli_requests
+
+                apply_cli_requests(scenario, args)
                 scenario.validate_for(plant)
                 controls = (
                     Controls.model_validate(read_yaml(Path(scenario.controls)))

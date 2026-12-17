@@ -18,9 +18,6 @@ from enersyslab.config import (
 from enersyslab.models import MixedWaterTank, heated_outlet
 from enersyslab.results import (
     result_metadata,
-    write_manifest,
-    write_result_json,
-    write_trace,
 )
 
 
@@ -30,10 +27,16 @@ class AcceptedScope(Scope):
     def __init__(self):
         super().__init__()
         self.step_sizes = []
+        self.disk_recording = False
 
     def reset(self):
         super().reset()
         self.step_sizes = []
+        if self.disk_recording:
+            from enersyslab.result_processing import AcceptedJournal
+
+            if not isinstance(self.recording_data, AcceptedJournal):
+                self.recording_data = AcceptedJournal()
 
     def sample(self, t, dt):
         super().sample(t, dt)
@@ -55,16 +58,31 @@ class Runtime:
         return self
 
     def export(self, directory: Path) -> dict:
+        from enersyslab.result_processing import check_export_directory
+
+        directory = check_export_directory(
+            directory, self.scenario.result_export
+        )
         directory.mkdir(parents=True, exist_ok=True)
         balances = {}
+        traces = {}
         for name, scope in self.scopes.items():
             times, data = scope.read()
-            write_trace(
-                directory / f"{name}.csv",
+            traces[name] = (
                 times,
-                scope.step_sizes,
-                ["mean_temperature_k", "flow_energy_j", "loss_energy_j"],
-                data,
+                np.asarray(scope.step_sizes),
+                dict(
+                    zip(
+                        [
+                            "mean_temperature_k",
+                            "flow_energy_j",
+                            "loss_energy_j",
+                        ],
+                        data,
+                        strict=True,
+                    )
+                ),
+                set(),
             )
             delta = self.models[name].capacity_j_per_k * (
                 data[0, -1] - data[0, 0]
@@ -80,7 +98,6 @@ class Runtime:
                 "tolerance_j": float(tolerance),
                 "within_tolerance": bool(abs(residual) <= tolerance),
             }
-        write_result_json(directory / "energy_balance.json", balances)
         for name, scope in self.component_scopes.items():
             times, data = scope.read()
             constants = self.constants[name]
@@ -90,14 +107,41 @@ class Runtime:
                 *data,
                 *[np.full(len(times), value) for value in constants.values()],
             ]
-            write_trace(
-                directory / f"{name}.csv",
+            traces[name] = (
                 times,
-                scope.step_sizes,
-                channels,
-                values,
+                np.asarray(scope.step_sizes),
+                dict(zip(channels, values, strict=True)),
+                set(),
             )
-        write_manifest(directory, self.manifest)
+        from enersyslab.result_processing import ResultBundle
+
+        self.manifest["duration_s"] = self.scenario.duration_s
+        self.result_bundle = ResultBundle(
+            self.manifest,
+            balances,
+            traces,
+            {
+                name: {
+                    "temperature_deg_c": float(
+                        trace[2]["mean_temperature_k"][-1]
+                    )
+                    - 273.15
+                }
+                for name, trace in traces.items()
+                if name in self.models
+            },
+            {},
+        )
+        self.result_bundle.export(directory, self.scenario.result_export)
+        if self.scenario.result_plots is not None:
+            from enersyslab.plotting import plot_run
+
+            plot_run(
+                None,
+                source=self.result_bundle.source(),
+                output=directory / "plots",
+                **self.scenario.result_plots.model_dump(),
+            )
         return balances
 
 
@@ -133,6 +177,26 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
     scenario = Scenario.model_validate(scenario.model_dump())
     scenario._source_files = source_files
     scenario.validate_for(plant)
+    dynamic = plant.solar_routing or any(
+        c.model
+        in (
+            "simple_collector",
+            "quadratic_collector",
+            "biomass_boiler_simple",
+            "pellet_boiler_dynamic",
+            "synthetic_heating_demand",
+            "aggregate_heat_substation",
+        )
+        for c in plant.components.values()
+    )
+    if dynamic and (
+        scenario.result_export.profile != "full"
+        or scenario.result_plots is not None
+    ):
+        raise ValueError(
+            "Result profiles and direct plots require a modular plant "
+            "or the synthetic thermal-loop runtime"
+        )
     if plant.solar_routing:
         from enersyslab.routing_simulation import build_routing_simulation
 
@@ -249,6 +313,8 @@ def build_simulation(plant: Plant, scenario: Scenario) -> Runtime:
     manifest.update(
         plant=plant.model_dump(by_alias=True), scenario=scenario.model_dump()
     )
+    for scope in (*scopes.values(), *component_scopes.values()):
+        scope.disk_recording = scenario.result_export.profile != "full"
     return Runtime(
         simulation,
         scopes,

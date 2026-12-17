@@ -549,7 +549,11 @@ def build_solar_assembly(configuration):
             super().reset()
             self.energies = np.zeros(len(assembly.claim_ids))
             from enersyslab.modular_results import storage_observations
+            from enersyslab.result_processing import AcceptedJournal
 
+            previous = getattr(self, "observations", None)
+            if isinstance(previous, AcceptedJournal):
+                previous.close()
             self.observations = [
                 {
                     name: storage_observations(member)
@@ -558,6 +562,10 @@ def build_solar_assembly(configuration):
                     )
                 }
             ]
+            if config.scenario.result_export.profile != "full":
+                initial = self.observations[0]
+                self.observations = AcceptedJournal()
+                self.observations.append(initial)
 
         def prepare_sample(self, t, dt):
             powers = None
@@ -582,6 +590,12 @@ def build_solar_assembly(configuration):
                         p.layout.stores, members, candidates, strict=True
                     )
                 }
+            from enersyslab.result_processing import AcceptedJournal
+
+            if observations is not None and isinstance(
+                self.observations, AcceptedJournal
+            ):
+                observations = self.observations.stage(observations)
             return ready, energies, observations
 
         def install_sample(self, ready):
@@ -589,7 +603,12 @@ def build_solar_assembly(configuration):
             super().install_sample(physical)
             self.energies = energies
             if observations is not None:
-                self.observations.append(observations)
+                from enersyslab.result_processing import AcceptedJournal
+
+                if isinstance(self.observations, AcceptedJournal):
+                    self.observations.commit(observations)
+                else:
+                    self.observations.append(observations)
 
     strategy = next(
         g.strategy for g in p.execution_groups if g.kind == "interval"
@@ -605,6 +624,7 @@ def build_solar_assembly(configuration):
         nonlinear_solver=interval_group.nonlinear_solver,
     )
     scope = AcceptedScope()
+    scope.disk_recording = config.scenario.result_export.profile != "full"
     blocks = [coordinator, scope, control]
     connections = [
         Connection(coordinator[i], scope[i])
@@ -767,6 +787,9 @@ class Runtime:
         return result
 
     def export(self, output):
+        from enersyslab.result_processing import check_export_directory
+
+        check_export_directory(output, self.config.scenario.result_export)
         result = self.run()
         path = Path(output)
         path.mkdir(parents=True, exist_ok=True)
@@ -776,7 +799,13 @@ class Runtime:
         (path / "modular_configuration.json").write_text(
             json.dumps(snapshot, indent=2) + "\n"
         )
-        portable = dict(result)
+        from enersyslab.result_processing import summary_result
+
+        portable = (
+            dict(result)
+            if self.config.scenario.result_export.profile == "full"
+            else summary_result(result)
+        )
         for field, magnitude in (
             ("component_energy_j", "energy_j"),
             ("component_interface_absolute_j", "residual_j"),

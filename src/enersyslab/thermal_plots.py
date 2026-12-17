@@ -95,7 +95,8 @@ def diagnostic_figures(
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
 
-    from enersyslab.plotting import Trace, prepare_curves
+    from enersyslab.plotting import prepare_curves
+    from enersyslab.result_source import Trace
     from enersyslab.thermal_reporting import OPERATING_STATES
 
     figures = {}

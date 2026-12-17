@@ -1,6 +1,5 @@
 """Render saved results without importing configuration, PathSim or TES-1D."""
 
-import csv
 import hashlib
 import json
 import math
@@ -19,158 +18,14 @@ from enersyslab.plot_downsampling import (
     window_slice,
 )
 from enersyslab.plot_labels import channel_label
+from enersyslab.result_source import ArchiveSource
+from enersyslab.result_source import Trace as Trace
+from enersyslab.result_source import interval_mean as interval_mean
+from enersyslab.result_source import load_run as load_run
 from enersyslab.results import (
-    RESULT_VERSION,
-    channel_metadata,
     signal_metadata,
 )
-from enersyslab.units import convert_document, display_values
-
-
-@dataclass
-class Trace:
-    name: str
-    data: dict
-    metadata: dict
-
-    @property
-    def times(self):
-        return self.data["time_s"]
-
-
-def load_run(directory):
-    directory = Path(directory)
-    manifest = json.loads((directory / "manifest.json").read_text())
-    balances = json.loads((directory / "energy_balance.json").read_text())
-    version = manifest.get("result_version")
-    if version is not None and version not in ("1.0", RESULT_VERSION):
-        raise ValueError(f"Unsupported result version: {version}")
-    if version == "2.0":
-        manifest = convert_document(manifest, to_si=True)
-        balances = convert_document(balances, to_si=True)
-        for section in ("plant", "controls", "scenario"):
-            if section in manifest:
-                manifest[section]["schema_version"] = "0.1"
-    declared = manifest.get("results")
-    entries = (
-        declared.items()
-        if declared is not None
-        else (
-            (p.stem, {"file": p.name}) for p in sorted(directory.glob("*.csv"))
-        )
-    )
-    traces = []
-    for name, metadata in entries:
-        if Path(name).name != name:
-            raise ValueError("Invalid component ID in result manifest")
-        path = directory / metadata["file"]
-        if path.name != metadata["file"] or path.suffix != ".csv":
-            raise ValueError("Result files must be CSV files inside the run")
-        with path.open(newline="", encoding="utf-8") as stream:
-            columns = next(csv.reader(stream), [])
-            if not {"time_s", "dt_s"} <= set(columns):
-                if declared is None:
-                    # Old directories can also contain event-only CSV logs.
-                    continue
-                raise ValueError(f"Missing time_s/dt_s in {path.name}")
-            matrix = np.loadtxt(stream, delimiter=",", ndmin=2)
-            if matrix.shape[1] != len(columns):
-                raise ValueError(f"Invalid columns in {path.name}")
-            data = {c: matrix[:, i] for i, c in enumerate(columns)}
-        if version == "2.0":
-            data = convert_document(data, to_si=True)
-        times, steps = data["time_s"], data["dt_s"]
-        if (
-            len(times) == 0
-            or not np.all(np.isfinite(times))
-            or not np.all(np.isfinite(steps))
-            or any(np.any(np.isinf(v)) for v in data.values())
-            or times[0] != 0
-            or steps[0] != 0
-            or np.any(steps < 0)
-            or np.any(steps[1:][np.diff(times) == 0] != 0)
-            or np.any(np.diff(times) < 0)
-            or not np.allclose(np.diff(times), steps[1:], rtol=1e-8, atol=1e-7)
-        ):
-            raise ValueError(
-                f"Invalid native accepted-step trace: {path.name}"
-            )
-        traces.append(Trace(name, data, metadata))
-    if not traces:
-        raise ValueError("No saved result CSV files found")
-    from enersyslab.heat_origin import assign_routing
-
-    for layout in manifest.get("plant", {}).get("assemblies", {}).values():
-        if "buffer_charge_source" not in layout:
-            continue
-        for trace in traces:
-            if trace.name == layout.get("storage"):
-                assign_routing(trace.data, layout["buffer_charge_source"])
-    plant = manifest.get("plant", {})
-    if plant.get("media") and plant.get("components"):
-        from types import SimpleNamespace
-
-        from enersyslab.runtime_thermal import evaluate
-
-        raw = {
-            t.name: (
-                t.times,
-                t.data["dt_s"],
-                t.data,
-                {
-                    k
-                    for k, spec in t.metadata.get("channels", {}).items()
-                    if spec.get("kind") == "interval_mean"
-                    or spec.get("timing") == "interval_end"
-                },
-            )
-            for t in traces
-        }
-        summaries = evaluate(
-            raw,
-            {k: SimpleNamespace(**v) for k, v in plant["components"].items()},
-            {k: SimpleNamespace(**v) for k, v in plant["media"].items()},
-            plant.get("assemblies", {}),
-            manifest.get("scenario", {}).get("thermal_diagnostics", {}),
-            manifest.get("time_reference", {}).get("source_time_offset_s", 0),
-            {
-                k: v["layer_volumes_m3"]
-                for k, v in manifest.get("thermal_diagnostics", {})
-                .get("components", {})
-                .items()
-                if "layer_volumes_m3" in v
-            },
-        )
-        manifest["thermal_metrics"] = summaries
-        for trace in traces:
-            for key in trace.data:
-                spec = trace.metadata.setdefault("channels", {}).setdefault(
-                    key, channel_metadata(key)
-                )
-                if key in raw[trace.name][3]:
-                    spec["timing"] = "interval_end"
-                if (
-                    plant["components"].get(trace.name, {}).get("kind")
-                    == "thermal_storage"
-                ):
-                    for direction in ("charge", "discharge", "loss"):
-                        if (
-                            key == f"{direction}_power_w"
-                            and f"{direction}_energy_j" in trace.data
-                        ):
-                            spec.update(
-                                derived_from=f"{direction}_energy_j",
-                                derivation="native_interval_rate",
-                            )
-    return manifest, balances, traces
-
-
-def interval_mean(times, energy):
-    """Return exact native interval edges and energy-derived mean rates."""
-    steps = np.diff(times)
-    rates = np.full(len(steps), np.nan)
-    np.divide(np.diff(energy), steps, out=rates, where=steps > 0)
-    return times, rates
+from enersyslab.units import display_values
 
 
 def _display(values, unit, *, temperature_difference=False):
@@ -754,14 +609,21 @@ def plot_run(
     for bound in (start_s, end_s):
         if bound is not None and not math.isfinite(bound):
             raise ValueError("Time bounds must be finite")
-    from enersyslab.plot_definitions import TraceSource, prepare_diagrams
+    from enersyslab.plot_definitions import prepare_diagrams
 
     if source is None:
-        manifest, balances, traces = load_run(directory)
-        source = TraceSource(manifest, balances, traces)
-    else:
-        manifest, balances = source.manifest, source.balances
-        traces = None
+        source = ArchiveSource(
+            directory,
+            components=components,
+            groups=groups,
+            channels=channels,
+            profile=None if raw_channels else profile,
+            full_resolution=full_resolution,
+            start_s=start_s,
+            end_s=end_s,
+        )
+    manifest, balances = source.manifest, source.balances
+    traces = None
     if directory is None and output is None:
         raise ValueError("Direct result sources require an output directory")
     output = Path(output) if output is not None else Path(directory) / "plots"

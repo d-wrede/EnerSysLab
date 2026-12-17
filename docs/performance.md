@@ -1243,3 +1243,125 @@ Raw results are local under `/tmp/c3h3-final/`; no large traces are tracked.
 The historical 17.5/131.4 minute stratified-buffer years are not a matched-model
 comparison with these mixed-buffer years; retained C3f evidence remains the
 architecture comparison. No additional historical annual run was performed.
+
+## Shared result processing (P3)
+
+`benchmark_result_processing.py` measures a single case in a fresh process.
+Run cases **serially**, with the same Python environment, input files, numerical
+profile and duration. It separates native integration including recording,
+post-run native preparation, portable export and plot preparation/rendering.
+Process Peak RSS includes imports; phase clocks exclude those imports. Peak RSS
+uses Linux/POSIX `getrusage`; `ru_nswap` is a swap-out count, not MiB, and swap MiB
+is explicitly unavailable. No physical tolerance, accepted-step recording,
+forcing or controller setting is changed for these measurements.
+
+```bash
+uv run --locked --extra tes-1d python scripts/benchmark_result_processing.py \
+  --scenario projects/schloss_tempelhof/scenarios/solar_70_c5c.yaml \
+  --duration-s 604800 --export-profile full --output scratch/p3-full
+# Repeat in separate fresh processes/directories with:
+# --export-profile selected --component buffer
+# --export-profile summary
+# --export-profile summary --plots
+
+uv run --locked python scripts/benchmark_result_processing.py \
+  --archive results/solar_70_c5/reference/year-1 \
+  --component buffer --group storage_temperatures --output scratch/p3-saved-plots
+```
+
+The runtime and archive cases share P1 selection/P2 reduction. No new archive
+format or renderer framework is introduced. Protected archives are read only.
+The script also records exported channel sample counts and a SHA-256 over native
+accepted records, independently of profile. A baseline can be measured by
+extracting the source tree of `b3c9c02` under ignored scratch and setting
+`PYTHONPATH` to that tree while using the same interpreter and script (full/archive
+cases only). Use ordinary exports for the after cases; do not time the profiler.
+
+Recording for reduced profiles spools rows; final report construction still
+allocates compact full native columns/arrays. The first prototype repeatedly
+unpickled all rows for each report channel; one journal transposition eliminated
+that repeated work. Full keeps its existing resident history/raw interval JSON.
+Further constant-memory thermal/calendar processing would need a separate,
+measured increment with explicit period/state-statistic merge contracts. Native
+arrays, temporary journal size, retained reduced display curves and accepted-step
+index/time lists still scale with duration; no unbounded-year memory guarantee
+is asserted. Native energy ledgers and duration-weighted operation counters remain
+accepted exchanges, never plot samples.
+
+Saved plotting reads projected columns one component at a time and reuses stored
+native diagnostic reports. Older archives needing diagnostic reconstruction retain
+an eager compatibility path; explicit native channel or storage-temperature-group
+selection avoids it. Narrow noncumulative windows use 16,384-row blocks while
+preserving neighbours, full-channel extrema and grid validation. Cumulative rate/
+coverage preparation keeps its complete selected native component. These are
+remaining, measured-scope resource limits rather than claims of general streaming.
+
+Compact final measurements and validation are recorded in
+[evidence](evidence/result_processing_p3.json). No new annual simulation was needed.
+The pre-existing local results inventory was 7.638 GiB against 5 GiB; P3 created
+no runs there, overwrote/deleted no protected archives, and removes its disposable
+scratch configurations and benchmark/plot outputs after extracting compact evidence.
+
+The stored C3h.1 check remains deliberately unchanged. On this host the P3 check
+reported +31.0%, +29.2%, +53.7% `simulation_s` for winter-detailed,
+summer-detailed and summer-engineering, all with passing results/work/configuration
+checks, but timing exit 1. The contemporary unchanged `b3c9c02` control gave
++19.5%, +26.8%, +23.6%; it also retained timing warnings/regressions. Relative to
+that control, P3 total medians were +4.3%, -2.5%, +17.3% respectively. These
+short-case timing differences are material and unresolved; do not describe the
+stored regression gate as passed or raise its limits.
+
+The stored `simulation_s` phase includes `run()` preparation. P3 moves native
+export mapping and ordinary calendar reporting into that phase so all consumers
+share one preparation. An additional three interleaved before/after engineering
+summer probes separated the native engine from preparation: median engine time
+0.754 -> 0.870 s (after range 0.775–1.049 s), preparation 0.011 -> 0.031 s,
+and total run 0.765 -> 0.896 s. Work/physical checks pass; variability and shifted
+phase ownership do not establish that all of this difference is caused by P3,
+and do not erase it. No general physical-solver optimization was attempted.
+
+
+### Final serial measurements, 2026-12-17
+
+One matched fresh-process observation per case, without concurrent tests.
+These are engineering observations, not timing thresholds or statistical speed
+certificates. Day/week have 288/2,016 accepted intervals. Integration includes
+recording; preparation includes native mapping/reports and reset overhead.
+
+| Window / case | Integration + recording s | Preparation s | Export s | Plot s | Peak RSS MiB | Results MiB | Plots MiB | Exported channel samples |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| day / before-full | 0.580 | 0.013 | 0.183 | 0.000 | 179.0 | 7.399 | 0.000 | 107508 |
+| day / after-full | 0.517 | 0.028 | 0.187 | 0.000 | 181.0 | 7.400 | 0.000 | 107508 |
+| day / after-selected | 0.551 | 0.139 | 0.029 | 0.000 | 162.6 | 0.537 | 0.000 | 15606 |
+| day / after-summary | 0.552 | 0.127 | 0.011 | 0.000 | 162.7 | 0.339 | 0.000 | 0 |
+| day / after-summary-plots | 0.559 | 0.135 | 0.016 | 0.560 | 197.4 | 0.339 | 7.397 | 0 |
+| week / before-full | 4.371 | 0.063 | 1.516 | 0.000 | 297.8 | 49.660 | 0.000 | 750324 |
+| week / after-full | 3.986 | 0.298 | 1.255 | 0.000 | 307.1 | 49.660 | 0.000 | 750324 |
+| week / after-selected | 4.053 | 0.912 | 0.118 | 0.000 | 184.4 | 1.691 | 0.000 | 108918 |
+| week / after-summary | 4.645 | 1.044 | 0.013 | 0.000 | 184.4 | 0.345 | 0.000 | 0 |
+| week / after-summary-plots | 5.227 | 0.948 | 0.012 | 0.575 | 206.0 | 0.346 | 6.950 | 0 |
+
+The existing annual archive's buffer temperature plot takes **9.473
+-> 0.401 s**, **564.9 -> 83.7 MiB**
+Peak RSS; total plot output including shared assets/manifest is
+5.563 -> 5.040 MiB. Diagram definitions, native extrema
+and complete curve reduction provenance match. This narrow native selection
+avoids legacy thermal-diagnostic reconstruction; it is not a measurement of
+unfiltered annual Debug plots.
+
+For both simulation horizons, native accepted-history hashes match P2 and every
+export profile. Parsed energy/calendar/thermal/routing reports and physical
+restart files match exactly. Four independent one-day seasonal windows reused
+from `benchmark_modular_seasons.py` / the maintained numerical benchmark also
+pass with equal Full/Summary histories and reports. The synthetic accepted-step
+fixtures cover native rejection, journal I/O failure before installation,
+reset, short events/gaps, reduced-source resolution refusal, import boundaries,
+missing channels, minimal restart and two-calendar-year report export.
+
+Selectors currently project consumer output and archive input. Reduced profiles
+still spool complete committed observations and prepare full native arrays for
+reporting; they do not yet omit every unrequested observation channel. Full Peak
+RSS remains close to P2, and the extra journal transposition costs preparation
+time. Summary reduces file output sharply, while its memory advantage comes
+primarily from replacing resident Python row trees. Keep these limits visible
+when planning longer or multi-year runs.

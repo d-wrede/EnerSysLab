@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from enersyslab.plotting import load_run
+from enersyslab.result_source import load_run
 from enersyslab.results import channel_metadata, ground_metadata
 from enersyslab.solar import sun_vector
 from enersyslab.weather import WeatherProvider

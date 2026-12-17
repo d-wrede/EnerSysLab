@@ -120,6 +120,23 @@ def main(argv: list[str] | None = None) -> int:
     ):
         solar.add_argument("--" + name, type=float, required=True)
     for command in (run, modular_commands[1]):
+        command.add_argument(
+            "--export-profile", choices=("summary", "selected", "full")
+        )
+        command.add_argument("--export-max-points", type=int)
+        for selector in ("component", "group", "channel"):
+            command.add_argument(
+                "--export-" + selector,
+                action="append",
+                dest="export_" + selector + "s",
+            )
+        command.add_argument(
+            "--plots", choices=("overview", "detailed", "debug")
+        )
+        command.add_argument(
+            "--plot-renderer",
+            choices=("plotly", "matplotlib"),
+        )
         duration_options = command.add_mutually_exclusive_group()
         duration_options.add_argument(
             "--duration-s", type=float, help="Validated short-run override"
@@ -291,6 +308,9 @@ def main(argv: list[str] | None = None) -> int:
 
             configured_duration = scenario.duration_s
             scenario = override_duration(scenario, duration)
+            from enersyslab.result_processing import apply_cli_requests
+
+            apply_cli_requests(scenario, args)
             runtime = build_simulation(plant, scenario)
             runtime.manifest["run_overrides"] = {
                 "duration_s": duration,

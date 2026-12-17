@@ -405,13 +405,18 @@ and timing. Ambiguous branches remain separate. Only identical native grids and
 step histories share an accepted-step curve. Presentation aliases retain source
 channel IDs in the plot manifest, and explicit channel selection bypasses them.
 
-`ResultSource` supplies context, native accounting and an iterator of SI traces;
+`result_source.ResultSource` supplies context, native accounting and an iterator
+of SI traces;
 `TraceSource` adapts arrays or generators without CSV export. Preparing a component
 retains only its reduced display curves, native extrema and compact grid hashes;
 providers may release native arrays after iteration. Direct `plot_run` sources
-also declare `manifest.duration_s` and an explicit output directory. This is a
-source boundary, not a streaming export implementation: saved-run `load_run`
-still loads its archive eagerly. P3 owns selective loading/export optimization.
+also declare `manifest.duration_s` and an explicit output directory.
+`ArchiveSource` projects requested components/channels before loading and
+releases each native component after P1/P2 preparation. `load_run` retains its
+compatible eager list API. Legacy reconstruction without cached diagnostics can
+still require the complete archive; native channel/temperature-group requests
+avoid that reconstruction. Trace types and saved reading belong to
+`result_source`, independently of renderers; `plotting` re-exports the former API.
 
 Balances, calendar energy ratios and state extrema must come from native accepted
 intervals, independently of plot reduction. Existing native calendar reports are
@@ -419,9 +424,11 @@ passed through and rendered for covered months/years. A provider with previously
 reduced traces must supply native accounting/extrema with its metadata; display
 samples alone cannot recover them. Native extrema in current diagrams describe
 full component coverage, even when a narrower plot window is selected. Reduced
-input providers and online aggregation are future contracts to implement in P3;
-P1 implements direct native traces. Event metadata prepares P2; the existing
-independent per-curve reduction and its transition-budget warnings are unchanged.
+endpoint archives declare their resolution and native extrema; native
+accounting is supplied separately. Fully online calendar/thermal aggregation is
+not implemented; P3 uses temporary accepted recording and one native preparation.
+P2 coordinates component reduction and preserves observed events; transition
+budget overflow remains explicit.
 
 ### Validated saved-result tools (C3h.2)
 
@@ -623,8 +630,10 @@ not integrated heat exchanges. The lead boiler CSV also exports numeric dispatch
 `thermal_metrics.py` contains pure NumPy state observations, while
 `thermal_reporting.py` binds accepted exchanges and reduces native calendar
 periods. Neither module depends on PathSim, physical model internals or control.
-`runtime_thermal.py` observes committed histories after a run and retains the
-calculated arrays for export. `PlantRuntime.run()["thermal_metrics"]` supplies
+`modular_results.py` maps committed observations once into a `ResultBundle`;
+`runtime_thermal.py` provides pure evaluation and a compatibility accessor.
+Diagnostics and export share native arrays and actual model layer volumes.
+`PlantRuntime.run()["thermal_metrics"]` supplies
 component metadata and calendar summaries without writing detailed CSV files.
 Accepted-step recording remains mandatory; no alternate scheduler or integration
 path is introduced. Export reuses these arrays. Saved-run loading uses the same
@@ -671,3 +680,51 @@ time reference; fixed-MEZ synthetic years are labeled explicitly. Single native
 observation hover prevents nearest-time aggregation across intervals. Native
 accounting and saved archives remain independent of plot reduction. See
 [plotting](plotting.md#reduction-and-timing-semantics) for limits and provenance.
+
+
+### Shared result consumers and export demand (P3)
+
+Scenario `result_export` selects `full` (compatible default), `selected`, or
+`summary`; CLI export fields override configured fields independently of the
+`result_plots` consumer request. `summary` writes native accounting, convergence
+information, configuration/manifest and physical restart, without CSV histories.
+`selected` adds the intersection of requested component, semantic group and
+channel selectors. Native CSV resolution is the default. Optional `max_points`
+uses the existing P2 coordinated reducer for endpoint states only; interval means
+and cumulative energies require native output. Reduced exports retain original
+accepted dt observations, native extrema, counts and reduction provenance. Their
+rows do not form a complete accepted grid. Readers reject full-resolution claims
+and never reconstruct accounting or rates from those reduced rows.
+
+`prepare_routed` / `prepare_common` own accepted-row-to-native-trace mapping.
+`ResultBundle` shares those arrays with pure thermal/calendar accounting, portable
+writers and independent `ResultSource` consumers. Physical ledgers remain the
+accepted exchanged energies; presentation reductions never feed balances. Native
+thermal report channel scope and actual layer volumes are preserved. This
+keeps runtime/export mapping under one owner. `result_source` owns trace and
+reader types, and replay no longer imports a rendering module. Renderer
+registration remains outside the demonstrated two-renderer scope; curve
+preparation still belongs to the presentation layer.
+
+For reduced export profiles, routed/supply observations and reference-storage
+profiles use a process-owned temporary journal rather than resident row trees.
+The routed/supply barrier stages serialization and I/O during read-only
+preparation, then publishes an offset only during installation. A later
+preparation failure leaves staged bytes invisible to consumers. Native rejected
+solver trials never publish records. Reset closes the previous journal; garbage
+collection/process exit closes remaining temporary files. This is observation
+storage, not a scheduler, checkpoint format or recovery transaction manager.
+Native PathSim accepted times/dt and physical state ownership are unchanged.
+The synthetic thermal-loop scope can also spool its native observations.
+
+Recording holds one observation plus an eight-byte index per accepted record.
+Post-run preparation transposes a journal once to compact columns and computes
+reports once; it still has O(native points × channels) temporary arrays. This is
+not a constant-memory multi-year reporting engine. Full retains its compatible
+resident row history and raw interval JSON. Summary/selected do not serialize raw
+routed histories; summary strips legacy reference histories while preserving
+final water/soil profiles. No automatic spin-up, controller checkpoint, new
+animation interval or video format is introduced. An independent source selection
+can supply future animation consumers; existing full-archive replay is retained.
+See [export/plot usage](plotting.md#export-profiles-and-direct-plots-p3) and
+[measurements and remaining limits](performance.md#shared-result-processing-p3).

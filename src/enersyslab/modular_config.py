@@ -27,6 +27,7 @@ from enersyslab.config import (
     Controls as RoutingControls,
 )
 from enersyslab.numerical_options import RoutedNumerics
+from enersyslab.result_processing import PlotRequest, ResultExport
 from enersyslab.solar_control import SampledSolarConfig
 
 
@@ -282,6 +283,14 @@ class InitialState(StratifiedState):
 
 
 class Scenario(VersionedContract):
+    result_export: ResultExport = Field(
+        default_factory=ResultExport,
+        exclude_if=lambda value: value == ResultExport(),
+    )
+    result_plots: PlotRequest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     @model_validator(mode="before")
     @classmethod
     def input_units(cls, data):
@@ -513,6 +522,14 @@ class SupplyInitial(Contract):
 
 
 class SupplyScenario(VersionedContract):
+    result_export: ResultExport = Field(
+        default_factory=ResultExport,
+        exclude_if=lambda value: value == ResultExport(),
+    )
+    result_plots: PlotRequest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     @model_validator(mode="before")
     @classmethod
     def input_units(cls, data):
@@ -661,6 +678,13 @@ class ThermalDiagnostics(Contract):
 
 
 class PlantScenario(VersionedContract):
+    result_plots: PlotRequest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    result_export: ResultExport = Field(
+        default_factory=ResultExport,
+        exclude_if=lambda value: value == ResultExport(),
+    )
     thermal_metric_display: dict[Identifier, list[str]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
@@ -816,6 +840,8 @@ class ModularConfiguration(Contract):
             max_dt_s=s.max_dt_s,
             initial_state={n: s.initial_state[n] for n in states},
             inputs=s.inputs[name],
+            result_export=s.result_export,
+            result_plots=s.result_plots,
         )
         if stores:
             scenario["storage_inputs"] = {

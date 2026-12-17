@@ -1,0 +1,522 @@
+{
+  "date": "2026-12-17",
+  "baseline_commit": "b3c9c022c18d1789da7b5ec14e860e26a708163c",
+  "branch": "main",
+  "implementation_source_sha256": {
+    "src/enersyslab/cli.py": "e3bcd9976e097b3f83ce43a3a27b6c46bb069475b50ca1840ea47b8b88316d27",
+    "src/enersyslab/config.py": "9c669b73c36084addddfba81adce6f854899ad4176b741283c43fd0a406a42a9",
+    "src/enersyslab/diagnostics/runner.py": "10b06cdaf295aa991c6ae042d4d9eae24a1f87f43555b1a8d0ec83ee89a005fe",
+    "src/enersyslab/heat_supply_runtime.py": "d315560107212e8c5961c39de225a2f6e8719a64892a1fd2a0aa6b8403718fef",
+    "src/enersyslab/modular_config.py": "2f4a76f8df2a16c59f0f3395506fe779adcabd9e21a1f2618da7f6f070259096",
+    "src/enersyslab/modular_results.py": "15dbcd8bceee055b0ef023ff7e124130655d52f98980001dae3db4b7b52992d2",
+    "src/enersyslab/modular_runtime.py": "dd06849b1f75c81c7c4243ed842985f26c60a0cc27a72f1399dfc09073694bf8",
+    "src/enersyslab/modular_tooling.py": "cb02d3531daaff15d4ce005799d2032a1d6d34e4ebe56368a18c4cca4e44754f",
+    "src/enersyslab/plant_runtime.py": "0892e45e0f3f565842c2e7d3783a7c79b787f9d92f89bcef5ceb46b24c64541c",
+    "src/enersyslab/plot_definitions.py": "aba311eaf225cf1b4879893e1ca3f8a132e09cbdaf909c78cec8afad58ea913c",
+    "src/enersyslab/plotting.py": "995e56699a38e016558b3c57b12559c1f7cb0daf7c1da14e4dac31a276a96fa8",
+    "src/enersyslab/refresh_heat_attribution.py": "7a6ebb41d586aa5febe5047b4642204cb886ed4ae52db20825d712604cab5a7f",
+    "src/enersyslab/replay.py": "8274d4fa04edc4893eafa51418dbf279308f413f4ea5a7ae7ec6ca0754126cf4",
+    "src/enersyslab/routed_assembly.py": "66ae27fa49dec3b386048408eda77ee3c00eb99e3743fcc17203b88be5aeff71",
+    "src/enersyslab/runtime_thermal.py": "863900c920223e8a28b282f01d16e8557aa33fe748bcaf53a76d511a2e7c313a",
+    "src/enersyslab/simulation.py": "d92d5bbcdf556789e85fa2545ef714eea40a94067bd1c2e5ba34c32d888bb014",
+    "src/enersyslab/thermal_plots.py": "ff0cb0e17160e11c8ebaa127cd2920a808db6cfa3ef295115a8dc272b0b1fa16",
+    "src/enersyslab/result_source.py": "5bcec2e08ddb2d8b21cb403fb2f5056c843fdf12e13ee04a8faf460f9f289a9f",
+    "src/enersyslab/result_processing.py": "c79349d4a691e65cf7e2649b4629ae9789477f6bdb6a779a03d7d0377f701f6f",
+    "scripts/benchmark_result_processing.py": "adec967b9ef8ae417323ab9a3231f448df2055dae7d5cfefb0e908e1addb47ef",
+    "tests/test_result_processing.py": "d5a0bed2244afa9cc9ad27d39ce3101841fcc79b9efc32475df182d36a8feb47"
+  },
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu": "model name\t: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "host_sha256": "03240f445f5803dbe3bcdb23e0c0f24c08add5a503a98f55a04e2a59a8cecdea"
+  },
+  "python": "3.13.18",
+  "conditions": {
+    "scenario": "projects/schloss_tempelhof/scenarios/solar_70_c5c.yaml",
+    "numerical_profile": "engineering",
+    "max_dt_s": 300,
+    "durations_s": [
+      86400,
+      604800
+    ],
+    "processes": "fresh, serial; imports excluded from phase clocks and included in Peak RSS",
+    "selected_components": [
+      "buffer"
+    ],
+    "direct_plot_profile": "overview",
+    "archive": "results/solar_70_c5/reference/year-1",
+    "archive_plot_selection": {
+      "components": [
+        "buffer"
+      ],
+      "groups": [
+        "storage_temperatures"
+      ]
+    },
+    "swap_mib": "not measured; ru_nswap is a count, not MiB"
+  },
+  "input_sha256": {
+    "weather.csv": "edab4b0a03cc18ed07b946efebb897aba7f4c2ff76e2ec77116f58dc040b0626",
+    "solar_south_30_components.csv": "d8c497df17acba99a0181bfd5d3a2a22090fff53e49530b67f9146ef51523cc9",
+    "tempelhof_solar_70_demand.csv": "530dbc12be737d3a0bc87fb2ae009a9443116d29102988ada7582a3ca89fbf7a"
+  },
+  "measurements": {
+    "after-summary-plots-day": {
+      "duration_s": 86400.0,
+      "max_dt_s": 300.0,
+      "export_profile": "summary",
+      "accepted_intervals": 288,
+      "native_history_sha256": "6338339a71eb77c73e4dcacbfbdcfc319be4ed82943beafec8e20b617c9ed246",
+      "exported_data_points": 0,
+      "prepared_data_points": 107508,
+      "integration_recording_s": 0.5589900320001107,
+      "preparation_s": 0.13501374699990265,
+      "export_s": 0.015708749999703286,
+      "initialization_s": 1.788548512000034,
+      "plot_s": 0.5601026869999259,
+      "peak_rss_mib": 197.40234375,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.33901214599609375,
+      "plot_mib": 7.3972272872924805
+    },
+    "after-selected-week": {
+      "duration_s": 604800.0,
+      "max_dt_s": 300.0,
+      "export_profile": "selected",
+      "accepted_intervals": 2016,
+      "native_history_sha256": "b8fe35869f62ad6daedd9aa61e06cba063aa01a7ff27a21de905b7ed2127974d",
+      "exported_data_points": 108918,
+      "prepared_data_points": 750324,
+      "integration_recording_s": 4.0529151570003705,
+      "preparation_s": 0.912309458999971,
+      "export_s": 0.1184188159995756,
+      "initialization_s": 1.9223933900002521,
+      "plot_s": 0.0,
+      "peak_rss_mib": 184.390625,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 1.6913585662841797,
+      "plot_mib": 0.0
+    },
+    "before-annual-plots": {
+      "archive": "results/solar_70_c5/reference/year-1",
+      "integration_recording_s": 0.0,
+      "preparation_s": 0.0,
+      "export_s": 0.0,
+      "initialization_s": 0.0,
+      "plot_s": 9.473110520999853,
+      "peak_rss_mib": 564.9375,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.0,
+      "plot_mib": 5.563167572021484
+    },
+    "before-full-week": {
+      "duration_s": 604800.0,
+      "max_dt_s": 300.0,
+      "export_profile": "full",
+      "accepted_intervals": 2016,
+      "native_history_sha256": "b8fe35869f62ad6daedd9aa61e06cba063aa01a7ff27a21de905b7ed2127974d",
+      "exported_data_points": 750324,
+      "prepared_data_points": 750324,
+      "integration_recording_s": 4.371205637999992,
+      "preparation_s": 0.06266481600005136,
+      "export_s": 1.515751611000269,
+      "initialization_s": 1.800443949000055,
+      "plot_s": 0.0,
+      "peak_rss_mib": 297.80078125,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 49.65958499908447,
+      "plot_mib": 0.0
+    },
+    "before-full-day": {
+      "duration_s": 86400.0,
+      "max_dt_s": 300.0,
+      "export_profile": "full",
+      "accepted_intervals": 288,
+      "native_history_sha256": "6338339a71eb77c73e4dcacbfbdcfc319be4ed82943beafec8e20b617c9ed246",
+      "exported_data_points": 107508,
+      "prepared_data_points": 107508,
+      "integration_recording_s": 0.5804239459998826,
+      "preparation_s": 0.012631375000182743,
+      "export_s": 0.1827224369999385,
+      "initialization_s": 2.619869389000087,
+      "plot_s": 0.0,
+      "peak_rss_mib": 179.0,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 7.399469375610352,
+      "plot_mib": 0.0
+    },
+    "after-annual-plots": {
+      "archive": "results/solar_70_c5/reference/year-1",
+      "integration_recording_s": 0.0,
+      "preparation_s": 0.0,
+      "export_s": 0.0,
+      "initialization_s": 0.0,
+      "plot_s": 0.40148902999999336,
+      "peak_rss_mib": 83.734375,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.0,
+      "plot_mib": 5.040144920349121
+    },
+    "after-full-week": {
+      "duration_s": 604800.0,
+      "max_dt_s": 300.0,
+      "export_profile": "full",
+      "accepted_intervals": 2016,
+      "native_history_sha256": "b8fe35869f62ad6daedd9aa61e06cba063aa01a7ff27a21de905b7ed2127974d",
+      "exported_data_points": 750324,
+      "prepared_data_points": 750324,
+      "integration_recording_s": 3.9861790780000774,
+      "preparation_s": 0.29759177699997963,
+      "export_s": 1.2554316699997798,
+      "initialization_s": 2.098914397000044,
+      "plot_s": 0.0,
+      "peak_rss_mib": 307.0703125,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 49.66031360626221,
+      "plot_mib": 0.0
+    },
+    "after-full-day": {
+      "duration_s": 86400.0,
+      "max_dt_s": 300.0,
+      "export_profile": "full",
+      "accepted_intervals": 288,
+      "native_history_sha256": "6338339a71eb77c73e4dcacbfbdcfc319be4ed82943beafec8e20b617c9ed246",
+      "exported_data_points": 107508,
+      "prepared_data_points": 107508,
+      "integration_recording_s": 0.5171759609997935,
+      "preparation_s": 0.02806457600036083,
+      "export_s": 0.1870271729999331,
+      "initialization_s": 2.0433258499997464,
+      "plot_s": 0.0,
+      "peak_rss_mib": 180.95703125,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 7.4001970291137695,
+      "plot_mib": 0.0
+    },
+    "after-summary-plots-week": {
+      "duration_s": 604800.0,
+      "max_dt_s": 300.0,
+      "export_profile": "summary",
+      "accepted_intervals": 2016,
+      "native_history_sha256": "b8fe35869f62ad6daedd9aa61e06cba063aa01a7ff27a21de905b7ed2127974d",
+      "exported_data_points": 0,
+      "prepared_data_points": 750324,
+      "integration_recording_s": 5.226627081000061,
+      "preparation_s": 0.9484316799998851,
+      "export_s": 0.011684986000091158,
+      "initialization_s": 1.78111085799992,
+      "plot_s": 0.5753084080001827,
+      "peak_rss_mib": 205.99609375,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.3455018997192383,
+      "plot_mib": 6.950076103210449
+    },
+    "after-selected-day": {
+      "duration_s": 86400.0,
+      "max_dt_s": 300.0,
+      "export_profile": "selected",
+      "accepted_intervals": 288,
+      "native_history_sha256": "6338339a71eb77c73e4dcacbfbdcfc319be4ed82943beafec8e20b617c9ed246",
+      "exported_data_points": 15606,
+      "prepared_data_points": 107508,
+      "integration_recording_s": 0.5510380430000623,
+      "preparation_s": 0.13870858900008898,
+      "export_s": 0.029472751999946922,
+      "initialization_s": 2.0690282939999634,
+      "plot_s": 0.0,
+      "peak_rss_mib": 162.58203125,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.5365056991577148,
+      "plot_mib": 0.0
+    },
+    "after-summary-day": {
+      "duration_s": 86400.0,
+      "max_dt_s": 300.0,
+      "export_profile": "summary",
+      "accepted_intervals": 288,
+      "native_history_sha256": "6338339a71eb77c73e4dcacbfbdcfc319be4ed82943beafec8e20b617c9ed246",
+      "exported_data_points": 0,
+      "prepared_data_points": 107508,
+      "integration_recording_s": 0.5518597939999381,
+      "preparation_s": 0.1266853170000104,
+      "export_s": 0.011408893999941938,
+      "initialization_s": 2.0792009470001176,
+      "plot_s": 0.0,
+      "peak_rss_mib": 162.66796875,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.33867454528808594,
+      "plot_mib": 0.0
+    },
+    "after-summary-week": {
+      "duration_s": 604800.0,
+      "max_dt_s": 300.0,
+      "export_profile": "summary",
+      "accepted_intervals": 2016,
+      "native_history_sha256": "b8fe35869f62ad6daedd9aa61e06cba063aa01a7ff27a21de905b7ed2127974d",
+      "exported_data_points": 0,
+      "prepared_data_points": 750324,
+      "integration_recording_s": 4.644759045999763,
+      "preparation_s": 1.0435387990005438,
+      "export_s": 0.01304763899952377,
+      "initialization_s": 1.9315204710001126,
+      "plot_s": 0.0,
+      "peak_rss_mib": 184.44921875,
+      "swap_out_count": 0,
+      "swap_mib": null,
+      "result_mib": 0.34516429901123047,
+      "plot_mib": 0.0
+    }
+  },
+  "consistency": {
+    "day": {
+      "accepted_history_identical": true,
+      "reports_identical": true,
+      "report_sha256": {
+        "energy_balance.json": "ee568f4083cf2a98f02f292d54d73afe5b924ec2971c610331768b830c440872",
+        "thermal_metrics.json": "91ca846e6aa3378248ab919d032d12f28a7953a8f46e736f5f83e7af5e158805",
+        "calendar_energy_report.json": "85d56b862cec051f606c4830c27738ed1c947c8e58bd0bc849b8fff8de8e6728",
+        "routing_summary.json": "4a57a89cc5cbf25846979d8956c84d6cca1fdd757fafff3a070df1e7febcdbf7",
+        "restart_state.yaml": "09e83d5eb39ace7db996623529151a2013845caa7b2fe7214ca92bf3f498c740"
+      }
+    },
+    "week": {
+      "accepted_history_identical": true,
+      "reports_identical": true,
+      "report_sha256": {
+        "energy_balance.json": "92bd6d56eb60b202926044241f3875459c7429ebf23c98a38a5c84d2f727b0bb",
+        "thermal_metrics.json": "e9808c23b177657b9bf6d50bb648d62067196f279ae20621a8455b6f0465b9ae",
+        "calendar_energy_report.json": "711e50991bfc02500ca10792cbc587d01b93bf5fff7ef54854f5e601bf7343d7",
+        "routing_summary.json": "51bed3522c9c90ab1460e9590e4f2bbf48a101c327cc2940fc40437d9dc9b9c0",
+        "restart_state.yaml": "b466b6c055cbc310fc059ece3f65117ae05a6e7e6b1074819cbb010892f10f67"
+      }
+    },
+    "annual_archive_plots": {
+      "diagrams_and_curve_provenance_identical": true,
+      "diagram_sha256": "b1048020205a56b4f918322ded650c4bd18e7ad9b2719d539ebbee73cf73e09b",
+      "curve_provenance_sha256": "09a1b6658ec950186360eddd5a3e7e55c10c9c2533c692a94539f4e0d007b59b"
+    }
+  },
+  "independent_seasonal_windows": {
+    "winter-full": {
+      "wall_s": 0.8692233100000522,
+      "source_offset_s": 0.0,
+      "intervals": 288,
+      "history_sha256": "f1623f2437800b5efd70354721981fcfc1328011e8d52bcf012dbfb2aaea1d51",
+      "passed": true
+    },
+    "winter-summary": {
+      "wall_s": 0.9085328010000921,
+      "source_offset_s": 0.0,
+      "intervals": 288,
+      "history_sha256": "f1623f2437800b5efd70354721981fcfc1328011e8d52bcf012dbfb2aaea1d51",
+      "passed": true
+    },
+    "spring-full": {
+      "wall_s": 0.8808355639998808,
+      "source_offset_s": 8553600.0,
+      "intervals": 288,
+      "history_sha256": "b86eedb1224da98d84a99634a5b4d40a63980c57b0163f0f4198a7663711e055",
+      "passed": true
+    },
+    "spring-summary": {
+      "wall_s": 0.9900552710000738,
+      "source_offset_s": 8553600.0,
+      "intervals": 288,
+      "history_sha256": "b86eedb1224da98d84a99634a5b4d40a63980c57b0163f0f4198a7663711e055",
+      "passed": true
+    },
+    "summer-full": {
+      "wall_s": 1.1181743350002762,
+      "source_offset_s": 15638400.0,
+      "intervals": 288,
+      "history_sha256": "e35667c710bb3bb1d4a202a3d0f31a420b0a3cf489327e8da872739fceca64c4",
+      "passed": true
+    },
+    "summer-summary": {
+      "wall_s": 1.2485673119999774,
+      "source_offset_s": 15638400.0,
+      "intervals": 288,
+      "history_sha256": "e35667c710bb3bb1d4a202a3d0f31a420b0a3cf489327e8da872739fceca64c4",
+      "passed": true
+    },
+    "autumn-full": {
+      "wall_s": 0.9339644360002239,
+      "source_offset_s": 23587200.0,
+      "intervals": 288,
+      "history_sha256": "de5247520bdef7a299789d88d0523b6a74303daba2701504bb4e4d4559184fd8",
+      "passed": true
+    },
+    "autumn-summary": {
+      "wall_s": 0.7300560300000143,
+      "source_offset_s": 23587200.0,
+      "intervals": 288,
+      "history_sha256": "de5247520bdef7a299789d88d0523b6a74303daba2701504bb4e4d4559184fd8",
+      "passed": true
+    }
+  },
+  "stored_performance_check": {
+    "p2": {
+      "exit_status": 1,
+      "cases": {
+        "winter-detailed": {
+          "status": "warning",
+          "integration_change": 0.19457562301715514,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 2.1252875289997064,
+          "median_initialization_s": 0.321636061999925,
+          "median_export_s": 0.3839652360002219,
+          "median_total_s": 3.0816432739998163
+        },
+        "summer-detailed": {
+          "status": "regression",
+          "integration_change": 0.26761251497912175,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 3.272623934999956,
+          "median_initialization_s": 0.3581626469999719,
+          "median_export_s": 0.4714588609999737,
+          "median_total_s": 4.295682596000006
+        },
+        "summer-engineering": {
+          "status": "potential_regression",
+          "integration_change": 0.23623995777262174,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 0.8096920570001203,
+          "median_initialization_s": 0.39008325399981914,
+          "median_export_s": 0.10853945500002737,
+          "median_total_s": 1.366082034000101
+        }
+      }
+    },
+    "p3": {
+      "exit_status": 1,
+      "cases": {
+        "winter-detailed": {
+          "status": "regression",
+          "integration_change": 0.30996981027383197,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 2.3305870700000924,
+          "median_initialization_s": 0.3339519789997212,
+          "median_export_s": 0.35783744499985914,
+          "median_total_s": 3.214843053000095
+        },
+        "summer-detailed": {
+          "status": "regression",
+          "integration_change": 0.29179240204823875,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 3.335049696999704,
+          "median_initialization_s": 0.32850329700022485,
+          "median_export_s": 0.3347109240003192,
+          "median_total_s": 4.189054341999963
+        },
+        "summer-engineering": {
+          "status": "regression",
+          "integration_change": 0.5372574620971255,
+          "results_ok": true,
+          "work_ok": true,
+          "configuration_match": true,
+          "median_simulation_s": 1.006847536999885,
+          "median_initialization_s": 0.44638020899992625,
+          "median_export_s": 0.12320438300002934,
+          "median_total_s": 1.6019369109999388
+        }
+      }
+    }
+  },
+  "interleaved_summer_engineering_phase_probes": [
+    {
+      "variant": "before",
+      "integration_recording_s": 0.7540469130003657,
+      "preparation_s": 0.010510916999464825,
+      "total_run_s": 0.7645578299998306,
+      "passed": true
+    },
+    {
+      "variant": "after",
+      "integration_recording_s": 0.7752061340002001,
+      "preparation_s": 0.03874952800015308,
+      "total_run_s": 0.8139556620003532,
+      "passed": true
+    },
+    {
+      "variant": "before",
+      "integration_recording_s": 0.7743268839999473,
+      "preparation_s": 0.013210002000050736,
+      "total_run_s": 0.787536885999998,
+      "passed": true
+    },
+    {
+      "variant": "after",
+      "integration_recording_s": 1.0488869809996686,
+      "preparation_s": 0.03141603700032647,
+      "total_run_s": 1.080303017999995,
+      "passed": true
+    },
+    {
+      "variant": "before",
+      "integration_recording_s": 0.7535135010002705,
+      "preparation_s": 0.01144517199963957,
+      "total_run_s": 0.76495867299991,
+      "passed": true
+    },
+    {
+      "variant": "after",
+      "integration_recording_s": 0.8704638880003586,
+      "preparation_s": 0.025530400999741687,
+      "total_run_s": 0.8959942890001003,
+      "passed": true
+    }
+  ],
+  "review_findings": {
+    "F6": "One accepted-row mapping and native array set for diagnostics/export; actual layer volumes and diagnostic report scope retained.",
+    "F10": "Trace/ResultSource/archive readers moved to result_source; plotting compatibility imports retained, replay imports no renderer; third-renderer dispatch deferred because no third renderer was requested."
+  },
+  "validation": {
+    "full_pytest": "1682 passed, 41 warnings",
+    "post_review_targeted_pytest": "32 passed",
+    "ruff_check": "passed",
+    "ruff_format_check": "passed",
+    "synthetic_yaml_validation": "passed",
+    "solar70_yaml_cli": "24h summary with Overview plots: 288 accepted intervals, balances OK",
+    "multi_year": "Synthetic two-calendar-year result report/summary and selected export; no multi-year site integration",
+    "protected_archives": "read only; plots written under scratch",
+    "new_annual_simulations": 0
+  },
+  "limitations": [
+    "Post-run native preparation and retained arrays still scale with native points and channels; recording uses temporary disk plus compact offsets.",
+    "Selected/summary journals retain complete committed observations; channel selectors currently project consumer output and archive input, not online observation fields.",
+    "Full retains resident rows and raw interval JSON.",
+    "Reduced CSV supports endpoint states only and refuses native-resolution claims.",
+    "Legacy diagnostic reconstruction can remain eager; native channel/temperature-group projection avoids it.",
+    "Stored performance timing checks report regressions; numerical results/work/configuration pass, reference limits unchanged.",
+    "P3 does not change physical restart semantics, implement automatic spin-up, or introduce animation interval/layout/video changes."
+  ],
+  "result_storage_inventory": {
+    "existing_gib": 7.638,
+    "budget_gib": 5,
+    "new_result_runs": 0,
+    "protected_runs_deleted_or_overwritten": 0,
+    "scratch_disposable_outputs_removed": true
+  }
+}

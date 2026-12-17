@@ -36,6 +36,9 @@ def modular_command(args):
             f"{config.scenario.duration_s:g} s"
         )
         return 0
+    from enersyslab.result_processing import apply_cli_requests
+
+    apply_cli_requests(config.scenario, args)
     overrides = dict(
         duration_s=duration,
         configured_target_duration_s=target,
@@ -171,14 +174,15 @@ def run_profiled_modular(args, config, overrides):
                             )
                         )
             import enersyslab.modular_results as recorded
+            import enersyslab.results as writers
             import enersyslab.routed_assembly as routed
 
             for module, method, operation in (
                 (recorded, "storage_observations", "recording.storage"),
                 (routed, "storage_observations", "recording.storage"),
-                (recorded, "write_trace", "export.trace"),
-                (recorded, "write_result_json", "export.json"),
-                (recorded, "write_manifest", "export.manifest"),
+                (writers, "write_trace", "export.trace"),
+                (writers, "write_result_json", "export.json"),
+                (writers, "write_manifest", "export.manifest"),
             ):
                 patches.enter_context(
                     patch.object(
